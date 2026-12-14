@@ -1,0 +1,368 @@
+desc=desc.concat([
+'Graj białymi. Dotknij figury i pola docelowego. Daj mata królowi rywala.',
+'Przesuń palcem. Łącz równe liczby, aż uzyskasz wartość docelową.',
+'Dotykaj pól. Każdy ruch przełącza pole i jego sąsiadów po bokach. Zgaś wszystkie.',
+'Zmieniaj komórki i uruchom symulację. Utrzymaj kolonię przez podaną liczbę pokoleń.',
+'Połącz identyczne płytki pustą drogą z najwyżej dwoma zakrętami, także poza planszą.',
+'Graj czerwonymi. Rzuć kostką. Szóstka wyprowadza pionek i daje kolejny rzut. Wróć do domu.',
+'Strzelaj w górę. Dotknij sąsiedniego punktu. Odbijaj się od zajętych punktów i ścian.',
+'Odgadnij słowo. Zielony oznacza trafienie, żółty literę w innym miejscu. Wybierz język.',
+'Dotknij, by przeskoczyć przeszkodę. Podwójny skok jest dostępny raz w powietrzu.',
+'Przesuwaj statek palcem. Działa strzelają automatycznie. Unikaj zderzeń i pocisków.',
+'Przesuwaj i obracaj klocki przyciskami. Układaj pełne rzędy, by je usunąć.'
+])
+var portrait=false,phoneLayout=false,phoneGameInset=0,scale=1,ox=0,oy=0,collect=false,side=[],pan=0,maxPan=0,speedY=0,gesture=null,category=0,boardScale=1,boardX=0,boardY=0,
+groups=[1,1,1,1,1,1,1,2,2,2,1,1,2,2,2,3,3,1,3,2,2,2,2,3,3,2,1,1,2],
+labels=['Wszystkie','Arcade','Logiczne','Planszowe'],
+signs=['','●','', 'S','', '▧','', '10','▦','','','','?','', '9','●','OX','▤','♞','2ⁿ','✦','+','萬','⚄','⚽','Aa','»','▲','▟'],
+square={8:512,9:512,13:512,14:428,15:512,16:512,18:512,19:512,20:512,21:512,23:512,24:512,28:512},
+palette=['#3c82c6','#197b79','#a25836','#674c9d','#9e425f','#2b6883']
+function transform(s,x,y){
+  scale=s;
+  ox=x;
+  oy=y;
+  c.setTransform(s,0,0,s,x,y)
+}
+function resize(){
+  var stage=document.getElementById('orbita-stage')
+  var width=stage.clientWidth||innerWidth,height=stage.clientHeight||innerHeight
+  var nextPortrait=height>width
+  if(mode=='play'&&portrait!=nextPortrait)pause()
+  portrait=nextPortrait
+  phoneLayout=M.min(width,height)<600
+  var logicalWidth=portrait?768:1024
+  var logicalHeight=portrait?1024:768
+  if(phoneLayout&&portrait)logicalHeight=limit(R(height/width*logicalWidth),1024,1700)
+  var visualScale=M.min(width/logicalWidth,height/logicalHeight)
+  cv.style.width=logicalWidth*visualScale+'px'
+  cv.style.height=logicalHeight*visualScale+'px'
+  cv.style.left=((width-logicalWidth*visualScale)/2)+'px'
+  cv.style.top=((height-logicalHeight*visualScale)/2)+'px'
+  cv.width=logicalWidth
+  cv.height=logicalHeight
+  phoneGameInset=phoneLayout&&portrait?M.min(132,R((logicalHeight-1024)*.36)):0
+  active={}
+  gesture=null
+  speedY=0
+  dirty=true
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){
+  setTimeout(resize,300)
+})
+function backdrop(){
+  if([0,4,6,10,11,27].indexOf(id)>=0)scene(id==11?4:id==27?1:bg[id],0,0,1024,768);else box(0,0,1024,768,grad(0,768,'#182f49','#0d192d'))
+}
+function badge(i,x,y,s){
+  var icon={0:0,2:2,4:4,6:6,9:9,10:10,13:13}[i]
+  if(icon!=null)return sprite(icon,x,y,s*.93)
+  c.save();
+  c.translate(x,y);
+  c.scale(s/100,s/100)
+  if(i==27){
+    for(var d=-1;d<=1;d+=2){
+      line(21*d,19,21*d,38,gold,6)
+      line(21*d,23,21*d,32,red,4)
+    }
+    c.fillStyle=white
+    c.beginPath()
+    c.moveTo(0,-44)
+    c.lineTo(41,32)
+    c.lineTo(13,20)
+    c.lineTo(0,30)
+    c.lineTo(-13,20)
+    c.lineTo(-41,32)
+    c.closePath()
+    c.fill()
+    dot(0,0,13,navy)
+    dot(0,0,7,mint)
+  }else if(i==11){
+    line(0,39,0,0,'#ffd397',14);
+    line(-28,-37,0,4,'#ffd397',14);
+    line(28,-37,0,4,'#ffd397',14);
+    line(-28,-35,28,-35,navy,6);
+    dot(0,-29,16,red)
+  }
+  else if(i==1){
+    box(-40,-31,10,45,white,5);
+    box(30,-16,10,45,mint,5);
+    dot(0,0,12,gold)
+  }
+  else if(i==3){
+    for(var j=0;j<7;j++)box([-40,-40,-20,0,0,20,20][j],[-5,15,15,15,-5,-5,-25][j],18,18,j==6?gold:mint,6)
+  }
+  else if(i==15){
+    dot(-13,10,29,navy);
+    dot(13,-9,30,white);
+    dot(13,-9,21,'#dec099')
+  }
+  else if(i==24){
+    dot(0,0,39,white);
+    dot(0,0,14,navy);
+    for(var k=0;k<5;k++)dot(32*cos(k*TA/5),32*sin(k*TA/5),7,navy)
+  }
+  else if([5,8,17,20,21,28].indexOf(i)>=0){
+    for(var h=0;h<9;h++)box(-36+h%3*25,-36+F(h/3)*25,22,22,([147,325,455,170,213,312][[5,8,17,20,21,28].indexOf(i)]>>h)&1?mint:'rgba(255,255,255,.25)',4)
+  }
+  else if(i==23){
+    box(-36,-36,72,72,white,12);
+    for(var f=-1;f<=1;f++)dot(f*20,f*20,7,navy);
+    dot(20,-20,7,navy);
+    dot(-20,20,7,navy)
+  }
+  else if(i==22){
+    box(-28,-35,56,75,mint,7);
+    box(-28,-40,56,73,white,7);
+    txt('M',0,-2,42,navy)
+  }
+  else txt(i==19?'2048':signs[i],0,2,i==19?31:54,white)
+  c.restore()
+}
+function inertia(){
+  if(!gesture&&A(speedY)>.25){
+    pan=limit(pan+speedY,0,maxPan);
+    speedY*=.88;
+    dirty=true
+  }
+}
+window.addEventListener('wheel',function(e){
+  if(mode=='home'){
+    pan=limit(pan+e.deltaY,0,maxPan);
+    dirty=true;
+    e.preventDefault()
+  }
+})
+function home(){
+  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=seq(publicGameCount,function(i){
+    return i
+  }).filter(function(i){
+    return !category||groups[i]==category
+  }),cw=(W-52)/cols,dy=121,top=160
+  maxPan=M.max(0,M.ceil(list.length/cols)*dy+top-H+16);
+  pan=limit(pan,0,maxPan)
+  box(0,0,W,H,'#0c1729');
+  c.save();
+  c.beginPath();
+  c.rect(0,top,W,H-top);
+  c.clip()
+  list.forEach(function(i,k){
+    var x=26+cw*(k%cols),y=top+F(k/cols)*dy-pan,w=cw-12;
+    if(y>H||y<top-112)return
+    box(x,y,w,108,'#1b2b42',16);
+    box(x+11,y+12,84,84,palette[i%6],14);
+    badge(i,x+53,y+54,77)
+    txt(names[i],x+109,y+36,phoneLayout&&portrait?31:21,white,'left',w-117);
+    var t=total(i);
+    txt(labels[groups[i]],x+109,y+70,phoneLayout&&portrait?22:15,'#afc3dc','left');
+    if(classic(i))txt(modeName(i),x+w-12,y+70,15,gold,'right');else{sprite(14,x+w-66,y+69,20);txt(t,x+w-39,y+70,16,gold)}
+    hit(x,y,w,108,function(){
+      choose(i)
+    })
+  })
+  c.restore();
+  box(0,0,W,top,'#0c1729');
+  txt('Orbita Arcade',27,46,36,white,'left');
+  hit(18,16,295,58,hitOrbita);
+  btn(W-245,22,125,48,'Pomoc',openTour);
+  txt(list.length+(list.length>=2&&list.length<=4?' gry':' gier'),W-32,46,22,mint,'right')
+  labels.forEach(function(q,k){
+    var w=(W-46)/4;
+    btn(25+k*w,88,w-10,49,q,function(){
+      category=k;
+      pan=speedY=0;
+      dirty=true
+    },k==category?mint:null)
+  })
+  if(maxPan){
+    var h=(H-top)*(H-top)/(H-top+maxPan);
+    box(W-14,top+(H-top-h)*pan/maxPan,6,h,'#7193ad',3)
+  }
+}
+function portraitSelect(){
+  box(0,0,768,1024,'#101f35');
+  btn(26,22,167,59,'‹ Wszystkie',function(){
+    go('home')
+  })
+  badge(id,384,156,145);
+  txt(names[id],384,276,43,white,'center',700)
+  var s='',y=345;
+  desc[id].split(' ').forEach(function(q){
+    if((s+q).length>47){
+      txt(s,384,y,22);
+      s='';
+      y+=30
+    }
+    s+=q+' '
+  });
+  txt(s,384,y,22)
+  ;
+  if(id==18)return loadChessMenu(true)
+  difficultyButtons(true)
+  if(modeControls(true))return
+  if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
+  if(!hasModes(id))txt(total(id)+' / '+(30*difficultyCount(id)),724,568,21,gold,'right')
+  seq(10,function(k){
+    var x=36+k%5*142,h=610+F(k/5)*103;
+    btn(x,h,128,62,id==11&&!procaOpen(k)?'–':k+1,function(){
+      if(id==11&&!procaOpen(k))return
+      L=k
+    },L==k?gold:null);
+    seq(save[key(id,D,k)]||0,function(j){
+      sprite(14,x+35+28*j,h+82,23)
+    })
+  })
+  btn(126,839,516,83,'GRAJ',start,gold);
+  var rec=save['t'+key(id,D,L)];
+  txt(rec?'Rekord bez pomocy   '+rec+' s':'Każda podpowiedź kosztuje jedną gwiazdkę',384,965,20,mint)
+}
+function portraitHUD(){
+  collect=false;
+  transform(1,0,0,0);
+  box(0,0,768,123,navy);
+  btn(14,15,78,56,'II',pause);
+  txt(names[id],110,43,24,white,'left',330)
+  if(!g.online)btn(452,15,160,56,'Podpowiedź',function(){
+    hints++;
+    g.hint()
+  });
+  if(!g.online)btn(624,15,131,56,'Od nowa',start)
+  txt(g.stageText||stageLabel(),26,100,20,mint,'left');
+  txt(g.info||'',743,100,21,gold,'right',570)
+  var sy=(square[id]?816:674)+phoneGameInset
+  box(0,sy,768,cv.height-sy,'#101e33')
+  if(side.length){
+    var cols=side.length>6?6:M.min(4,side.length),w=732/cols;
+    side.forEach(function(b,j){
+      btn(22+w*(j%cols),sy+12+F(j/cols)*67,w-8,55,b[4],b[5],b[6])
+    })
+  }
+  if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27,29,30].indexOf(id)>=0){
+    if(id==4&&g.drawStick){
+      g.drawStick(384,754+phoneGameInset,60)
+    }else if(id==10||id==6||id==29){
+      ['Lewo','Prawo','Skok'].forEach(function(q,i){
+        box(22+i*246,700+phoneGameInset,231,123,i==2?gold:'#315778',20);
+        txt(q,137+i*246,761+phoneGameInset,30,i==2?navy:white)
+      })
+    }
+    else{
+      box(27,701+phoneGameInset,714,115,'#213955',22);
+      txt(id==11?'Odciągnij jajko na planszy  •  dotknij tutaj, by użyć mocy':id==1?'Przesuwaj w pionie':id==0||id==2||id==26?'Dotknij, aby zagrać':'Steruj palcem także tutaj',384,759+phoneGameInset,24,mint,'center',665)
+    }
+  }
+  var s='',y=(side.length?925:886)+phoneGameInset;
+  if(side.length>6)y=sy+164
+  ;
+  (notice||g.footer||desc[id]).split(' ').forEach(function(q){
+    if((s+q).length>55){
+      txt(s,384,y,21,notice?gold:white);
+      s='';
+      y+=29
+    }
+    s+=q+' '
+  });
+  txt(s,384,y,21,notice?gold:white)
+}
+function paint(){
+  transform(1,0,0,0);
+  collect=false;
+  side=[];
+  buttons=[];
+  dirty=false
+  if(mode=='hacket')return paintHacket()
+  if(mode=='tour')return paintTour()
+  if(mode=='episode')return paintEpisode()
+  if(mode=='loading')return paintLoading()
+  if(portrait&&mode=='select'){
+    box(0,0,cv.width,cv.height,'#101f35')
+    transform(1,0,phoneGameInset)
+    return portraitSelect()
+  }
+  if(portrait&&mode!='home'){
+    box(0,0,768,cv.height,navy);
+    boardScale=square[id]?1:.75;
+    boardX=384-(square[id]||512)*boardScale;
+    boardY=(square[id]?44:87)+phoneGameInset
+    transform(boardScale,boardX,boardY);
+    collect=true
+  }else{
+    boardScale=1;
+    boardX=boardY=0
+  }
+  paintOld();
+  collect=false
+}
+function input(t,x,y,k){
+  if(mode=='home'){
+    if(!t){
+      gesture=[x,y,pan,y,false];
+      speedY=0;
+      return
+    }
+    if(!gesture)return
+    if(A(y-gesture[1])>9||A(x-gesture[0])>13)gesture[4]=true
+    if(gesture[4]&&gesture[1]>=155){
+      if(t==1)speedY=limit(gesture[3]-y,-65,65);
+      gesture[3]=y;
+      pan=limit(gesture[2]+gesture[1]-y,0,maxPan);
+      dirty=true
+    }
+    if(t==2){
+      var tap=gesture;
+      gesture=null;
+      if(!tap[4]){
+        oldInput(0,tap[0],tap[1],k);
+        delete active[k]
+      }
+    }
+    return
+  }
+  if(!t){
+    for(var j=buttons.length-1;j>=0;j--){
+      var b=buttons[j];
+      if(x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]){
+        b[4]();
+        dirty=true;
+        return
+      }
+    }
+  }
+  if(mode!='play')return
+  var X=(x-boardX)/boardScale,Y=(y-boardY)/boardScale
+  var portraitStick=portrait&&id==4&&(!t?y>=674+phoneGameInset:active[k]&&active[k].portraitStick)
+  if(portraitStick){
+    X=132+(x-384)*.95
+    Y=642+(y-754-phoneGameInset)*.95
+  }
+  if(portrait&&y>=674+phoneGameInset&&!square[id]){
+    if(id==10||id==6||id==29)X=x<264?87:x<510?214:890
+    if(id==1||id==27)Y=limit((y-680-phoneGameInset)*4+80,82,750)
+    if(id==11&&!g.flying&&!active[k])return
+  }
+  if(portrait&&y>=816+phoneGameInset&&square[id]&&!active[k])return;
+  if(!t){active[k]=[X,Y];active[k].portraitStick=portraitStick}
+  if(active[k]){
+    g.input(t,X,Y,active[k],k);
+    dirty=true
+  }
+  if(t==2)delete active[k]
+}
+resize()
+
+function difficultyButtons(vertical){
+  if(id==11){
+    txt('Wybierz planszę',vertical?384:512,vertical?475:395,25,gold)
+    return
+  }
+  var options=id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
+  var width=(vertical?700:840)/options.length
+  options.forEach(function(option,i){
+    btn((vertical?34:90)+width*i,vertical?449:371,width-10,vertical?64:54,option[1],function(){
+      D=option[0]
+      save['d'+id]=D
+      L=save['l'+id+D]||0
+      persist()
+      dirty=true
+    },D==option[0]?mint:null)
+  })
+}
