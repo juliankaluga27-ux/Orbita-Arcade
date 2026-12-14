@@ -90,7 +90,7 @@ games[20]=function(o){
   }
   shuffle(seq(n*n,function(i){
     return i
-  })).slice(0,3+D*4+L).forEach(toggle);
+  })).slice(0,4+D*4+L).forEach(toggle);
   if(!a.some(Boolean))toggle(0)
   o.input=function(t,x,y){
     var i=b.at(x,y);
@@ -126,7 +126,7 @@ games[21]=function(o){
     });
     o.score++;
     dirty=true;
-    if(!a.some(Boolean))end(false);else if(o.score>=goal)end(true)
+    if(!a.some(Boolean))end(false);else if(!classic(id)&&o.score>=goal)end(true)
   }
   o.step=function(){
     if(run&&tick%5==0)next()
@@ -148,7 +148,7 @@ games[21]=function(o){
     say('Trzy komórki w linii tworzą oscylator.')
   }
   o.draw=function(){
-    o.info='Pokolenie  '+o.score+' / '+goal;
+    o.info='Pokolenie  '+o.score+(classic(id)?'':' / '+goal);
     b.base();
     a.forEach(function(v,i){
       box(b.x(i)-s/2,b.y(i)-s/2,s-2,s-2,v?mint:'#23364f',2)

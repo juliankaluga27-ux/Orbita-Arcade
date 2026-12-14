@@ -1,5 +1,5 @@
 var cv=document.getElementById('screen1'),c=cv.getContext('2d'),world=new Image(),icons=new Image(),loaded=0,
-names='Flappy – lot|Pong|Rzut nożem|Snake|Snake – arena|Paper – terytorium|Bouncy Ball|Number Match|Nonogram|Unblock|Platformówka – lis|Proca – rozbij wieże|Memory|Saper|Sudoku|Warcaby|Kółko i krzyżyk|Rozbijanie cegieł|Szachy|2048|Zgaś światła|Gra w życie|Mahjong Connect|Chińczyk|Piłka na kartce|Pięć liter|Bieg przez przeszkody|Kosmiczna strzelanka|Spadające klocki'.split('|'),
+names='Flappy – lot|Pong|Rzut nożem|Snake|Snake – arena|Paper – terytorium|Bouncy Ball|Number Match|Nonogram|Unblock|Platformówka – lis|Proca – rozbij wieże|Memory|Saper|Sudoku|Warcaby|Kółko i krzyżyk|Rozbijanie cegieł|Szachy|2048|Zgaś światła|Gra w życie|Mahjong Connect|Chińczyk|Piłka na kartce|Pięć liter|Bieg przez przeszkody|Galaxy Shooter|Spadające klocki'.split('|'),
 desc=[
 'Dotykaj ekranu, żeby wzlecieć. Przeleć przez wszystkie bramy.',
 'Przesuwaj paletkę po lewej. Zdobądź 5 punktów przed rywalem.',
@@ -143,8 +143,44 @@ function btn(x,y,w,h,s,fn,color){
   txt(s,x+w/2,y+h/2+1,22,b==gold||b==mint?navy:white,'center',w-14);
   hit(x,y,w,h,fn)
 }
+// A classic round or score attack is the default in games without a campaign.
+var scoreGames=[0,3,4,26,27,28],roundGames=[1,15,16,18,19,21,23,24]
+function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
+function classic(i){return hasModes(i)&&!save['stages'+i]}
+function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
+function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':'Partia'}
+function stageLabel(){return classic(id)?modeName(id):'Etap '+(L+1)}
+function bestKey(){return 'best21-'+id+'-'+D}
+function chooseMode(stage){
+  save['stages'+id]=stage
+  L=stage?(save['l'+id+D]||0):0
+  persist()
+  go('select')
+}
+function modeControls(vertical){
+  if(!hasModes(id))return false
+  var main=classic(id)
+  if(vertical){
+    btn(34,540,343,60,modeName(id),function(){chooseMode(false)},main?gold:null)
+    btn(391,540,343,60,'Etapy',function(){chooseMode(true)},main?null:gold)
+  }else{
+    btn(395,22,279,57,modeName(id),function(){chooseMode(false)},main?gold:null)
+    btn(690,22,279,57,'Etapy',function(){chooseMode(true)},main?null:gold)
+  }
+  if(!main)return false
+  var line=isEndless()?'Rekord   '+(save[bestKey()]||0):id==21?'Swobodna symulacja':'Wygrane   '+(save[bestKey()]||0)
+  var note=isEndless()?'Graj do utraty żyć. Wynik zapisuje się po zakończeniu.':'Bez wyboru etapu. Każda partia zaczyna się od początku.'
+  if(id==27)note='Co piąta fala to boss. Pokonaj go, żeby odzyskać życie.'
+  if(id==21)note='Ustaw kolonię i obserwuj ją bez limitu pokoleń.'
+  var x=vertical?384:512,y=vertical?686:485
+  txt(line,x,y,32,gold)
+  txt(note,x,y+54,22,white,'center',vertical?710:820)
+  if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
+  else btn(369,586,286,72,'GRAJ',start,gold)
+  return true
+}
 function key(i,d,l){
-  return (i==25&&save.english?'en':'')+'s'+i+'-'+d+'-'+l
+  return (i==25&&save.english?'en':'')+([8,9,14,27].indexOf(i)>=0?'v21':'')+'s'+i+'-'+d+'-'+l
 }
 function total(i){
   var t=0;
@@ -194,6 +230,7 @@ function select(){
       go('select')
     },D==j?mint:null)
   })
+  if(modeControls(false))return
   seq(10,function(k){
     var x=89+85*k;
     btn(x,461,74,60,k+1,function(){
@@ -212,9 +249,10 @@ function select(){
 }
 function start(){
   go('play');
+  if(classic(id))L=0
   seed=1111+id*251+D*103+L*17;
   tick=hints=0;
-  save['l'+id+D]=L;
+  if(classic(id))seed+=Date.now()%1000000;else save['l'+id+D]=L;
   persist();
   g={score:0,lives:3-D,time:0,draw:function(){},step:function(){},input:function(){},hint:function(){
     say(desc[id])
@@ -223,6 +261,20 @@ function start(){
 }
 function end(won){
   if(mode!='play')return;
+  if(classic(id)){
+    var k=bestKey()
+    if(isEndless()){
+      save[k]=M.max(save[k]||0,g.score)
+      g.result='Koniec gry'
+      g.summary='Wynik  '+g.score+'     Rekord  '+save[k]
+    }else{
+      if(won&&g.penalty!=2)save[k]=(save[k]||0)+1
+      g.result=g.result||(id==21?'Kolonia wygasła':g.penalty==2?'Remis':won?'Wygrana!':'Koniec partii')
+      g.summary=id==21?'Pokolenia  '+g.score:'Wygrane  '+(save[k]||0)
+    }
+    persist()
+    return go(won?'won':'lost')
+  }
   var record='t'+key(id,D,L);
   if(won&&!hints&&tick>0){
     var time=M.ceil(tick/30);
@@ -258,7 +310,7 @@ function paintOld(){
       go('pause')
     })
     txt(names[id],119,36,23,white,'left',208);
-    txt('Etap '+(L+1),383,36,20,mint);
+    txt(stageLabel(),383,36,18,mint,'center',100);
     txt(g.info||'',589,36,21,gold,'center',305)
     btn(762,9,137,49,'Podpowiedź',function(){
       hints++;
@@ -282,20 +334,20 @@ function paintOld(){
     box(218,151,588,476,navy,30,'#8894bb');
     var win=mode=='won',pause=mode=='pause'
     txt(pause?'Pauza':g.result?g.result:win?'Etap ukończony!':'Spróbuj ponownie',512,226,42,gold)
-    if(win)seq(stars,function(i){
+    if(!pause&&classic(id))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
       sprite(14,512+(i-(stars-1)/2)*90,314,79)
     })
     else txt(pause?names[id]:g.answer?'Hasło '+g.answer:'Etap '+(L+1),512,302,28)
-    btn(274,375,476,62,pause?'Wznów':win&&L<9?'Następny etap':'Zagraj ponownie',function(){
+    btn(274,375,476,62,pause?'Wznów':win&&!classic(id)&&L<9?'Następny etap':'Zagraj ponownie',function(){
       if(pause){
         go('play');
         g.drag=false
       }else{
-        if(win&&L<9)L++;
+        if(win&&!classic(id)&&L<9)L++;
         start()
       }
     },gold)
-    btn(274,458,476,55,'Wybór etapów',function(){
+    btn(274,458,476,55,hasModes(id)?'Wybór trybu':'Wybór etapów',function(){
       go('select')
     });
     btn(274,532,476,55,'Wszystkie gry',function(){
@@ -372,7 +424,7 @@ function island(x,y,w,h){
 
 // Flappy – lot
 games[0]=function(o){
-  var y=373,v=0,w=245-D*38-L*3,goal=6+L,s=5+D+L*.14,a=seq(4,function(i){
+  var y=373,v=0,w=236-D*39-L*3,goal=7+L,s=5.3+D+L*.16,a=seq(4,function(i){
     return [565+i*344,251+rand(325)]
   })
   o.live=true;
@@ -387,12 +439,12 @@ games[0]=function(o){
     y+=v+=.78;
     if(y<91||y>750)return end(false)
     a.forEach(function(p){
-      p[0]-=s;
+      p[0]-=s+(isEndless()?M.min(1.6,o.score*.04):0);
       if(A(p[0]-210)<53&&A(p[1]-y)>w/2-18)end(false)
       if(p[0]<210&&!p[2]){
         p[2]=1;
         burst(210,y);
-        if(++o.score==goal)end(true)
+        if(++o.score==goal&&!isEndless())end(true)
       }
       if(p[0]<-70){
         p[0]+=1376;
@@ -402,7 +454,7 @@ games[0]=function(o){
     })
   }
   o.draw=function(){
-    o.info=o.score+' / '+goal;
+    o.info=isEndless()?'Wynik  '+o.score:o.score+' / '+goal;
     a.forEach(function(p){
       var x=p[0]-34,b=p[1]-w/2,h=b+w;
       box(x,40,68,b-40,'#675d84',12,'#363051');
@@ -425,7 +477,7 @@ function promptBar(s){
 
 // Pong
 games[1]=function(o){
-  var x,y,u,v,p=414,b=414,h=177-20*D,bot=0,delay=0
+  var x,y,u,v,p=414,b=414,h=172-21*D,bot=0,delay=0
   function reset(){
     x=512;
     y=414;
@@ -447,7 +499,7 @@ games[1]=function(o){
       y=limit(y,98,739);
       v=-v
     }
-    var speed=4+D*1.6+L*.22;
+    var speed=4.4+D*1.75+L*.23;
     b=limit(b+limit((u>0?y:415)-b,-speed,speed),150,684)
     if((x<68&&u<0&&x>39&&A(p-y)<h/2+13)||(x>956&&x<985&&u>0&&A(b-y)<80)){
       v=limit((y-(u>0?b:p))*.15,-13,13);
@@ -476,7 +528,7 @@ games[1]=function(o){
 
 // Rzut nożem
 games[2]=function(o){
-  var a=0,blades=[1,3],goal=6+D+F(L/3),fly=0,speed=.026+D*.012+L*.0018,bonus=2
+  var a=0,blades=[1,3],goal=7+D+F(L/3),fly=0,speed=.028+D*.012+L*.002,bonus=2
   o.live=true;
   o.input=function(t){
     if(!t&&!fly)fly=645
@@ -552,7 +604,7 @@ function outside(i,d){
 
 // Snake
 games[3]=function(o){
-  var snake=[311,310,309,308],dir=1,next=1,goal=5+L,rock=seq(D*4+F(L/2),function(){
+  var snake=[311,310,309,308],dir=1,next=1,goal=6+L,rock=seq(D*5+F(L/2),function(){
     return rand(245)
   }),food=319
   swipe(o,function(d){
@@ -564,22 +616,23 @@ games[3]=function(o){
     return outside(h,d)||snake.indexOf(h+d)>=0||rock.indexOf(h+d)>=0
   }
   o.step=function(){
-    if(!o.run||tick%[6,4,3][D])return;
+    if(!o.run||tick%M.max(2,[6,4,3][D]-(isEndless()?F(o.score/9):0)))return;
     dirty=true;
     dir=next;
     if(bad(dir))return end(false);
     snake.unshift(snake[0]+dir);
     if(snake[0]==food){
       burst(gx(food),gy(food));
+      if(snake.length+rock.length>=600){o.score++;return end(true)}
       do{
         food=rand(600)
       }while(snake.indexOf(food)>=0||rock.indexOf(food)>=0);
-      if(++o.score==goal)end(true)
+      if(++o.score==goal&&!isEndless())end(true)
     }else snake.pop()
   }
   o.draw=function(){
     gridSea();
-    o.info=o.score+' / '+goal;
+    o.info=isEndless()?'Wynik  '+o.score:o.score+' / '+goal;
     rock.forEach(function(j){
       sprite(13,gx(j),gy(j),31)
     });
@@ -609,7 +662,7 @@ games[4]=function(o){
     return [45+rand(929),110+rand(625)]
   }),worms=seq(3+D,function(i){
     return {x:165+i*157,y:i%2?202:523,z:0,path:[],len:38}
-  }),target=[735,523],goal=10+L*2
+  }),target=[735,523],goal=12+L*2
   o.live=true;
   o.input=function(t,x,y){
     target=[x,y];
@@ -626,7 +679,7 @@ games[4]=function(o){
       }):target
       var d=M.atan2(p[1]-w.y,p[0]-w.x)-w.z;
       w.z+=limit(M.atan2(sin(d),cos(d)),-.23,.23)
-      var s=i?3.2+D*.65:5.5;
+      var s=i?3.45+D*.68+(isEndless()?M.min(.7,o.score*.02):0):5.5;
       w.x+=cos(w.z)*s;
       w.y+=sin(w.z)*s
       if(w.x<23||w.x>1001||w.y<96||w.y>745){
@@ -640,10 +693,10 @@ games[4]=function(o){
       food.forEach(function(q,j){
         if(range(w,q)<22){
           food[j]=[49+rand(920),120+rand(597)];
-          w.len+=5;
+          w.len=M.min(360,w.len+5);
           if(!i){
             burst(w.x,w.y);
-            if(++o.score==goal)end(true)
+            if(++o.score==goal&&!isEndless())end(true)
           }
         }
       })
@@ -662,7 +715,7 @@ games[4]=function(o){
   }
   o.draw=function(){
     box(9,81,1006,678,'rgba(7,14,35,.6)',22,mint);
-    o.info=o.score+' / '+goal;
+    o.info=isEndless()?'Wynik  '+o.score:o.score+' / '+goal;
     food.forEach(function(p){
       sprite(12,p[0],p[1],25)
     });
@@ -683,7 +736,7 @@ games[4]=function(o){
 
 // Paper – terytorium
 games[5]=function(o){
-  var land={},tail=[],p=312,d=0,next=0,goal=20+L*2+D*5,en=seq(2+D,function(i){
+  var land={},tail=[],p=312,d=0,next=0,goal=23+L*2+D*5,en=seq(2+D,function(i){
     return [i*121+67,1]
   })
   for(var i=8;i<13;i++)for(var j=10;j<15;j++)land[i*30+j]=1
@@ -750,7 +803,7 @@ games[5]=function(o){
 
 // Bouncy Ball
 games[6]=function(o){
-  var x=512,y=624,tar=x,v=-17,best=0,cam=0,goal=12+L*2,w=208-D*29,a=seq(goal+1,function(i){
+  var x=512,y=624,tar=x,v=-17,best=0,cam=0,goal=12+L*2,w=205-D*30-2*L,a=seq(goal+1,function(i){
     return [512,650-i*122]
   })
   for(var i=1;i<a.length;i++)a[i][0]=limit(a[i-1][0]+(rand(2)?1:-1)*(150+rand(105)),120,904)
@@ -1046,10 +1099,10 @@ games[9]=function(o,k){
 
 // Platformówka – lis
 games[10]=function(o){
-  var x=110,y=580,v=0,cam=0,on=true,last=0,a=[[0,610,324]],count=8+L,help=false
+  var x=110,y=580,v=0,cam=0,on=true,last=0,a=[[0,610,324]],count=9+L,help=false
   for(var i=1;i<=count;i++){
     var p=a[i-1];
-    a.push([p[0]+p[2]+65+rand(48)+D*13,limit(p[1]+rand(135)-70,347,610),215+rand(92),i<count&&rand(4)<=D,1])
+    a.push([p[0]+p[2]+68+rand(49)+D*14+L,limit(p[1]+rand(135)-70,347,610),215+rand(92),i<count&&rand(4)<=D,1])
   }
   o.live=true;
   o.input=function(t,X,Y){
@@ -1130,7 +1183,7 @@ games[10]=function(o){
 games[12]=function(o){
   var n=[4,6,8][D],s=142,b=board(n,4,F(M.min(149,930/n)),512-n*F(M.min(149,930/n))/2,D==2?181:119),cards=shuffle(seq(n*4,function(i){
     return F(i/2)
-  })),up=[],done={},wait=0,tries=n*5-L,show=0
+  })),up=[],done={},wait=0,tries=n*5-L-1-D,show=0
   o.input=function(t,x,y){
     var i=b.at(x,y);
     if(t||i<0||wait||done[i]||up.indexOf(i)>=0)return;
@@ -1177,7 +1230,7 @@ function adjacent(i,n){
 
 // Saper
 games[13]=function(o){
-  var n=8+D*2,b=board(n,n,F(610/n),208,115),mine={},open={},flag={},flags=false,count=7+D*8+L,ready=false
+  var n=8+D*2,b=board(n,n,F(610/n),208,115),mine={},open={},flag={},flags=false,count=8+D*9+L,ready=false
   function num(i){
     return adjacent(i,n).filter(function(j){
       return mine[j]
@@ -1476,8 +1529,8 @@ games[16]=function(o){
 
 // Rozbijanie cegieł
 games[17]=function(o){
-  var w=174-20*D,x=512,y=621,p=512,u=6,v=-10-D,a=[],bonus=[],wide=0
-  for(var i=0;i<10*(4+D+L%3);i++)if((i+L)%9!=1)a.push([48+i%10*93,123+F(i/10)*43,rand(6)<D?2:1])
+  var w=171-20*D-L,x=512,y=621,p=512,u=6,v=-10-D,a=[],bonus=[],wide=0
+  for(var i=0;i<10*(4+D+F(L/3));i++)if((i+L)%9!=1)a.push([48+i%10*93,123+F(i/10)*43,rand(16)<D*3+F(L/2)?2:1])
   o.live=true;
   o.input=function(t,X){
     p=limit(X,w/2,1024-w/2);

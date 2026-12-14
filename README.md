@@ -1,14 +1,22 @@
-# Orbita Arcade 2.0 beta
+# Orbita Arcade 2.1 beta
 
 29 lokalnych gier po polsku na iPada mini 1 z iOS 9.3.5. Graj w pionie lub w poziomie. Obrót w trakcie rozgrywki włącza pauzę. Aplikacja używa własnej logiki ES5, Canvas oraz lokalnego UIWebView. Nie wymaga sieci. Nie zawiera kodu InkDeck. Gry są bez dźwięku.
 
 Wybierz tylko jeden pakiet. Oba mają ten sam identyfikator pl.orbita.arcade.
 
-- DEB dla jailbreaku rootful obsługującego aplikacje z podpisem ad hoc. Po skopiowaniu pliku do katalogu bieżącego w terminalu z prawami roota wykonaj `dpkg -i Orbita-2.0-beta-armv7.deb`. Jeżeli ikona się nie pojawi, odśwież SpringBoard. Odinstalowanie przez Cydię lub `dpkg -r pl.orbita.arcade`.
+- DEB dla jailbreaku rootful obsługującego aplikacje z podpisem ad hoc. Po skopiowaniu pliku do katalogu bieżącego w terminalu z prawami roota wykonaj `dpkg -i Orbita-2.1-beta-armv7.deb`. Jeżeli ikona się nie pojawi, odśwież SpringBoard. Odinstalowanie przez Cydię lub `dpkg -r pl.orbita.arcade`.
 - IPA z lokalnym podpisem ad hoc SHA-1, bez profilu provisioning Apple. Wymaga zgodnego instalatora akceptującego takie pakiety albo ponownego podpisania. Nie jest przeznaczona do instalacji przez App Store.
 - Wersję HTML można uruchomić bez instalacji w przeglądarce na komputerze. Na iPadzie podgląd pliku w aplikacji może nie uruchamiać skryptów.
 
-Przewijaj listę pionowo albo użyj filtrów na górze. Wybierz grę, trudność i etap. Podpowiedź kosztuje jedną gwiazdkę, ale za ukończenie dostajesz minimum jedną. Rekordy czasu bez podpowiedzi są szacowane na podstawie kroków symulacji. Gra zapisuje najlepsze gwiazdki, rekordy i wybór etapu w localStorage, o ile system pozwala. Nie odtwarza niedokończonej rozgrywki po zamknięciu procesu. W platformówce przytrzymaj kierunek i skacz drugim palcem. W geście skrętu węża nie trzeba podnosić palca. W Warcabach pionki mogą bić do tyłu, damki są krótkie. W kółku i krzyżyku remis daje jedną gwiazdkę. W grach zręcznościowych etapy mogą różnić się tempem, celem lub ustawieniem początkowym.
+Przewijaj listę pionowo albo użyj filtrów na górze. Wybierz grę i trudność. W grach z wyborem trybu możesz też przełączyć się na etapy. Podpowiedź kosztuje jedną gwiazdkę, ale za ukończenie dostajesz minimum jedną. Rekordy czasu bez podpowiedzi są szacowane na podstawie kroków symulacji. Gra zapisuje najlepsze gwiazdki, rekordy i wybór etapu w localStorage, o ile system pozwala. Nie odtwarza niedokończonej rozgrywki po zamknięciu procesu. W platformówce przytrzymaj kierunek i skacz drugim palcem. W geście skrętu węża nie trzeba podnosić palca. W Warcabach pionki mogą bić do tyłu, damki są krótkie. W kółku i krzyżyku remis daje jedną gwiazdkę. W grach zręcznościowych etapy mogą różnić się tempem, celem lub ustawieniem początkowym.
+
+## Zmiany w 2.1
+
+- W Galaxy Shooter, Flappy, obu grach Snake, biegu oraz spadających klockach domyślnie grasz na rekord. Po zakończeniu rundy wynik zapisuje się osobno dla każdej trudności.
+- Galaxy Shooter ma bossa co pięć fal w trybie na rekord. W trybie etapów każda plansza ma trzy fale, z bossem na końcu. Po zniszczeniu sześciu statków bez utraty życia statek strzela podwójnie.
+- Pong, Warcaby, Kółko i krzyżyk, Szachy, 2048, Chińczyk i Piłka na kartce rozpoczynają się od pojedynczej partii. Gra w życie pozwala na symulację bez limitu pokoleń. Można wrócić do etapów.
+- Unblock, Nonogram, Sudoku i Galaxy Shooter mają osobne zapisy gwiazdek i czasów w wersji 2.1. Poprzednie wyniki tych gier nie są przypisywane do nowych plansz.
+- Podniesiono trudność części gier. W Unblock najkrótsze rozwiązania na poziomie trudnym mają 10–21 ruchów.
 
 ## Zasady i warianty
 

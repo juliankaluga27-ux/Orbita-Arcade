@@ -47,7 +47,24 @@ function badge(i,x,y,s){
   c.save();
   c.translate(x,y);
   c.scale(s/100,s/100)
-  if(i==11){
+  if(i==27){
+    for(var d=-1;d<=1;d+=2){
+      line(21*d,19,21*d,38,gold,6)
+      line(21*d,23,21*d,32,red,4)
+    }
+    c.fillStyle=white
+    c.beginPath()
+    c.moveTo(0,-44)
+    c.lineTo(41,32)
+    c.lineTo(13,20)
+    c.lineTo(0,30)
+    c.lineTo(-13,20)
+    c.lineTo(-41,32)
+    c.closePath()
+    c.fill()
+    dot(0,0,13,navy)
+    dot(0,0,7,mint)
+  }else if(i==11){
     line(0,39,0,0,'#ffd397',14);
     line(-28,-37,0,4,'#ffd397',14);
     line(28,-37,0,4,'#ffd397',14);
@@ -125,8 +142,7 @@ function home(){
     txt(names[i],x+109,y+36,21,white,'left',w-117);
     var t=total(i);
     txt(labels[groups[i]],x+109,y+70,15,'#afc3dc','left');
-    sprite(14,x+w-66,y+69,20);
-    txt(t,x+w-39,y+70,16,gold)
+    if(classic(i))txt(modeName(i),x+w-12,y+70,15,gold,'right');else{sprite(14,x+w-66,y+69,20);txt(t,x+w-39,y+70,16,gold)}
     hit(x,y,w,108,function(){
       choose(i)
     })
@@ -175,8 +191,9 @@ function portraitSelect(){
       dirty=true
     },k==D?mint:null)
   })
-  txt('Wybierz etap',39,568,24,white,'left');
-  txt(total(id)+' / 90',724,568,21,gold,'right')
+  if(modeControls(true))return
+  if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
+  if(!hasModes(id))txt(total(id)+' / 90',724,568,21,gold,'right')
   seq(10,function(k){
     var x=36+k%5*142,h=610+F(k/5)*103;
     btn(x,h,128,62,k+1,function(){
@@ -201,7 +218,7 @@ function portraitHUD(){
     g.hint()
   });
   btn(624,15,131,56,'Od nowa',start)
-  txt('Etap '+(L+1),26,100,20,mint,'left');
+  txt(stageLabel(),26,100,20,mint,'left');
   txt(g.info||'',743,100,21,gold,'right',570)
   var sy=square[id]?816:674
   box(0,sy,768,1024-sy,'#101e33')
