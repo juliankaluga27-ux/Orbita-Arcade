@@ -1,5 +1,7 @@
 games[18]=function(o){
   var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],delay=0,promo=null,local=!!save.localChess
+  o.freeChessHints=!!save.chessHintNext
+  if(o.freeChessHints){delete save.chessHintNext;persist()}
   function index(s){
     return (8-Number(s[1]))*8+s.charCodeAt(0)-97
   }
@@ -8,12 +10,20 @@ games[18]=function(o){
     z=chessNext(z,[index(q),index(q.slice(2))])
   })
   var legal=chessMoves(z)
-  function play(m){
+  function play(m,freeMove){
+    var kingCaptured=A(z.a[m[1]])==6
     hist.push(z);
-    z=chessNext(z,m);
+    if(freeMove){
+      var tiles=z.a.slice()
+      var piece=tiles[m[0]]
+      tiles[m[1]]=A(piece)==1&&(m[1]<8||m[1]>=56)?5*z.turn:piece
+      tiles[m[0]]=0
+      z={a:tiles,turn:-z.turn,castle:0,ep:-1,half:0}
+    }else z=chessNext(z,m);
     sel=tip=-1;
     promo=null;
     dirty=true;
+    if(kingCaptured){o.result='Koniec partii';return end(z.turn<0||local)}
     legal=chessMoves(z)
     if(!legal.length&&checked(z)){
       o.result=z.turn<0?'Mat • wygrywają białe':'Mat • wygrywają czarne';
@@ -36,7 +46,8 @@ games[18]=function(o){
   }
   o.input=function(t,x,y){
     if(t||delay||promo)return;
-    var i=b.at(x,y),m=legal.filter(function(v){
+    var i=b.at(x,y); if(i<0)return
+    var m=legal.filter(function(v){
       return v[0]==sel&&v[1]==i
     })
     if(m.length>1){
@@ -44,14 +55,17 @@ games[18]=function(o){
       return
     }
     if(m.length)return play(m[0]);
+    if(hacketAdmin&&sel>=0&&i!=sel&&z.a[i]*z.turn<=0){
+      return play([sel,i,0],true)
+    }
+
     sel=z.a[i]*z.turn>0?i:-1;
     tip=-1
   }
   o.hint=function(){
     if(delay||promo)return;
     var m=chessBest(z,2);
-    sel=m[0];
-    tip=m[1]
+    if(m){sel=m[0];tip=m[1]}
   }
   o.draw=function(){
     o.info=(z.turn==1?'Białe':local?'Czarne':'Komputer')+(checked(z)?'  •  Szach':'');
@@ -59,17 +73,17 @@ games[18]=function(o){
     z.a.forEach(function(p,i){
       var x=b.x(i),y=b.y(i),light=(i+F(i/8))%2==0
       box(x-39.5,y-39.5,79,79,i==sel?gold:i==tip?mint:light?'#f0dbb7':'#aa805d')
-      if(p){
-        var sym=' ♟♞♝♜♛♚'[A(p)];
-        txt(sym,x+1,y+3,64,navy);
-        txt(sym,x,y,61,p>0?white:'#101d35')
-      }
+      if(p)drawChessFigure(p,x,y)
       if(i>=56)txt('abcdefgh'[i-56],x+30,y+30,12,navy);
       if(i%8==0)txt(8-F(i/8),x-30,y-29,12,navy)
     })
     legal.forEach(function(m){
       if(m[0]==sel)dot(b.x(m[1]),b.y(m[1])+(z.a[m[1]]?26:0),m[1]==tip?13:9,m[1]==tip?red:'#198276')
     })
+    if(o.freeChessHints&&sel<0&&!delay&&mode=='play'){
+      if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,2)}
+      if(o.coachMove)dot(b.x(o.coachMove[0]),b.y(o.coachMove[0])+25,7,mint)
+    }
     if(promo)promo.forEach(function(m,i){
       btn(838,178+i*70,172,54,['','','Skoczek','Goniec','Wieża','Hetman'][m[2]],function(){
         play(m)
@@ -227,11 +241,6 @@ function chessBest(z,depth){
 
 
 
-var inkEndpoint='https://multiplicatingkid.pl/multiplayerinkdeck/api.php'
-var inkRoomPattern=/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/
-var inkTokenPattern=/^[0-9a-f]{64}$/
-var inkRoomPending=false
-
 function chessSelect(vertical){
   var x=vertical?34:88,w=vertical?700:848,y=vertical?445:374
   var choices=[['Z botem','bot'],['2 osoby','local'],['Online InkDeck','online']]
@@ -244,19 +253,7 @@ function chessSelect(vertical){
       dirty=true
     },choice==option[1]?gold:null)
   })
-  if(choice=='online'){
-    var session=readInkRoom()
-    if(inkRoomPending){
-      txt('Trwa łączenie z InkDeckiem…',vertical?384:512,y+120,24,white)
-      return
-    }
-    txt(session?'Zapisany pokój  '+session.code:'Utwórz pokój lub dołącz kodem z InkDecka.',vertical?384:512,y+120,24,white)
-    btn(x,y+163,w/2-9,64,session?'Wznów pokój':'Utwórz pokój',function(){openInkChess(session?'resume':'create')},mint)
-    if(!session)btn(x+w/2,y+163,w/2-9,64,'Dołącz kodem',function(){
-      askOrbita('Wpisz kod pokoju InkDeck','code',function(code){openInkChess('join',code)})
-    })
-    return
-  }
+  if(choice=='online')return inkSelect(vertical,'chess',y+120)
   if(choice=='bot'){
     ;['Łatwy','Normalny','Trudny'].forEach(function(label,i){
       btn(x+i*w/3,y+80,w/3-9,56,label,function(){
@@ -274,187 +271,3 @@ function chessSelect(vertical){
   },gold)
 }
 
-function readInkRoom(){
-  try{
-    var room=JSON.parse(localStorage.orbitaInkChess||'null')
-    if(room&&inkRoomPattern.test(room.code)&&inkTokenPattern.test(room.token))return room
-  }catch(ignore){}
-  return null
-}
-
-function storeInkRoom(room){
-  try{
-    if(room)localStorage.orbitaInkChess=JSON.stringify(room)
-    else localStorage.removeItem('orbitaInkChess')
-  }catch(ignore){}
-}
-
-function inkRequest(payload,done){
-  var request=new XMLHttpRequest(),finished=false
-  function finish(error,data,status){
-    if(finished)return
-    finished=true
-    done(error,data,status)
-  }
-  try{
-    request.open('POST',inkEndpoint,true)
-    request.timeout=15000
-    request.setRequestHeader('Content-Type','application/json')
-    request.onload=function(){
-      var response
-      try{response=JSON.parse(request.responseText)}catch(ignore){}
-      if(request.status>=200&&request.status<300&&response&&response.ok)finish(null,response,request.status)
-      else finish(response&&response.error||'Serwer InkDeck nie odpowiedział poprawnie.',null,request.status)
-    }
-    request.onerror=request.ontimeout=function(){finish('Sprawdź połączenie z serwerem InkDeck.',null,0)}
-    request.send(JSON.stringify(payload))
-  }catch(ignore){finish('Nie udało się połączyć z serwerem InkDeck.',null,0)}
-}
-
-function openInkChess(action,code){
-  if(inkRoomPending)return
-  go('play')
-  var game=g={online:true,input:function(){},hint:function(){},step:function(){},draw:function(){}}
-  var room=readInkRoom(),snapshot=null,selected=-1,promotion=null
-  var busy=false,lastPoll=0,status='Łączenie…',received=0,stopped=false
-  var b=board(8,8,79,196,103)
-  function current(){return g===game&&id==18&&(mode=='play'||mode=='pause')}
-  function message(text){status=text;dirty=true}
-  function accept(data){
-    if(!data||data.game!='chess'||!inkRoomPattern.test(data.code)||!data.state||!Array.isArray(data.state.board)||
-       data.state.board.length!=64||!Array.isArray(data.legal))return message('Nieprawidłowa odpowiedź serwera.')
-    if(room&&data.code!=room.code)return message('Serwer zwrócił inny pokój.')
-    if(!room){
-      if(!inkTokenPattern.test(data.token))return message('Brakuje klucza gracza.')
-      room={code:data.code,token:data.token}
-      storeInkRoom(room)
-    }
-    if(snapshot&&data.revision<snapshot.revision)return
-    if(!snapshot||data.revision!=snapshot.revision){
-      selected=-1
-      promotion=null
-    }
-    snapshot=data
-    received=Date.now()
-    message('')
-  }
-  function send(payload,callback){
-    if(busy)return
-    var allocating=payload.action=='create'||payload.action=='join'
-    busy=true
-    if(allocating)inkRoomPending=true
-    inkRequest(payload,function(error,data,http){
-      busy=false
-      if(allocating)inkRoomPending=false
-      dirty=true
-      lastPoll=Date.now()
-      // Keep newly allocated rooms resumable if navigation happened during the request.
-      if(!current()){
-        if(!error&&(payload.action=='create'||payload.action=='join')&&data&&data.game=='chess'&&
-           inkRoomPattern.test(data.code)&&inkTokenPattern.test(data.token)){
-          storeInkRoom({code:data.code,token:data.token})
-        }
-        if(!error&&payload.action=='leave')storeInkRoom(null)
-        return
-      }
-      if(error){
-        if(payload.action=='state'&&http==403){
-          room=null
-          snapshot=null
-          storeInkRoom(null)
-        }
-        message(error)
-        return
-      }
-      if(callback)callback();else accept(data)
-    })
-  }
-  function command(action,move,callback){
-    if(!room)return
-    send({action:action,code:room.code,token:room.token,revision:snapshot?snapshot.revision:0,move:move||null},callback)
-  }
-  function move(m,piece){
-    promotion=null
-    command('move',{from:m.from,to:m.to,promotion:piece||'q'})
-  }
-  function canMove(){
-    return snapshot&&snapshot.joined&&!snapshot.state.over&&snapshot.side==snapshot.state.turn&&!busy
-  }
-  function cell(i){return snapshot&&snapshot.side==1?63-i:i}
-  game.input=function(t,x,y){
-    if(t||!canMove()||promotion)return
-    var i=b.at(x,y)
-    if(i<0)return
-    i=cell(i)
-    for(var k=0;k<snapshot.legal.length;k++){
-      var m=snapshot.legal[k]
-      if(m.from!=selected||m.to!=i)continue
-      var piece=snapshot.state.board[selected]
-      if(piece.toLowerCase()=='p'&&(i<8||i>=56))promotion=m
-      else move(m)
-      return
-    }
-    selected=snapshot.legal.some(function(m){return m.from==i})?i:-1
-  }
-  game.step=function(){
-    if(!stopped&&room&&!busy&&Date.now()-lastPoll>=2300)command('state')
-    if(snapshot&&snapshot.state.clock_started&&tick%30==0)dirty=true
-  }
-  function leave(){
-    if(!room||busy)return
-    askOrbita('Opuścić pokój? Trwająca partia zakończy się poddaniem.','confirm',function(){
-      command('leave',null,function(){
-        stopped=true
-        storeInkRoom(null)
-        go('select')
-      })
-    })
-  }
-  function clockLabel(seconds){
-    var remaining=M.max(0,M.ceil(seconds)),s=remaining%60
-    return F(remaining/60)+':'+(s<10?'0':'')+s
-  }
-  game.draw=function(){
-    var state=snapshot&&snapshot.state,ready=snapshot&&snapshot.joined
-    game.info=snapshot?snapshot.code+' · '+(snapshot.side?'czarne':'białe'):'Online InkDeck'
-    game.stageText='Online'
-    b.base()
-    for(var i=0;i<64;i++){
-      var si=cell(i),x=b.x(i),y=b.y(i),p=state?state.board[si]:''
-      box(x-39.5,y-39.5,79,79,si==selected?gold:(i+F(i/8))%2?'#aa805d':'#f0dbb7')
-      if(p){
-        var symbol='♟♞♝♜♛♚'['pnbrqk'.indexOf(p.toLowerCase())]
-        txt(symbol,x+1,y+3,64,navy)
-        txt(symbol,x,y,61,p.toUpperCase()==p?white:'#101d35')
-      }
-    }
-    if(canMove())snapshot.legal.forEach(function(m){if(m.from==selected)dot(b.x(cell(m.to)),b.y(cell(m.to)),9,'#198276')})
-    var messageText=status
-    if(!messageText&&snapshot){
-      if(!ready)messageText='Czekam na drugiego gracza'
-      else if(state.over)messageText=state.winner==null?'Remis':state.winner==snapshot.side?'Wygrana':'Przegrana'
-      else messageText=state.turn==snapshot.side?'Twój ruch':'Ruch drugiego gracza'
-    }
-    if(portrait)game.footer=messageText
-    else txt(messageText,512,752,19,white,'center',700)
-    if(state&&state.seconds>0&&state.remaining){
-      var elapsed=state.clock_started&&!state.over?(Date.now()-received)/1000:0
-      var clocks=state.remaining.map(function(time,side){return clockLabel(time-(state.turn==side?elapsed:0))})
-      game.info+=' · '+clocks.join(' / ')
-    }
-    if(promotion){
-      ;[['Hetman','q'],['Wieża','r'],['Goniec','b'],['Skoczek','n']].forEach(function(piece,j){
-        btn(838,175+j*68,170,54,piece[0],function(){move(promotion,piece[1])})
-      })
-    }else if(room){
-      if(ready)btn(838,290,170,54,state.over?(state.rematch_offer!==null&&state.rematch_offer!==snapshot.side?'Przyjmij rewanż':'Rewanż'):
-        state.draw_offer!==null&&state.draw_offer!==snapshot.side?'Przyjmij remis':'Zaproponuj remis',function(){
-          command(state.over?'rematch':'draw')
-        })
-      btn(838,370,170,54,'Opuść pokój',leave)
-    }else if(!busy)btn(838,370,170,54,'Wróć',function(){go('select')})
-  }
-  if(action=='resume')command('state')
-  else if(action=='create')send({action:'create',game:'chess',seconds:0,increment:0})
-  else send({action:'join',game:'chess',code:code})
-}

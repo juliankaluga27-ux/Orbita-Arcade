@@ -1,4 +1,4 @@
-# Orbita Arcade 3.2 beta
+# Orbita Arcade 3.3 beta
 
 Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia czterostronicowe oprowadzanie.
 
@@ -8,6 +8,13 @@ Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Legacy ARMv7 IPA ma podpis ad hoc. Użyj instalatora obsługującego ten podpis na urządzeniu z jailbreakiem.
 - Modern ARM64 IPA używa WKWebView. Obsługuje iPhone’a i iPada z iOS lub iPadOS 15 lub nowszym. Wymaga podpisania przed instalacją. Ta paczka ma ten sam identyfikator aplikacji co wydanie Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 3.3
+
+- Szachy, warcaby i kółko i krzyżyk obsługują pokoje InkDeck. Z menu gry wybierz Online InkDeck. Utwórz pokój lub dołącz ośmioznakowym kodem. Pokój każdej gry jest zapisywany osobno. Na serwerze warcaby używają reguł polskich.
+- Szachy używają kontrastowych, oprawionych figur w obu kolorach.
+- Kod wpisuje się po czterech szybkich dotknięciach tytułu Hacket. Ułatwienia są dostępne w trybie lokalnym. Potrójne szybkie dotknięcie Podpowiedź w grze oraz ponowne otwarcie aplikacji wyłączają sesyjne ułatwienia.
+- Etapy i rekordy zapisane w wersji 3.2 zachowują te same identyfikatory. Aktualizuj istniejącą aplikację z zachowaniem jej identyfikatora oraz danych.
 
 ## Zmiany w 3.2
 
@@ -26,7 +33,7 @@ Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Piętnastka zajęła miejsce Nonogramu. Wyniki tych gier mają osobne klucze.
 - Każda gra ma osobny skrypt. Menu ładuje tylko własny kod i atlas ikon. Wybrana gra jest wczytywana na żądanie. Po powrocie do menu aplikacja zwalnia aktywną planszę i tło.
 - Unblock przygotowuje tło i tekstury klocków przed grą. Podczas ruchu korzysta z gotowych obrazów i sprawdza dopuszczalny zasięg przy rozpoczęciu przeciągania.
-- Szachy online przez InkDeck wymagają połączenia z serwerem. W Szachach wybierz Online InkDeck, utwórz pokój lub dołącz ośmioznakowym kodem.
+- Szachy, warcaby i kółko i krzyżyk online przez InkDeck wymagają połączenia z serwerem.
 
 ## Budowanie
 

@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 3.3 beta – warcaby i kółko i krzyżyk przez InkDeck, kontrastowe figury szachowe i tryb Hacket do rozgrywek lokalnych. Zachowane identyfikatory zapisanych etapów.
 - 3.2 beta – nowe trudne plansze Unblock, armaty i przebudowa kampanii Proca, joystick w Arenie węży.
 - 3.1 beta – wersja Modern na iPhone’a i iPada.
 - 3.0 beta – ładowanie gier na żądanie, optymalizacja Unblock, Hacket i animacje.

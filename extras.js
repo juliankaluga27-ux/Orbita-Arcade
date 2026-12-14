@@ -17,6 +17,49 @@ function hitOrbita(){
   }
 }
 
+var hacketAdmin=false,hacketTaps=0,lastHacketTap=0
+var helpTaps=0,lastHelpTap=0
+function disableHacket(){
+  hacketAdmin=false
+  helpTaps=0
+}
+function hitHacket(){
+  var now=Date.now()
+  if(now-lastHacketTap>850)hacketTaps=0
+  lastHacketTap=now
+  if(++hacketTaps!=4)return
+  hacketTaps=0
+  askOrbita('Wpisz kod','secret',function(code){
+    if(code=='CaRlson56'){
+      save.chessHintNext=true
+      persist()
+    }else if(code=='589(&&Admin')hacketAdmin=true
+  })
+}
+function gameHelp(){
+  if(g.online)return
+  if(hacketAdmin){
+    var now=Date.now()
+    if(now-lastHelpTap>450)helpTaps=0
+    lastHelpTap=now
+    if(++helpTaps==3){disableHacket();dirty=true;return}
+  }
+  if(!g.freeChessHints)hints++
+  g.hint()
+  dirty=true
+}
+function hacketAdvance(){
+  if(!hacketAdmin||g.online||mode!='play')return
+  // Board-game overrides and the runner have game-specific controls.
+  if(id==18||id==26)return
+  if(isEndless())g.score++
+  else end(true)
+  dirty=true
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)disableHacket()
+})
+
 function openTour(){
   tourPage=0
   go('tour')
@@ -33,6 +76,7 @@ function paintHacket(){
   box(0,0,width,height,'#101d2e')
   btn(26,22,146,52,'‹ Gry',function(){go('home')})
   txt('Hacket',width/2,112,54,mint)
+  hit(width/2-127,70,254,85,hitHacket)
   var cards=[
     ['Wyspa Sprężyn','Platformówka',function(){startExtra(29)}],
     ['Ptak i rury','Lot na rekord',function(){startExtra(30)}],
@@ -131,23 +175,23 @@ function askOrbita(question,kind,done){
   label.textContent=question
   form.appendChild(label)
   var field=null
-  if(kind=='code'){
+  if(kind=='code'||kind=='secret'){
     field=document.createElement('input')
     field.type='text'
-    field.maxLength=8
-    field.autocapitalize='characters'
+    field.maxLength=kind=='code'?8:28
+    field.autocapitalize=kind=='code'?'characters':'none'
     field.autocomplete='off'
     field.required=true
     field.setAttribute('aria-label','Kod pokoju')
-    field.placeholder='8 znaków'
-    field.pattern='[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz]{8}'
+    field.placeholder=kind=='code'?'8 znaków':'Kod'
+    if(kind=='code')field.pattern='[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz]{8}'
     form.appendChild(field)
   }
   var cancel=document.createElement('button'),ok=document.createElement('button')
   cancel.type='button'
   cancel.textContent='Anuluj'
   ok.type='submit'
-  ok.textContent=kind=='code'?'Dołącz':'Opuść'
+  ok.textContent=kind=='code'?'Dołącz':kind=='secret'?'OK':'Opuść'
   form.appendChild(cancel)
   form.appendChild(ok)
   function close(value){
@@ -158,7 +202,7 @@ function askOrbita(question,kind,done){
   cancel.onclick=function(){close(null)}
   form.onsubmit=function(event){
     event.preventDefault()
-    close(field?field.value.toUpperCase():true)
+    close(field?(kind=='code'?field.value.toUpperCase():field.value):true)
   }
   cover.appendChild(form)
   document.body.appendChild(cover)

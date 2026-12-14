@@ -8,12 +8,12 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '3.2'
-build = '7'
+version = '3.3'
+build = '8'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
-core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'boot.js']
+core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'boot.js']
 lazy_scripts = ['stories.js'] + [f'games/{i}.js' for i in range(32)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 resources = core + lazy_scripts + images + ['Icon.png', 'Icon@2x.png']

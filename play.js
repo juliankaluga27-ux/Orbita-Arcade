@@ -207,6 +207,7 @@ function go(m){
   buttons=[]
 }
 function choose(i){
+  inkModeFor=-1
   id=i;
   D=limit(save['d'+id]||0,0,difficultyCount(id)-1);
   L=save['l'+id+D]||0;
@@ -234,6 +235,8 @@ function select(){
   txt(s,628,y,21)
   ;
   if(id==18)return loadChessMenu(false)
+  if(inkModeFor==id)return inkSelect(false,inkGameNames[id],411)
+  if(inkGameNames[id])btn(193,23,200,55,'Online InkDeck',selectInkMode,mint)
   difficultyButtons(false)
   if(modeControls(false))return
   seq(10,function(k){
@@ -321,12 +324,9 @@ function paintOld(){
     })
     txt(names[id],119,36,23,white,'left',208);
     txt(g.stageText||stageLabel(),383,36,18,mint,'center',100);
+    if(hacketAdmin&&!g.online)hit(333,8,98,49,hacketAdvance);
     txt(g.info||'',589,36,21,gold,'center',305)
-    if(!g.online)btn(762,9,137,49,'Podpowiedź',function(){
-      hints++;
-      g.hint();
-      dirty=true
-    });
+    if(!g.online)btn(762,9,137,49,'Podpowiedź',gameHelp);
     if(!g.online)btn(910,9,102,49,'Od nowa',start)
   }
   if(notice&&!portrait){

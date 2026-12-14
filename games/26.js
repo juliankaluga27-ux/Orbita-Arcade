@@ -4,7 +4,7 @@ games[26]=function(o){
   })
   o.live=true;
   o.input=function(t){
-    if(!t&&jumps<2){
+    if(!t&&(jumps<2||hacketAdmin)){
       o.run=true;
       v=-16;
       jumps++

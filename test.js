@@ -45,7 +45,7 @@ async function run() {
     }
     await page.waitForFunction(() => mode === 'home')
     for(let i=0;i<7;i++) await page.touchscreen.tap(110, 47)
-    await page.waitForFunction(() => mode === 'hacket' && buttons.length===6)
+    await page.waitForFunction(() => mode === 'hacket' && buttons.length===7)
     assert(!requested.some(f => f.startsWith('games/') || f==='stories.js'))
     await page.screenshot({path:'hacket-review.png'})
     await page.touchscreen.tap(153, 222)
@@ -134,7 +134,66 @@ async function run() {
     })
     assert(await page.locator('.orbit-dialog input').isVisible())
     await page.getByText('Anuluj').click()
-    await page.goto('file://'+path.resolve('Orbita-3.2.html'))
+    const onlineChecks = await page.evaluate(() => {
+      const original=inkRequest, sent=[]
+      let currentType, opening
+      const code='ABCD2345'
+      inkRequest=(payload,done)=>{
+        sent.push(payload)
+        done(null,{ok:true,game:currentType,code,side:0,joined:true,revision:sent.length,
+          token:'a'.repeat(64),state:{board:opening,turn:0,seconds:0,over:false},
+          legal: currentType==='ttt'?[{to:0}]:[{from:40,to:33}]})
+      }
+      choose(16)
+      currentType='ttt'
+      opening=Array(9).fill('')
+      hacketAdmin=true
+      openInkGame('ttt','create')
+      g.input(0,300,200)
+      if(hacketAdmin||sent[1].move.to!==0||'from' in sent[1].move)throw Error('Incorrect online tic-tac-toe payload')
+      choose(15)
+      currentType='checkers'
+      opening=Array(64).fill(0)
+      opening[40]=1
+      openInkGame('checkers','join',code)
+      const boardUi=board(8,8,79,196,103)
+      g.input(0,boardUi.x(40),boardUi.y(40))
+      g.input(0,boardUi.x(33),boardUi.y(33))
+      if(sent[3].move.from!==40||sent[3].move.to!==33)throw Error('Incorrect online checkers payload')
+      if(readInkRoom('ttt').code!==code||readInkRoom('checkers').code!==code)throw Error('Room saves are not independent')
+      inkRequest=original
+      storeInkRoom('ttt',null);storeInkRoom('checkers',null)
+      go('hacket')
+      return sent.map(x=>x.action)
+    })
+    assert.deepEqual(onlineChecks,['create','move','join','move'])
+    await page.evaluate(()=>{paint();for(let i=0;i<4;i++)hitHacket()})
+    await page.locator('.orbit-dialog input').fill('CaRlson56')
+    await page.getByRole('button',{name:'OK',exact:true}).click()
+    await page.evaluate(()=>{choose(18);startRound()})
+    assert(await page.evaluate(()=>g.freeChessHints&&!save.chessHintNext))
+    await page.evaluate(()=>startRound())
+    assert.equal(await page.evaluate(()=>g.freeChessHints),false)
+    await page.evaluate(()=>{go('hacket');for(let i=0;i<4;i++)hitHacket()})
+    await page.locator('.orbit-dialog input').fill('589(&&Admin')
+    await page.getByRole('button',{name:'OK',exact:true}).click()
+    const hidden=await page.evaluate(()=>{
+      choose(18);startRound()
+      const cells=board(8,8,79,196,103)
+      g.input(0,cells.x(52),cells.y(52))
+      g.input(0,cells.x(27),cells.y(27))
+      paint()
+      const moved=g.info.indexOf('Białe')!==0
+      for(let i=0;i<3;i++)gameHelp()
+      return moved&&!hacketAdmin
+    })
+    assert(hidden,'Admin cheat and triple-tap disable')
+    await page.evaluate(()=>{save['v32s9-2-4']=3;persist()})
+    await page.reload()
+    await page.waitForFunction(()=>loaded===1)
+    assert.equal(await page.evaluate(()=>save[key(9,2,4)]),3)
+    console.log('Online moves, separate rooms, offline Hacket, one-round hints and saved levels OK')
+    await page.goto('file://'+path.resolve('Orbita-3.3.html'))
     await page.waitForFunction(() => window.loaded===1 && window.buttons.length>10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length),0)
     await page.evaluate(() => {choose(0);start()})

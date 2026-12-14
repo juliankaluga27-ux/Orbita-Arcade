@@ -197,6 +197,8 @@ function portraitSelect(){
   txt(s,384,y,22)
   ;
   if(id==18)return loadChessMenu(true)
+  if(inkModeFor==id)return inkSelect(true,inkGameNames[id],560)
+  if(inkGameNames[id])btn(211,22,200,55,'Online InkDeck',selectInkMode,mint)
   difficultyButtons(true)
   if(modeControls(true))return
   if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
@@ -221,12 +223,10 @@ function portraitHUD(){
   box(0,0,768,123,navy);
   btn(14,15,78,56,'II',pause);
   txt(names[id],110,43,24,white,'left',330)
-  if(!g.online)btn(452,15,160,56,'Podpowiedź',function(){
-    hints++;
-    g.hint()
-  });
+  if(!g.online)btn(452,15,160,56,'Podpowiedź',gameHelp);
   if(!g.online)btn(624,15,131,56,'Od nowa',start)
   txt(g.stageText||stageLabel(),26,100,20,mint,'left');
+  if(hacketAdmin&&!g.online)hit(16,77,172,46,hacketAdvance);
   txt(g.info||'',743,100,21,gold,'right',570)
   var sy=(square[id]?816:674)+phoneGameInset
   box(0,sy,768,cv.height-sy,'#101e33')
