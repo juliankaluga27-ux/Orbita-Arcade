@@ -1,0 +1,28 @@
+name: Import verified Orbita history
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          cd "$RUNNER_TEMP"
+          gh release download recovered-history --repo "$GITHUB_REPOSITORY" --pattern orbita-history.bundle
+          echo '49f12fdc596d474e1d1e922ba13925c514c03fc03d0b9fed3876f1ed179492b4  orbita-history.bundle' | sha256sum -c
+          cd "$GITHUB_WORKSPACE"
+          bundle="$RUNNER_TEMP/orbita-history.bundle"
+          git bundle verify "$bundle"
+          git fetch "$bundle" refs/heads/main:refs/remotes/recovery/main 'refs/tags/*:refs/tags/*'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --allow-unrelated-histories -X theirs refs/remotes/recovery/main -m "Import recovered Orbita versions and build workflow"
+          git push --atomic origin HEAD:main --tags
