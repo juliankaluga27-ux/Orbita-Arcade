@@ -9,7 +9,7 @@ scoreGames.push(30,31)
 
 function hitOrbita(){
   var now=Date.now()
-  if(now-lastTitleTap>1500)titleTaps=0
+  if(now-lastTitleTap>2200)titleTaps=0
   lastTitleTap=now
   if(++titleTaps==7){
     titleTaps=0
@@ -25,7 +25,7 @@ function disableHacket(){
 }
 function hitHacket(){
   var now=Date.now()
-  if(now-lastHacketTap>850)hacketTaps=0
+  if(now-lastHacketTap>2200)hacketTaps=0
   lastHacketTap=now
   if(++hacketTaps!=4)return
   hacketTaps=0
@@ -33,7 +33,11 @@ function hitHacket(){
     if(code=='CaRlson56'){
       save.chessHintNext=true
       persist()
-    }else if(code=='589(&&Admin')hacketAdmin=true
+      say('Podpowiedzi w następnej partii lokalnej')
+    }else if(code=='589(&&Admin'){
+      hacketAdmin=true
+      say('Kod przyjęty')
+    }else say('Nieprawidłowy kod')
   })
 }
 function gameHelp(){
@@ -76,7 +80,7 @@ function paintHacket(){
   box(0,0,width,height,'#101d2e')
   btn(26,22,146,52,'‹ Gry',function(){go('home')})
   txt('Hacket',width/2,112,54,mint)
-  hit(width/2-127,70,254,85,hitHacket)
+  if(notice)txt(notice,width/2,152,21,gold,'center',width-64)
   var cards=[
     ['Wyspa Sprężyn','Platformówka',function(){startExtra(29)}],
     ['Ptak i rury','Lot na rekord',function(){startExtra(30)}],
@@ -181,8 +185,10 @@ function askOrbita(question,kind,done){
     field.maxLength=kind=='code'?8:28
     field.autocapitalize=kind=='code'?'characters':'none'
     field.autocomplete='off'
+    field.setAttribute('autocorrect','off')
+    field.spellcheck=false
     field.required=true
-    field.setAttribute('aria-label','Kod pokoju')
+    field.setAttribute('aria-label',kind=='code'?'Kod pokoju':'Kod Hacketu')
     field.placeholder=kind=='code'?'8 znaków':'Kod'
     if(kind=='code')field.pattern='[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz]{8}'
     form.appendChild(field)

@@ -195,6 +195,10 @@ function total(i){
   return t
 }
 function go(m){
+  if(mode=='hacket'&&m!=mode){
+    hacketTitleTouch=null;
+    hacketTaps=0
+  }
   mode=m;
   if(m=='home'||m=='hacket'||m=='select'){
     g={}
@@ -388,6 +392,7 @@ function oldInput(t,x,y,k){
   window.addEventListener(n,function(e){
     if(orbitaDialog)return
     if(e.cancelable!==false)e.preventDefault();
+    if(n=='touchcancel')hacketTitleTouch=null;
     var a=e.changedTouches||[e],bounds=cv.getBoundingClientRect();
     for(var j=0;j<a.length;j++){
       var p=a[j];

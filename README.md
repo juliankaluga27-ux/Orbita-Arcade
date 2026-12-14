@@ -1,4 +1,4 @@
-# Orbita Arcade 3.3 beta
+# Orbita Arcade 3.3.1 beta
 
 Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia czterostronicowe oprowadzanie.
 

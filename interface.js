@@ -292,7 +292,18 @@ function paint(){
   paintOld();
   collect=false
 }
+var hacketTitleTouch=null
 function input(t,x,y,k){
+  if(mode=='hacket'){
+    var onTitle=x>=cv.width/2-164&&x<=cv.width/2+164&&y>=60&&y<=158
+    if(t==0)hacketTitleTouch=onTitle?k:null
+    if(t==2&&hacketTitleTouch===k){
+      hacketTitleTouch=null
+      if(onTitle)hitHacket()
+      return
+    }
+    if(onTitle)return
+  }
   if(mode=='home'){
     if(!t){
       gesture=[x,y,pan,y,false];
