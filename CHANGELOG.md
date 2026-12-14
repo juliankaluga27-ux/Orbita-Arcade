@@ -1,0 +1,9 @@
+# Historia wersji Orbita Arcade
+
+- 3.2 beta – nowe trudne plansze Unblock, armaty i przebudowa kampanii Proca, joystick w Arenie węży.
+- 3.1 beta – wersja Modern na iPhone’a i iPada.
+- 3.0 beta – ładowanie gier na żądanie, optymalizacja Unblock, Hacket i animacje.
+- 2.2 beta – szachy online przez InkDeck, poziom Bardzo prosty w Sudoku, nowa Proca i Bouncy Ball.
+- 2.1 beta – tryby bez etapów i Galaxy Shooter z falami.
+- 2.0 beta – przewijana lista 29 gier oraz orientacje pionowa i pozioma.
+- 1.0 beta – pierwsze odzyskane wydanie z 18 grami.
