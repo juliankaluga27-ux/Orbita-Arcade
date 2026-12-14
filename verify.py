@@ -1,6 +1,6 @@
 from pathlib import Path
 import zipfile,struct,hashlib,subprocess,tarfile,io,plistlib
-z=zipfile.ZipFile(next(Path('.').glob('Orbita*.ipa')))
+z=zipfile.ZipFile(next(Path('.').glob('Orbita*-Legacy-ARMv7.ipa')))
 assert not z.testzip()
 tar=tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['dpkg-deb','--fsys-tarfile',str(next(Path('.').glob('Orbita*.deb')))])))
 for n in z.namelist():
@@ -70,3 +70,15 @@ trace(main,0x44800000,0x44400000)
 trace(main,0x44400000,0x44800000)
 assert len(plistlib.loads(info)['UISupportedInterfaceOrientations~ipad'])==4
 print('Signature hashes, archives, metadata OK')
+
+with zipfile.ZipFile(next(Path('.').glob('Orbita*-Modern-ARM64-unsigned.ipa'))) as modern:
+ assert modern.testzip() is None
+ modern_info=plistlib.loads(modern.read(p+'Info.plist'))
+ assert modern_info['MinimumOSVersion']=='15.0' and modern_info['UIDeviceFamily']==[2]
+ binary=modern.read(p+'Orbita')
+ assert struct.unpack_from('<III',binary)==(0xfeedfacf,0x100000c,0)
+ assert b'WKWebView' in binary and b'loadFileURL:allowingReadAccessToURL:' in binary and b'OrbtDelegate' in binary
+ for path in z.namelist():
+  if path not in [p+'Info.plist',p+'Orbita']:
+   assert modern.read(path)==z.read(path)
+ print('Modern ARM64 executable and assets OK')

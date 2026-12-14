@@ -1,0 +1,58 @@
+typedef void *O;
+typedef unsigned long U;
+#ifdef __aarch64__
+typedef double F;
+#else
+typedef float F;
+#endif
+typedef struct {F x,y,w,h;} Rect;
+struct Imports {
+ O (*cls)(const char*);
+ O (*sel)(const char*);
+ O (*msg)(O,O);
+ O (*allocate)(O,const char*,U);
+ int (*method)(O,O,O,const char*);
+ void (*reg)(O);
+ int (*run)(int,char**,O,O);
+#ifndef __aarch64__
+ Rect (*stret)(O,O);
+#endif
+ O window;
+};
+extern struct Imports api __attribute__((visibility("hidden")));
+#define C(x) api.cls(x)
+#define S(x) api.sel(x)
+#define M(x,y) api.msg(x,S(y))
+#define A(x,y,z) ((O(*)(O,O,O))api.msg)(x,S(y),(O)(z))
+#define B(x,y,z,w) ((O(*)(O,O,O,O))api.msg)(x,S(y),(O)(z),(O)(w))
+static O str(const char*s){return A(C("NSString"),"stringWithUTF8String:",s);}
+static O getWindow(O self,O cmd){return api.window;}
+static void setWindow(O self,O cmd,O w){api.window=w;}
+static int launch(O self,O cmd,O app,O options){
+ O screen=M(C("UIScreen"),"mainScreen");
+#ifdef __aarch64__
+ Rect r=((Rect(*)(O,O))api.msg)(screen,S("bounds"));
+#else
+ Rect r=api.stret(screen,S("bounds"));
+#endif
+ O win=((O(*)(O,O,Rect))api.msg)(M(C("UIWindow"),"alloc"),S("initWithFrame:"),r);
+ api.window=win;
+ O vc=M(C("UIViewController"),"new");
+ O cfg=M(C("WKWebViewConfiguration"),"new");
+ O web=((O(*)(O,O,Rect,O))api.msg)(M(C("WKWebView"),"alloc"),S("initWithFrame:configuration:"),r,cfg);
+ A(vc,"setView:",web);
+ A(win,"setRootViewController:",vc);
+ M(win,"makeKeyAndVisible");
+ O url=B(M(C("NSBundle"),"mainBundle"),"URLForResource:withExtension:",str("index"),str("html"));
+ B(web,"loadFileURL:allowingReadAccessToURL:",url,M(url,"URLByDeletingLastPathComponent"));
+ return 1;
+}
+__attribute__((section(".entry"))) int entry(int argc,char **argv){
+ M(C("NSAutoreleasePool"),"new");
+ O d=api.allocate(C("UIResponder"),"OrbtDelegate",0);
+ api.method(d,S("application:didFinishLaunchingWithOptions:"),launch,"c@:@@");
+ api.method(d,S("window"),getWindow,"@@:");
+ api.method(d,S("setWindow:"),setWindow,"v@:@");
+ api.reg(d);
+ return api.run(argc,argv,0,str("OrbtDelegate"));
+}

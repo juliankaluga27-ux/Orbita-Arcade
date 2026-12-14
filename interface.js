@@ -121,7 +121,7 @@ window.addEventListener('wheel',function(e){
   }
 })
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?2:3,list=seq(names.length,function(i){
+  var W=cv.width,H=cv.height,cols=portrait?2:3,list=seq(publicGameCount,function(i){
     return i
   }).filter(function(i){
     return !category||groups[i]==category
@@ -150,6 +150,8 @@ function home(){
   c.restore();
   box(0,0,W,top,'#0c1729');
   txt('Orbita Arcade',27,46,36,white,'left');
+  hit(18,16,295,58,hitOrbita);
+  btn(W-245,22,125,48,'Pomoc',openTour);
   txt(list.length+(list.length>=2&&list.length<=4?' gry':' gier'),W-32,46,22,mint,'right')
   labels.forEach(function(q,k){
     var w=(W-46)/4;
@@ -182,7 +184,7 @@ function portraitSelect(){
   });
   txt(s,384,y,22)
   ;
-  if(id==18)return chessSelect(true)
+  if(id==18)return loadChessMenu(true)
   difficultyButtons(true)
   if(modeControls(true))return
   if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
@@ -222,8 +224,8 @@ function portraitHUD(){
       btn(22+w*(j%cols),sy+12+F(j/cols)*67,w-8,55,b[4],b[5],b[6])
     })
   }
-  if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27].indexOf(id)>=0){
-    if(id==10||id==6){
+  if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27,29,30].indexOf(id)>=0){
+    if(id==10||id==6||id==29){
       ['Lewo','Prawo','Skok'].forEach(function(q,i){
         box(22+i*246,700,231,123,i==2?gold:'#315778',20);
         txt(q,137+i*246,761,30,i==2?navy:white)
@@ -253,6 +255,10 @@ function paint(){
   side=[];
   buttons=[];
   dirty=false
+  if(mode=='hacket')return paintHacket()
+  if(mode=='tour')return paintTour()
+  if(mode=='episode')return paintEpisode()
+  if(mode=='loading')return paintLoading()
   if(portrait&&mode=='select')return portraitSelect()
   if(portrait&&mode!='home'){
     box(0,0,768,1024,navy);
@@ -306,7 +312,7 @@ function input(t,x,y,k){
   if(mode!='play')return
   var X=(x-boardX)/boardScale,Y=(y-boardY)/boardScale
   if(portrait&&y>=674&&!square[id]){
-    if(id==10||id==6)X=x<264?87:x<510?214:890
+    if(id==10||id==6||id==29)X=x<264?87:x<510?214:890
     if(id==1||id==27||id==4)Y=limit((y-680)*4+80,82,750)
     if(id==11&&!g.flying&&!active[k])return
   }
