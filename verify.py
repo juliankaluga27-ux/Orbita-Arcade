@@ -29,11 +29,11 @@ while raw[bind]:
  e=raw.index(0,bind+2);assert raw[e+1:e+3]==bytes([81,114])
  imp[4096+raw[e+3]]=raw[bind+3:e].decode();bind=e+5
 def string(x):return raw[x:raw.index(0,x)].decode()
-def trace(pc):
+def trace(pc,width,height):
  r=[0]*16;args={};messages=[]
  while True:
   w=u(pc);d=(w>>12)&15;s=w&15;r[15]=pc+8;pc+=4
-  if w in [0xe92d43f0,0xe24dd00c,0xe28dd00c]:continue
+  if w in [0xe92d43f0,0xe24dd01c,0xe28dd01c]:continue
   if w==0xe8bd83f0:break
   if w>>16==0xe59f:r[d]=u(r[15]+(w&4095))
   elif w>>16==0xe08f:r[d]=(r[15]+r[s])%2**32
@@ -41,6 +41,8 @@ def trace(pc):
   elif w>>16==0xe3a0:r[d]=w&255
   elif w>>20 in [0xe30,0xe34]:
    v=((w>>4)&61440)+(w&4095);r[d]=v if w>>20==0xe30 else (r[d]&65535)+(v<<16)
+  elif w==0xe28d0008:r[0]=8
+  elif w>>16==0xe59d:r[d]=args[w&4095]
   elif w>>16==0xe58d:args[w&4095]=r[d]
   elif w==0xe59cc000:r[12]=imp[r[12]]
   elif w==0xe12fff3c:
@@ -51,15 +53,20 @@ def trace(pc):
     callback=r[2]
    if fn=='UIApplicationMain':
     assert r[3]=='OrbitDelegate'
-    return trace(callback)
+    return trace(callback,width,height)
+   if fn=='objc_msgSend_stret':
+    assert r[0]==8 and r[2]=='bounds'
+    args.update({8:0,12:0,16:width,20:height})
    if fn=='objc_msgSend':
     messages.append(r[1])
-    if r[1]=='initWithFrame:':assert (r[2],r[3],args[0],args[4])==(0,0,0x44800000,0x44400000)
+    if r[1]=='initWithFrame:':assert (r[2],r[3],args[0],args[4])==(0,0,width,height)
     if r[1]=='stringWithUTF8String:':result=string(r[2])
     if r[1]=='pathForResource:ofType:':assert r[2]=='index.html' and r[3]==0
    r[:4]=[result,None,None,None]
   else:raise ValueError(hex(w))
  assert r[0]==1 and messages[-1]=='loadRequest:' and 'makeKeyAndVisible' in messages
  print('ARMv7 trace with mocked runtime OK',messages)
-trace(main)
+trace(main,0x44800000,0x44400000)
+trace(main,0x44400000,0x44800000)
+assert len(plistlib.loads(info)['UISupportedInterfaceOrientations~ipad'])==4
 print('Signature hashes, archives, metadata OK')

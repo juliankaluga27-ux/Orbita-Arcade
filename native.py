@@ -26,17 +26,18 @@ def make(info,bundle):
   call('objc_msgSend')
  def obj(n,s='alloc',a=None):cls(n);mov(8,0);msg(8,s,a)
  def ns(n):obj('NSString','stringWithUTF8String:',n)
- def start():emit(0xe92d43f0,0xe24dd00c)
- def end():emit(0xe28dd00c,0xe8bd83f0)
+ def start():emit(0xe92d43f0,0xe24dd01c)
+ def end():emit(0xe28dd01c,0xe8bd83f0)
  start();mov(4,0);mov(5,1);call('objc_autoreleasePoolPush')
  cls('UIResponder');addr(1,'OrbitDelegate');mov(2,'0');call('objc_allocateClassPair');mov(6,0)
  sel('application:didFinishLaunchingWithOptions:');mov(0,6);addr(2,());addr(3,'c@:@@');call('class_addMethod')
  mov(0,6);call('objc_registerClassPair');ns('OrbitDelegate');mov(3,0);mov(2,'0');mov(1,5);mov(0,4);call('UIApplicationMain');end()
  delegate=pos();start()
+ # Read the screen CGRect into stack slots 8..23 before creating either view.
+ obj('UIScreen','mainScreen');mov(7,0);sel('bounds');mov(2,1);mov(1,7);emit(0xe28d0008);call('objc_msgSend_stret')
  def view(n,r):
-  obj(n);mov(r,0);sel('initWithFrame:');mov(0,r);mov(2,'0');mov(3,'0')
-  pass
-  code[:]=code+[0xe300c000,0xe344c480,0xe58dc000,0xe344c440,0xe58dc004]
+  obj(n);mov(r,0);sel('initWithFrame:');mov(0,r)
+  emit(0xe59d2008,0xe59d300c,0xe59dc010,0xe58dc000,0xe59dc014,0xe58dc004)
   call('objc_msgSend');mov(r,0)
  view('UIWindow',4);obj('UIViewController','new');mov(5,0)
  view('UIWebView',6);msg(6,'setAutoresizingMask:','18');msg(6,'scrollView');mov(7,0);msg(7,'setBounces:','0');msg(7,'setScrollEnabled:','0')

@@ -1,14 +1,30 @@
-# Orbita Arcade 1.0 beta
+# Orbita Arcade 2.0 beta
 
-18 lokalnych gier po polsku na iPada mini 1 z iOS 9.3.5. Graj w poziomie. Aplikacja używa własnej logiki ES5, Canvas oraz lokalnego UIWebView. Nie wymaga sieci. Nie zawiera kodu InkDeck. Gry są bez dźwięku.
+29 lokalnych gier po polsku na iPada mini 1 z iOS 9.3.5. Graj w pionie lub w poziomie. Obrót w trakcie rozgrywki włącza pauzę. Aplikacja używa własnej logiki ES5, Canvas oraz lokalnego UIWebView. Nie wymaga sieci. Nie zawiera kodu InkDeck. Gry są bez dźwięku.
 
 Wybierz tylko jeden pakiet. Oba mają ten sam identyfikator pl.orbita.arcade.
 
-- DEB dla jailbreaku rootful obsługującego aplikacje z podpisem ad hoc. Po skopiowaniu pliku do katalogu bieżącego w terminalu z prawami roota wykonaj `dpkg -i Orbita-1.0-beta-armv7.deb`. Jeżeli ikona się nie pojawi, odśwież SpringBoard. Odinstalowanie przez Cydię lub `dpkg -r pl.orbita.arcade`.
+- DEB dla jailbreaku rootful obsługującego aplikacje z podpisem ad hoc. Po skopiowaniu pliku do katalogu bieżącego w terminalu z prawami roota wykonaj `dpkg -i Orbita-2.0-beta-armv7.deb`. Jeżeli ikona się nie pojawi, odśwież SpringBoard. Odinstalowanie przez Cydię lub `dpkg -r pl.orbita.arcade`.
 - IPA z lokalnym podpisem ad hoc SHA-1, bez profilu provisioning Apple. Wymaga zgodnego instalatora akceptującego takie pakiety albo ponownego podpisania. Nie jest przeznaczona do instalacji przez App Store.
 - Wersję HTML można uruchomić bez instalacji w przeglądarce na komputerze. Na iPadzie podgląd pliku w aplikacji może nie uruchamiać skryptów.
 
-Wybierz dział, grę, trudność i etap. Podpowiedź kosztuje jedną gwiazdkę, ale za ukończenie dostajesz minimum jedną. Rekordy czasu bez podpowiedzi są szacowane na podstawie kroków symulacji. Gra zapisuje najlepsze gwiazdki, rekordy i wybór etapu w localStorage, o ile system pozwala. Nie odtwarza niedokończonej rozgrywki po zamknięciu procesu. W platformówce przytrzymaj kierunek i skacz drugim palcem. W geście skrętu węża nie trzeba podnosić palca. W Warcabach pionki mogą bić do tyłu, damki są krótkie. W Trzech w rzędzie remis daje jedną gwiazdkę. W grach zręcznościowych etapy mogą różnić się tempem, celem lub ustawieniem początkowym.
+Przewijaj listę pionowo albo użyj filtrów na górze. Wybierz grę, trudność i etap. Podpowiedź kosztuje jedną gwiazdkę, ale za ukończenie dostajesz minimum jedną. Rekordy czasu bez podpowiedzi są szacowane na podstawie kroków symulacji. Gra zapisuje najlepsze gwiazdki, rekordy i wybór etapu w localStorage, o ile system pozwala. Nie odtwarza niedokończonej rozgrywki po zamknięciu procesu. W platformówce przytrzymaj kierunek i skacz drugim palcem. W geście skrętu węża nie trzeba podnosić palca. W Warcabach pionki mogą bić do tyłu, damki są krótkie. W kółku i krzyżyku remis daje jedną gwiazdkę. W grach zręcznościowych etapy mogą różnić się tempem, celem lub ustawieniem początkowym.
+
+## Zasady i warianty
+
+- Szachy oferują trzy siły bota, grę na jednym iPadzie, roszadę, bicie w przelocie i wybór figury przy promocji. Pierwszy etap zaczyna się od pozycji startowej. Pozostałe rozpoczynają się po pierwszej parze ruchów. Wybór gry dla dwóch osób jest dostępny przed pierwszym własnym ruchem.
+- W 2048 celem jest odpowiednio 128, 512 lub 2048. W grze Pięć liter wybiera się PL albo EN. Program ocenia układ liter, bez sprawdzania słownika wpisanych prób.
+- W Chińczyku masz czerwone pionki. Brak ruchu przekazuje kolejkę. W Piłce na kartce atakujesz bramkę u góry. W Mahjong Connect plansza pokazuje pary liter.
+- W grze z procą odciągnij kulę i puść. Stuknięcie podczas lotu włącza przyspieszenie, podział albo falę uderzeniową zależnie od typu kuli. Roboty można trafić bezpośrednio lub zrzucić z wieży.
+- Arena węży i Paper są lokalnymi wariantami z przeciwnikami sterowanymi przez komputer. Pakiet nie oferuje rozgrywki sieciowej.
+
+## Pliki projektu
+
+- play.js zawiera obsługę rund, wyniki, podstawowe funkcje rysowania i gry z pierwszego wydania.
+- interface.js odpowiada za przewijaną listę, orientację, kontrolki i odwzorowanie dotyku.
+- chess.js zawiera silnik szachowy, logic.js gry logiczne i planszowe, a arcade.js grę z procą, bieg, strzelankę i klocki.
+- boot.js ładuje atlasy icons.png i worlds.png. Ilustracje wygenerowano dla Orbity. Lista gier z README InkDecka służyła do ustalenia zakresu.
+- Projekt nie zawiera deklaracji licencji open source. Decyzja o licencji i publikacji pozostaje po stronie użytkownika.
 
 ## Budowanie
 
