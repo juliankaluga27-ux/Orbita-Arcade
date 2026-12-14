@@ -1,14 +1,28 @@
-# Orbita Arcade 2.1 beta
+# Orbita Arcade 2.2 beta
 
-29 lokalnych gier po polsku na iPada mini 1 z iOS 9.3.5. Graj w pionie lub w poziomie. Obrót w trakcie rozgrywki włącza pauzę. Aplikacja używa własnej logiki ES5, Canvas oraz lokalnego UIWebView. Nie wymaga sieci. Nie zawiera kodu InkDeck. Gry są bez dźwięku.
+29 lokalnych gier po polsku na iPada mini 1 z iOS 9.3.5. Graj w pionie lub w poziomie. Obrót w trakcie rozgrywki włącza pauzę. Aplikacja używa własnej logiki ES5, Canvas oraz lokalnego UIWebView. Gry lokalne działają bez sieci. Szachy online wymagają połączenia z API InkDeck. Nie zawiera kodu InkDeck. Gry są bez dźwięku.
 
 Wybierz tylko jeden pakiet. Oba mają ten sam identyfikator pl.orbita.arcade.
 
-- DEB dla jailbreaku rootful obsługującego aplikacje z podpisem ad hoc. Po skopiowaniu pliku do katalogu bieżącego w terminalu z prawami roota wykonaj `dpkg -i Orbita-2.1-beta-armv7.deb`. Jeżeli ikona się nie pojawi, odśwież SpringBoard. Odinstalowanie przez Cydię lub `dpkg -r pl.orbita.arcade`.
+- DEB dla jailbreaku rootful obsługującego aplikacje z podpisem ad hoc. Po skopiowaniu pliku do katalogu bieżącego w terminalu z prawami roota wykonaj `dpkg -i Orbita-2.2-beta-armv7.deb`. Jeżeli ikona się nie pojawi, odśwież SpringBoard. Odinstalowanie przez Cydię lub `dpkg -r pl.orbita.arcade`.
 - IPA z lokalnym podpisem ad hoc SHA-1, bez profilu provisioning Apple. Wymaga zgodnego instalatora akceptującego takie pakiety albo ponownego podpisania. Nie jest przeznaczona do instalacji przez App Store.
 - Wersję HTML można uruchomić bez instalacji w przeglądarce na komputerze. Na iPadzie podgląd pliku w aplikacji może nie uruchamiać skryptów.
 
 Przewijaj listę pionowo albo użyj filtrów na górze. Wybierz grę i trudność. W grach z wyborem trybu możesz też przełączyć się na etapy. Podpowiedź kosztuje jedną gwiazdkę, ale za ukończenie dostajesz minimum jedną. Rekordy czasu bez podpowiedzi są szacowane na podstawie kroków symulacji. Gra zapisuje najlepsze gwiazdki, rekordy i wybór etapu w localStorage, o ile system pozwala. Nie odtwarza niedokończonej rozgrywki po zamknięciu procesu. W platformówce przytrzymaj kierunek i skacz drugim palcem. W geście skrętu węża nie trzeba podnosić palca. W Warcabach pionki mogą bić do tyłu, damki są krótkie. W kółku i krzyżyku remis daje jedną gwiazdkę. W grach zręcznościowych etapy mogą różnić się tempem, celem lub ustawieniem początkowym.
+
+## Zmiany w 2.2
+
+- Proca ma dziesięć kolejnych plansz. Każda ma przygotowaną konstrukcję i własny zapas pięciu lub sześciu jajek. Ukończenie planszy odblokowuje następną.
+- W Bouncy Ball kierunek i skok działają równocześnie. Przytrzymaj kierunek i dotknij przycisku skoku drugim palcem. Na trasie są przepaście, kolce i ruchome platformy.
+- Unblock ma drewnianą planszę z czerwonym klockiem i nowe układy. Poziom normalny wymaga 7–9 ruchów, trudny 12–21 ruchów przy najkrótszym rozwiązaniu.
+- Nonogram ma rozmiary 6 × 6, 8 × 8 i 11 × 11. Sudoku dodatkowo oferuje tryb Bardzo prosty z podświetleniem sąsiadujących pól.
+- Zmienione plansze zapisują wyniki osobno od wersji 2.1.
+
+## Szachy online InkDeck
+
+W Orbicie wybierz Szachy, a potem Online InkDeck. Utwórz pokój i podaj kod drugiej osobie albo użyj kodu z InkDecka. Nowy pokój utworzony w Orbicie gra bez zegara. Gdy dołączysz do pokoju z zegarem, wyświetli się czas obu stron. Wznowienie korzysta z zapisanego kodu i tokenu gracza. Opuść pokój kończy trwającą partię poddaniem.
+
+Protokół pochodzi z publicznego repozytorium juliankaluga27-ux/InkDeck. Aplikacja używa adresu https://multiplicatingkid.pl/multiplayerinkdeck/api.php. Test klienta odtwarza odpowiedzi serwera w obu rolach. Połączenie na fizycznym iPadzie z iOS 9.3.5 wymaga sprawdzenia.
 
 ## Zmiany w 2.1
 

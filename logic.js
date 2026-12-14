@@ -90,7 +90,7 @@ games[20]=function(o){
   }
   shuffle(seq(n*n,function(i){
     return i
-  })).slice(0,4+D*4+L).forEach(toggle);
+  })).slice(0,4+D*5+L).forEach(toggle);
   if(!a.some(Boolean))toggle(0)
   o.input=function(t,x,y){
     var i=b.at(x,y);

@@ -1,17 +1,18 @@
 
 // Proca – rozbij wieże
 games[11]=function(o){
-  var shots=6-D,ammo=0,balls=[],parts=[],sparks=[],drag=false,x=163,y=490,assist=false,flight=0,wait=0,gravity=.47,ground=656
+  var eggs=[[0,0,1,2,0],[0,1,1,2,0],[2,0,1,0,2],[0,2,2,1,0],[1,0,2,1,0,2],[2,1,0,2,0],[1,2,2,0,1],[0,1,2,0,2],[2,0,1,2,1],[1,2,0,2,1,0]][L]
+  var shots=eggs.length,ammo=eggs[0],balls=[],parts=[],sparks=[],drag=false,x=163,y=490,assist=false,flight=0,wait=0,gravity=.47,ground=656
   var types=['Ciężka','Odłamki','Impuls'],colors=['#2f4965','#ff8a40','#05b8d2']
   function block(x,y,w,h,kind,hp){
     parts.push({x:x,y:y,w:w,h:h,k:kind,hp:hp,v:0,angle:0})
   }
-  var towers=L<4-D?2:3
+  var towers=L<4?2:3
   for(var i=0;i<towers;i++){
-    var X=548+i*166+rand(31),Y=ground,n=1+rand(2)+((D==2||L>=7)&&i==1?1:0)
+    var X=548+i*166+rand(31),Y=ground,n=1+rand(2)+(L>=7&&i==1?1:0)
     for(var j=0;j<n;j++){
       for(var q=-1;q<=1;q+=2){
-        var kind=rand(3);
+        var kind=rand(L<3?2:3);
         block(X+q*39,Y-38,25,76,kind,kind==2?2:1)
       }
       Y-=76;
@@ -54,8 +55,12 @@ games[11]=function(o){
     }
   }
   function ball(X,Y,r,t){
-    dot(X,Y,r+2,navy);
-    dot(X,Y,r,colors[t]);
+    c.save();
+    c.translate(X,Y);
+    c.scale(.82,1);
+    dot(0,0,r+2,navy);
+    dot(0,0,r,colors[t]);
+    c.restore();
     dot(X-r*.31,Y-r*.37,r*.29,white);
     line(X-r*.45,Y+r*.38,X+r*.45,Y+r*.38,gold,3)
   }
@@ -143,7 +148,10 @@ games[11]=function(o){
     }
     if(!parts.some(function(p){
       return p.k==3&&p.hp>0
-    }))return end(true)
+    })){
+      o.penalty=M.max(0,2-shots)
+      return end(true)
+    }
     if(o.flying){
       flight++;
       if(!balls.length){
@@ -153,13 +161,13 @@ games[11]=function(o){
     }
     if(wait&&!--wait){
       if(!shots)return end(false);
-      ammo=(ammo+1)%3;
+      ammo=eggs[eggs.length-shots];
       x=163;
       y=490
     }
   }
   o.draw=function(){
-    o.info='Kule  '+shots+'   •   '+types[ammo];
+    o.info='Jajka  '+shots+'   •   '+types[ammo];
     box(0,ground,1024,120,grad(ground,120,'#cb8748','#663722'));
     for(var i=0;i<11;i++){
       box(i*96,ground,95,21,'#ffe1a0',5,'#814017');
@@ -200,7 +208,7 @@ games[11]=function(o){
     sparks.forEach(function(a){
       box(a[0],a[1],9,7,[gold,mint,white,red][a[5]],2)
     })
-    for(i=0;i<shots;i++)ball(44+i*42,715,14,(ammo+i+(o.flying||wait?1:0))%3)
+    for(i=0;i<shots;i++)ball(44+i*42,715,14,eggs[eggs.length-shots+i])
     txt(o.flying&&!o.used?'Dotknij teraz, aby użyć mocy':['Przyspieszenie','Rozdzielenie na trzy','Fala uderzeniowa'][ammo],976,717,23,white,'right')
   }
   o.hint=function(){

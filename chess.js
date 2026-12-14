@@ -218,6 +218,7 @@ games[18]=function(o){
       btn(837,340,175,55,local?'Tryb z botem':'Graj we dwoje',function(){
         if(!hist.length){
           local=save.localChess=!local;
+          save.chessMode=local?'local':'bot';
           persist()
         }else say('Wybierz tryb przed pierwszym ruchem.')
       })

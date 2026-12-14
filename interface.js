@@ -39,7 +39,7 @@ window.addEventListener('orientationchange',function(){
   setTimeout(resize,300)
 })
 function backdrop(){
-  if([0,4,6,9,10,11,27].indexOf(id)>=0)scene(id==11?4:id==27?1:bg[id],0,0,1024,768);else box(0,0,1024,768,grad(0,768,'#182f49','#0d192d'))
+  if([0,4,6,10,11,27].indexOf(id)>=0)scene(id==11?4:id==27?1:bg[id],0,0,1024,768);else box(0,0,1024,768,grad(0,768,'#182f49','#0d192d'))
 }
 function badge(i,x,y,s){
   var icon={0:0,2:2,4:4,6:6,9:9,10:10,13:13}[i]
@@ -182,21 +182,15 @@ function portraitSelect(){
   });
   txt(s,384,y,22)
   ;
-  ['Łatwy','Normalny','Trudny'].forEach(function(q,k){
-    btn(34+k*237,449,224,64,q,function(){
-      D=k;
-      save['d'+id]=D;
-      L=save['l'+id+D]||0;
-      persist();
-      dirty=true
-    },k==D?mint:null)
-  })
+  if(id==18)return chessSelect(true)
+  difficultyButtons(true)
   if(modeControls(true))return
   if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
-  if(!hasModes(id))txt(total(id)+' / 90',724,568,21,gold,'right')
+  if(!hasModes(id))txt(total(id)+' / '+(30*difficultyCount(id)),724,568,21,gold,'right')
   seq(10,function(k){
     var x=36+k%5*142,h=610+F(k/5)*103;
-    btn(x,h,128,62,k+1,function(){
+    btn(x,h,128,62,id==11&&!procaOpen(k)?'–':k+1,function(){
+      if(id==11&&!procaOpen(k))return
       L=k
     },L==k?gold:null);
     seq(save[key(id,D,k)]||0,function(j){
@@ -213,12 +207,12 @@ function portraitHUD(){
   box(0,0,768,123,navy);
   btn(14,15,78,56,'II',pause);
   txt(names[id],110,43,24,white,'left',330)
-  btn(452,15,160,56,'Podpowiedź',function(){
+  if(!g.online)btn(452,15,160,56,'Podpowiedź',function(){
     hints++;
     g.hint()
   });
-  btn(624,15,131,56,'Od nowa',start)
-  txt(stageLabel(),26,100,20,mint,'left');
+  if(!g.online)btn(624,15,131,56,'Od nowa',start)
+  txt(g.stageText||stageLabel(),26,100,20,mint,'left');
   txt(g.info||'',743,100,21,gold,'right',570)
   var sy=square[id]?816:674
   box(0,sy,768,1024-sy,'#101e33')
@@ -229,7 +223,7 @@ function portraitHUD(){
     })
   }
   if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27].indexOf(id)>=0){
-    if(id==10){
+    if(id==10||id==6){
       ['Lewo','Prawo','Skok'].forEach(function(q,i){
         box(22+i*246,700,231,123,i==2?gold:'#315778',20);
         txt(q,137+i*246,761,30,i==2?navy:white)
@@ -237,13 +231,13 @@ function portraitHUD(){
     }
     else{
       box(27,701,714,115,'#213955',22);
-      txt(id==11?'Odciągnij kulę na planszy  •  dotknij tutaj, by użyć mocy':id==1?'Przesuwaj w pionie':id==0||id==2||id==26?'Dotknij, aby zagrać':'Steruj palcem także tutaj',384,759,24,mint,'center',665)
+      txt(id==11?'Odciągnij jajko na planszy  •  dotknij tutaj, by użyć mocy':id==1?'Przesuwaj w pionie':id==0||id==2||id==26?'Dotknij, aby zagrać':'Steruj palcem także tutaj',384,759,24,mint,'center',665)
     }
   }
   var s='',y=side.length?925:886;
   if(side.length>6)y=sy+164
   ;
-  (notice||desc[id]).split(' ').forEach(function(q){
+  (notice||g.footer||desc[id]).split(' ').forEach(function(q){
     if((s+q).length>55){
       txt(s,384,y,21,notice?gold:white);
       s='';
@@ -312,7 +306,7 @@ function input(t,x,y,k){
   if(mode!='play')return
   var X=(x-boardX)/boardScale,Y=(y-boardY)/boardScale
   if(portrait&&y>=674&&!square[id]){
-    if(id==10)X=x<264?87:x<510?214:890
+    if(id==10||id==6)X=x<264?87:x<510?214:890
     if(id==1||id==27||id==4)Y=limit((y-680)*4+80,82,750)
     if(id==11&&!g.flying&&!active[k])return
   }
@@ -325,3 +319,21 @@ function input(t,x,y,k){
   if(t==2)delete active[k]
 }
 resize()
+
+function difficultyButtons(vertical){
+  if(id==11){
+    txt('Wybierz planszę',vertical?384:512,vertical?475:395,25,gold)
+    return
+  }
+  var options=id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
+  var width=(vertical?700:840)/options.length
+  options.forEach(function(option,i){
+    btn((vertical?34:90)+width*i,vertical?449:371,width-10,vertical?64:54,option[1],function(){
+      D=option[0]
+      save['d'+id]=D
+      L=save['l'+id+D]||0
+      persist()
+      dirty=true
+    },D==option[0]?mint:null)
+  })
+}

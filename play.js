@@ -7,12 +7,12 @@ desc=[
 'Przesuwaj palcem, żeby skręcać. Zbieraj gwiazdy i omijaj ogon.',
 'Prowadź węża palcem. Jedz kryształy i omijaj ciała rywali.',
 'Steruj gestami. Zamykaj pętle na swoim lądzie. Chroń ślad przed rywalami.',
-'Przesuwaj palec na boki. Odbijaj się od wysp i dotrzyj na szczyt.',
+'Przytrzymaj kierunek. Skacz nad przepaściami, omijaj kolce i dotrzyj do flagi.',
 'Łącz sąsiednie liczby równe lub dające 10. Możesz pomijać puste pola.',
 'Liczby to długości grup. Oddziel grupy pustym polem. Dotknij ponownie dla ×.',
-'Przesuwaj bloki wzdłuż ich osi. Doprowadź złoty blok do wyjścia.',
+'Przesuwaj bloki wzdłuż ich osi. Doprowadź czerwony blok do wyjścia.',
 'Przytrzymaj kierunek. Skacz po wyspach i na gobliny. Znajdź flagę.',
-'Naciągnij procę i puść. Zrzuć roboty z wież. Dotknij w locie, by użyć mocy.',
+'Wystrzel jajka z procy i zrzuć roboty z konstrukcji. Dotknij ekranu w locie, by użyć mocy.',
 'Odkrywaj po dwie karty. Znajdź wszystkie pary w limicie prób.',
 'Odsłoń bezpieczne pola. Liczba wskazuje miny wokół. Użyj trybu flagi.',
 'Wybierz pole i cyfrę. W każdym rzędzie, kolumnie i bloku umieść cyfry 1–9.',
@@ -180,11 +180,13 @@ function modeControls(vertical){
   return true
 }
 function key(i,d,l){
-  return (i==25&&save.english?'en':'')+([8,9,14,27].indexOf(i)>=0?'v21':'')+'s'+i+'-'+d+'-'+l
+  return (i==25&&save.english?'en':'')+([6,8,9,11,14,20].indexOf(i)>=0?'v22':i==27?'v21':'')+'s'+i+'-'+d+'-'+l
 }
+function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
+function difficultyCount(i){return i==11?1:i==14?4:3}
 function total(i){
   var t=0;
-  for(var d=0;d<3;d++)for(var l=0;l<10;l++)t+=save[key(i,d,l)]||0;
+  for(var d=0;d<difficultyCount(i);d++)for(var l=0;l<10;l++)t+=save[key(i,d,l)]||0;
   return t
 }
 function go(m){
@@ -197,8 +199,9 @@ function go(m){
 }
 function choose(i){
   id=i;
-  D=save['d'+id]||0;
+  D=limit(save['d'+id]||0,0,difficultyCount(id)-1);
   L=save['l'+id+D]||0;
+  if(id==11&&!procaOpen(L))L=0
   go('select')
 }
 function select(){
@@ -221,19 +224,13 @@ function select(){
   });
   txt(s,628,y,21)
   ;
-  ['Łatwy','Normalny','Trudny'].forEach(function(q,j){
-    btn(90+285*j,371,270,54,q,function(){
-      D=j;
-      save['d'+id]=D;
-      L=save['l'+id+D]||0;
-      persist();
-      go('select')
-    },D==j?mint:null)
-  })
+  if(id==18)return chessSelect(false)
+  difficultyButtons(false)
   if(modeControls(false))return
   seq(10,function(k){
     var x=89+85*k;
-    btn(x,461,74,60,k+1,function(){
+    btn(x,461,74,60,id==11&&!procaOpen(k)?'–':k+1,function(){
+      if(id==11&&!procaOpen(k))return
       L=k;
       dirty=true
     },L==k?gold:null);
@@ -245,10 +242,11 @@ function select(){
   var rec=save['t'+key(id,D,L)];
   txt(rec?'Rekord bez pomocy   '+rec+' s':'Pomoc kosztuje 1 ★ (min. 1)',218,645,17,mint);
   btn(369,586,286,72,'GRAJ  ▶',start,gold);
-  txt('Gwiazdki   '+total(id)+' / 90',808,621,21,mint)
+  txt('Gwiazdki   '+total(id)+' / '+(30*difficultyCount(id)),808,621,21,mint)
 }
 function start(){
   go('play');
+  if(id==11)D=0
   if(classic(id))L=0
   seed=1111+id*251+D*103+L*17;
   tick=hints=0;
@@ -310,14 +308,14 @@ function paintOld(){
       go('pause')
     })
     txt(names[id],119,36,23,white,'left',208);
-    txt(stageLabel(),383,36,18,mint,'center',100);
+    txt(g.stageText||stageLabel(),383,36,18,mint,'center',100);
     txt(g.info||'',589,36,21,gold,'center',305)
-    btn(762,9,137,49,'Podpowiedź',function(){
+    if(!g.online)btn(762,9,137,49,'Podpowiedź',function(){
       hints++;
       g.hint();
       dirty=true
     });
-    btn(910,9,102,49,'Od nowa',start)
+    if(!g.online)btn(910,9,102,49,'Od nowa',start)
   }
   if(notice&&!portrait){
     box(34,80,956,48,fade,16);
@@ -347,7 +345,7 @@ function paintOld(){
         start()
       }
     },gold)
-    btn(274,458,476,55,hasModes(id)?'Wybór trybu':'Wybór etapów',function(){
+    btn(274,458,476,55,(hasModes(id)||g.online)?'Wybór trybu':'Wybór etapów',function(){
       go('select')
     });
     btn(274,532,476,55,'Wszystkie gry',function(){
@@ -803,50 +801,90 @@ games[5]=function(o){
 
 // Bouncy Ball
 games[6]=function(o){
-  var x=512,y=624,tar=x,v=-17,best=0,cam=0,goal=12+L*2,w=205-D*30-2*L,a=seq(goal+1,function(i){
-    return [512,650-i*122]
-  })
-  for(var i=1;i<a.length;i++)a[i][0]=limit(a[i-1][0]+(rand(2)?1:-1)*(150+rand(105)),120,904)
-  o.live=true;
-  o.input=function(t,X){
-    tar=X;
-    o.run=true
+  var radius=23,x=114,y=597,vy=0,velocity=0,grounded=true,camera=0,mark=-1
+  var platforms=[{x:0,y:620,w:343}],count=9+L+2*D
+  for(var i=1;i<=count;i++){
+    var previous=platforms[i-1]
+    var gap=114+D*25+L*4+rand(56)
+    var height=limit(previous.y+38-rand(99),423,643)
+    var width=207-D*22+rand(96)
+    if(i==count)width=252
+    platforms.push({x:previous.x+previous.w+gap,y:height,w:width,
+      spikes:i<count&&i>1&&rand(6)<D+1?32+rand(36):0,
+      moving:i<count&&(i+L)%5==0})
   }
-  function px(i){
-    return a[i][0]+(i&&i%4==0?sin(tick*.04)*54:0)
+  var finish=platforms[count]
+  o.live=true
+  function altitude(p){
+    return p.y+(p.moving?sin(tick*.039)*25:0)
+  }
+  o.input=function(t,X){
+    if(t==0&&X>550&&grounded){
+      vy=-18
+      grounded=false
+      burst(x-camera,y+radius)
+    }
   }
   o.step=function(){
-    if(!o.run)return;
-    x+=limit(tar-x,-14,14);
-    var old=y;
-    y+=v+=.75;
-    cam=M.max(cam,342-y)
-    if(v>0)a.forEach(function(p,i){
-      if(old+24<=p[1]&&y+24>=p[1]&&A(x-px(i))<w/2+9){
-        v=-17;
-        y=p[1]-24;
-        best=M.max(i,best);
-        burst(x,y+cam);
-        if(i==goal)end(true)
-      }
+    var direction=0
+    Object.keys(active).forEach(function(k){
+      if(active[k][0]<320)direction=active[k][0]<162?-1:1
     })
-    if(y+cam>786)end(false)
+    if(direction)velocity=limit(velocity+direction*2.7,-9.6,9.6)
+    else velocity*=.65
+    x=limit(x+velocity,radius,finish.x+finish.w-radius)
+    camera=limit(x-335,0,finish.x+finish.w-1024)
+    var foot=y+radius
+    var falling=(vy+=.83)>=0
+    y+=vy
+    var surface=null,top=Infinity
+    if(falling)platforms.forEach(function(p){
+      var h=altitude(p)
+      if(x+radius*.64<=p.x||x-radius*.64>=p.x+p.w)return
+      if(foot<=h+3&&y+radius>=h&&h<top){surface=p;top=h}
+    })
+    grounded=!!surface
+    if(surface){
+      y=top-radius
+      vy=0
+      var index=platforms.indexOf(surface)
+      o.score=M.max(o.score,index)
+      if(index==count&&x>surface.x+surface.w-70)return end(true)
+      if(surface.spikes&&A(x-surface.x-surface.w*.56)<surface.spikes*.5+radius*.6)end(false)
+    }
+    else if(y>780)end(false)
   }
   o.draw=function(){
-    o.info=best+' / '+goal;
-    a.forEach(function(p,i){
-      var h=p[1]+cam;
-      if(h<20||h>780)return;
-      island(px(i)-w/2,h,w,43);
-      txt(i,px(i),h+29,18);
-      if(i==goal)sprite(5,px(i),h-43,82)
-    });
-    sprite(6,x,y+cam,51);
-    if(!o.run)promptBar('Dotknij nad następną wyspą')
+    o.info='Platformy '+o.score+' / '+count
+    platforms.forEach(function(p,i){
+      var px=p.x-camera,h=altitude(p)
+      if(px+p.w<0||px>1024)return
+      island(px,h,p.w,760-h)
+      if(p.spikes){
+        for(var j=-1;j<=1;j++){
+          c.fillStyle='#ff777a'
+          c.beginPath()
+          c.moveTo(px+p.w*.56+j*20-10,h)
+          c.lineTo(px+p.w*.56+j*20,h-23)
+          c.lineTo(px+p.w*.56+j*20+10,h)
+          c.fill()
+        }
+      }
+      if(i==count)sprite(5,px+p.w-49,h-56,87)
+      if(i==mark)dot(px+p.w-19,h-9,8,gold)
+    })
+    sprite(6,x-camera,y,51,x*.035)
+    if(portrait)return
+    box(27,655,126,87,fade,23)
+    box(173,655,126,87,fade,23)
+    arrow(90,698,PI,white,24)
+    arrow(236,698,0,white,24)
+    box(794,655,200,87,fade,23)
+    txt('SKOK',894,699,28,gold)
   }
   o.hint=function(){
-    tar=px(M.min(best+1,goal));
-    say('Kula zmierza pod kolejną wyspę. Popraw kurs, jeśli wyspa się rusza.')
+    mark=M.min(o.score,count-1)
+    say('Rozpędź kulę i skocz przy złotym znaczniku. Trzymaj kierunek również w powietrzu.')
   }
 }
 function board(n,m,s,x,y){
@@ -938,7 +976,7 @@ function runs(a){
 
 // Nonogram
 games[8]=function(o,k){
-  var n=5+D*2,s=F(510/n),b=board(n,n,s,347,221),sol=pics[k],a=sol.map(function(){
+  var n=[6,8,11][D],s=F(510/n),b=board(n,n,s,347,221),sol=pics[k],a=sol.map(function(){
     return 0
   }),undo=[],mark=-1
   function apply(i,v){
@@ -973,7 +1011,7 @@ games[8]=function(o,k){
       }));
       txt(r,266,b.y(j*n),23);
       v.split(' ').reverse().forEach(function(q,l){
-        txt(q,b.x(j),196-l*22,20)
+        txt(q,b.x(j),196-l*20,18)
       })
     }
     a.forEach(function(v,i){
@@ -1061,38 +1099,47 @@ games[9]=function(o,k){
     hint=solve(a)
   }
   o.draw=function(){
-    o.info='Ruchy  '+hist.length;
-    box(197,104,630,630,'#472432',24,'#edb75f');
-    box(810,321,112,96,navy,14);
-    arrow(867,370,0,gold,28)
-    btn(27,571,143,58,'Cofnij',function(){
-      if(hist.length)a=hist.pop();
+    o.info='Ruchy  '+hist.length
+    var frame=grad(109,617,'#be9866','#725135')
+    box(193,104,636,630,frame,19,'#e1ba83')
+    box(208,115,608,608,'#503527',9,'#301d18')
+    box(213,120,598,598,grad(120,598,'#684d35','#3c2b21'),8)
+    box(807,321,58,96,'#3c2b21',4)
+    arrow(848,369,0,'#dfa35d',19)
+    btn(28,572,144,58,'Cofnij',function(){
+      if(hist.length)a=hist.pop()
       hint=null
     })
-    for(var i=0;i<36;i++)box(213+i%6*100,120+F(i/6)*100,98,98,'#301d29',9)
     a.forEach(function(p,i){
-      var x=217+p[0]*100+(i==index&&!p[2]?offset:0),y=124+p[1]*100+(i==index&&p[2]?offset:0),w=90+(p[2]?0:100*(p[3]-1)),h=90+(p[2]?100*(p[3]-1):0),b=hint&&hint[0]==i
-      box(x,y+5,w,h,'#702e21',12);
-      box(x,y,w,h,grad(y,h,i?'#ffbf74':'#ffed7d',i?'#ad5226':'#f99e04'),12,b?mint:'#ffe69f')
-      for(var j=1;j<5;j++){
-        var l=18+j*10;
-        if(p[2])line(x+l,y+8,x+l+4,y+h-9,'rgba(125,59,25,.22)',2);else line(x+6,y+l,x+w-9,y+l+4,'rgba(125,59,25,.22)',2)
+      var x=217+p[0]*100+(i==index&&!p[2]?offset:0),y=124+p[1]*100+(i==index&&p[2]?offset:0)
+      var w=91+(p[2]?0:100*(p[3]-1)),h=91+(p[2]?100*(p[3]-1):0)
+      var cue=hint&&hint[0]==i
+      box(x,y+5,w,h,'#2c1713',8)
+      var face=i?grad(y,h,'#efbf80','#a96a36'):grad(y,h,'#f77a60','#b53232')
+      box(x,y,w,h,face,7,cue?mint:i?'#f0c183':'#ffb294')
+      c.save()
+      shape(x+2,y+2,w-4,h-4,5)
+      c.clip()
+      c.lineWidth=1.5
+      for(var j=0;j<20;j++){
+        var t=4+j*4.65
+        c.strokeStyle=j%3?'rgba(99,43,22,.12)':'rgba(255,244,198,.24)'
+        c.beginPath()
+        if(p[2]){
+          c.moveTo(x+t,y)
+          c.bezierCurveTo(x+t+sin(j)*9,y+h*.35,x+t-cos(j)*6,y+h*.64,x+t+3,y+h)
+        }else{
+          c.moveTo(x,y+t)
+          c.bezierCurveTo(x+w*.35,y+t+sin(j)*9,x+w*.65,y+t-cos(j)*5,x+w,y+t+3)
+        }
+        c.stroke()
       }
-      ;
-      [11,w-11].forEach(function(u){
-        [11,h-11].forEach(function(v){
-          dot(x+u,y+v,5,'#793823');
-          dot(x+u-1,y+v-1,3,gold)
-        })
-      })
-      if(b){
-        box(x+w/2-39,y+h/2-32,78,64,navy,12);
-        arrow(x+w/2-16,y+h/2,(p[2]?PI/2:0)+(hint[1]<0?PI:0),mint,14);
+      c.restore()
+      if(cue){
+        box(x+w/2-39,y+h/2-27,78,54,navy,10)
+        arrow(x+w/2-16,y+h/2,(p[2]?PI/2:0)+(hint[1]<0?PI:0),mint,14)
         txt(A(hint[1]),x+w/2+17,y+h/2,28,mint)
-      }
-      else if(!i)sprite(14,x+w/2,y+h/2,76);else {
-        for(var d=-1;d<=1;d+=2)arrow(x+w/2+(p[2]?0:d*14),y+h/2+(p[2]?d*14:0),(p[2]?PI/2:0)+(d<0?PI:0),'#853b22',13)
-      }
+      }else if(!i)arrow(x+w/2,y+h/2,0,'rgba(255,225,182,.8)',18)
     })
   }
 }
@@ -1183,7 +1230,7 @@ games[10]=function(o){
 games[12]=function(o){
   var n=[4,6,8][D],s=142,b=board(n,4,F(M.min(149,930/n)),512-n*F(M.min(149,930/n))/2,D==2?181:119),cards=shuffle(seq(n*4,function(i){
     return F(i/2)
-  })),up=[],done={},wait=0,tries=n*5-L-1-D,show=0
+  })),up=[],done={},wait=0,tries=n*5-L-1-D*2,show=0
   o.input=function(t,x,y){
     var i=b.at(x,y);
     if(t||i<0||wait||done[i]||up.indexOf(i)>=0)return;
@@ -1230,7 +1277,7 @@ function adjacent(i,n){
 
 // Saper
 games[13]=function(o){
-  var n=8+D*2,b=board(n,n,F(610/n),208,115),mine={},open={},flag={},flags=false,count=8+D*9+L,ready=false
+  var n=8+D*2,b=board(n,n,F(610/n),208,115),mine={},open={},flag={},flags=false,count=8+D*11+L,ready=false
   function num(i){
     return adjacent(i,n).filter(function(j){
       return mine[j]
@@ -1291,6 +1338,7 @@ games[14]=function(o,k){
     if(sel<0||orig[sel])return;
     hist.push([sel,a[sel]]);
     a[sel]=v;
+    if(D==3&&v&&v!=sol[sel])say('Sprawdź brakujące cyfry w podświetlonym wierszu, kolumnie i bloku.');
     if(a.join('')==sol.join(''))end(true)
   }
   o.input=function(t,x,y){
@@ -1309,7 +1357,7 @@ games[14]=function(o,k){
     }).length;
     b.base();
     a.forEach(function(v,i){
-      b.tile(i,i==sel?gold:v&&v==a[sel]?'#98c9d6':'#faebcf',v||'',orig[i]?navy:v==sol[i]?'#087f71':'#db2240')
+      b.tile(i,i==sel?gold:v&&v==a[sel]?'#98c9d6':D==3&&sel>=0&&(F(i/9)==F(sel/9)||i%9==sel%9||F(i/27)==F(sel/27)&&F(i%9/3)==F(sel%9/3))?'#c3dfe4':'#faebcf',v||'',orig[i]?navy:v==sol[i]?'#087f71':'#db2240')
     })
     for(var j=1;j<=2;j++){
       line(117+207*j,108,117+207*j,729,navy,6);

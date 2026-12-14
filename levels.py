@@ -18,18 +18,18 @@ def puzzle():
  for t in q:
   for a in moves(t):
    if a not in seen:seen.add(a);q.append(a)
-  if len(q)>1800:return
+  if len(q)>2200:return
  q=[t for t in seen if t[0][0]==4];dist=dict.fromkeys(q,0)
  for t in q:
   for a in moves(t):
    if a not in dist:dist[a]=dist[t]+1;q.append(a)
  return dist[q[-1]],q[-1]
 p=[]
-while len(p)<200:
+while len(p)<420:
  a=puzzle()
  if a and a[0]>=4:p.append(a)
 p.sort()
-p=[p[i] for i in list(range(0,100,10))+list(range(100,180,8))+list(range(180,200,2))]
+p=[p[i] for i in list(range(100,200,10))+list(range(290,380,9))+list(range(400,420,2))]
 print([i for i,b in p],flush=True)
 def runs(row):return tuple(len(i) for i in ''.join(map(str,row)).split('0') if i)
 def pic(n):
@@ -58,4 +58,4 @@ def sudoku(k):
   if before:g[i]=s[i]
   if g.count(0)>=k:break
  return [s,g]
-open('levels.js','w').write('var crates='+json.dumps([b for d,b in p])+',pics='+json.dumps([pic(n) for n in (5,7,9) for _ in range(10)])+',sud='+json.dumps([sudoku(k+i//3) for k in (33,44,51) for i in range(10)])+';')
+open('levels.js','w').write('var crates='+json.dumps([b for d,b in p])+',pics='+json.dumps([pic(n) for n in (6,8,11) for _ in range(10)])+',sud='+json.dumps([sudoku(k+i//3) for k in (35,46,53,18) for i in range(10)])+';')
