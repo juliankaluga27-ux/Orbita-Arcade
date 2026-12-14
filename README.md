@@ -1,4 +1,4 @@
-# Orbita Arcade 3.1 beta
+# Orbita Arcade 3.2 beta
 
 Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia czterostronicowe oprowadzanie.
 
@@ -8,6 +8,13 @@ Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Legacy ARMv7 IPA ma podpis ad hoc. Użyj instalatora obsługującego ten podpis na urządzeniu z jailbreakiem.
 - Modern ARM64 IPA używa WKWebView. Obsługuje iPhone’a i iPada z iOS lub iPadOS 15 lub nowszym. Wymaga podpisania przed instalacją. Ta paczka ma ten sam identyfikator aplikacji co wydanie Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 3.2
+
+- W Unblock poprzednie plansze normalne trafiły na łatwy, a trudne na normalny. Każda nowa trudna wymaga cofnięcia czerwonego klocka przed wyjściem.
+- W Procy są nowe konstrukcje, armaty strzelające do jajek, trzy zmienione moce i limit 3–4 jajek.
+- W Arenie węży kierunek kontroluje joystick. Po puszczeniu joysticka wąż zachowuje ostatni kierunek.
+- Wyniki nowego Unblock i kampanii Procy mają osobne klucze. Po aktualizacji kampanię Procy zaczyna się od pierwszego etapu.
 
 ## Zmiany w 3.1
 

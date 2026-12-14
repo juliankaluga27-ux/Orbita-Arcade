@@ -90,6 +90,32 @@ async function run() {
     assert.equal(result.curves,0)
     assert(result.imageCalls>200&&result.moves==='Ruchy  1',JSON.stringify(result))
     console.log('Unblock, 200 drag frames', result)
+    const hard = await page.evaluate(() => {
+      return crates.slice(20).map(puzzle => {
+        var key = state => state.map(block=>block[block[2]]).join('')
+        var pending=[puzzle], visited=new Set([key(puzzle)])
+        // There must be no solution that always moves the red block rightward.
+        for(let i=0;i<pending.length;i++){
+          const state=pending[i]
+          if(state[0][0]===4)throw Error('Missing red block retreat')
+          for(const move of moves(state)){
+            if(!move[0]&&move[1]<0)continue
+            const next=shifted(state,move), id=key(next)
+            if(!visited.has(id)){visited.add(id);pending.push(next)}
+          }
+        }
+        let state=puzzle,count=0
+        while(state[0][0]!==4&&count<60){
+          const move=solve(state)
+          if(!move)throw Error('Unsolvable board')
+          state=shifted(state,move)
+          count++
+        }
+        if(state[0][0]!==4||count<22)throw Error('Unexpected hard board length')
+        return count
+      })
+    })
+    console.log('Unblock hard levels, forced red retreat:',hard.join(', '))
     await page.screenshot({path:'unblock-review.png'})
     await page.evaluate(() => go('home'))
     assert(await page.evaluate(() => !g.draw && !background))
@@ -108,7 +134,7 @@ async function run() {
     })
     assert(await page.locator('.orbit-dialog input').isVisible())
     await page.getByText('Anuluj').click()
-    await page.goto('file://'+path.resolve('Orbita-3.1.html'))
+    await page.goto('file://'+path.resolve('Orbita-3.2.html'))
     await page.waitForFunction(() => window.loaded===1 && window.buttons.length>10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length),0)
     await page.evaluate(() => {choose(0);start()})
@@ -144,6 +170,12 @@ async function run() {
     await phone.waitForFunction(() => mode==='play' && id===0 && buttons.length>0)
     await touch(380,705+await phone.evaluate(() => phoneGameInset))
     assert(await phone.evaluate(() => g.run))
+    await phone.evaluate(()=>{choose(4);start()})
+    await phone.waitForFunction(()=>mode==='play'&&id===4&&!dirty)
+    const inset=await phone.evaluate(()=>phoneGameInset)
+    await touch(423,754+inset)
+    const stick = await phone.evaluate(()=>!!g.run)
+    assert(stick,'The portrait joystick has to reach the game input handler')
     await phone.setViewportSize({width:852,height:393})
     await phone.evaluate(() => {
       Object.assign(document.getElementById('orbita-stage').style,{top:'0px',bottom:'21px',left:'59px',right:'59px'})

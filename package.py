@@ -8,8 +8,8 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '3.1'
-build = '6'
+version = '3.2'
+build = '7'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
@@ -104,5 +104,5 @@ for path in lazy_scripts + images:
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'package.py', 'test.js', 'README.md', 'verify.py']:
+    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'package.py', 'test.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

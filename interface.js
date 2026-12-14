@@ -237,7 +237,9 @@ function portraitHUD(){
     })
   }
   if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27,29,30].indexOf(id)>=0){
-    if(id==10||id==6||id==29){
+    if(id==4&&g.drawStick){
+      g.drawStick(384,754+phoneGameInset,60)
+    }else if(id==10||id==6||id==29){
       ['Lewo','Prawo','Skok'].forEach(function(q,i){
         box(22+i*246,700+phoneGameInset,231,123,i==2?gold:'#315778',20);
         txt(q,137+i*246,761+phoneGameInset,30,i==2?navy:white)
@@ -327,13 +329,18 @@ function input(t,x,y,k){
   }
   if(mode!='play')return
   var X=(x-boardX)/boardScale,Y=(y-boardY)/boardScale
+  var portraitStick=portrait&&id==4&&(!t?y>=674+phoneGameInset:active[k]&&active[k].portraitStick)
+  if(portraitStick){
+    X=132+(x-384)*.95
+    Y=642+(y-754-phoneGameInset)*.95
+  }
   if(portrait&&y>=674+phoneGameInset&&!square[id]){
     if(id==10||id==6||id==29)X=x<264?87:x<510?214:890
-    if(id==1||id==27||id==4)Y=limit((y-680-phoneGameInset)*4+80,82,750)
+    if(id==1||id==27)Y=limit((y-680-phoneGameInset)*4+80,82,750)
     if(id==11&&!g.flying&&!active[k])return
   }
   if(portrait&&y>=816+phoneGameInset&&square[id]&&!active[k])return;
-  if(!t)active[k]=[X,Y]
+  if(!t){active[k]=[X,Y];active[k].portraitStick=portraitStick}
   if(active[k]){
     g.input(t,X,Y,active[k],k);
     dirty=true

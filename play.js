@@ -5,14 +5,14 @@ desc=[
 'Przesuwaj paletkę po lewej. Zdobądź 5 punktów przed rywalem.',
 'Dotknij ekranu, żeby rzucić nożem. Trafiaj w tarczę między wbitymi nożami.',
 'Przesuwaj palcem, żeby skręcać. Zbieraj gwiazdy i omijaj ogon.',
-'Prowadź węża palcem. Jedz kryształy i omijaj ciała rywali.',
+'Steruj joystickiem. Jedz kryształy i omijaj ciała rywali.',
 'Steruj gestami. Zamykaj pętle na swoim lądzie. Chroń ślad przed rywalami.',
 'Przytrzymaj kierunek. Skacz nad przepaściami, omijaj kolce i dotrzyj do flagi.',
 'Łącz sąsiednie liczby równe lub dające 10. Możesz pomijać puste pola.',
 'Układaj liczby rosnąco. Dotknij klocka obok pustego pola, żeby go przesunąć.',
 'Przesuwaj bloki wzdłuż ich osi. Doprowadź czerwony blok do wyjścia.',
 'Przytrzymaj kierunek. Skacz po wyspach i na gobliny. Znajdź flagę.',
-'Wystrzel jajka z procy i zrzuć roboty z konstrukcji. Dotknij ekranu w locie, by użyć mocy.',
+'Rozbij roboty i armaty. Wystrzel jajko. Stuknij w locie, żeby użyć jego mocy.',
 'Odkrywaj po dwie karty. Znajdź wszystkie pary w limicie prób.',
 'Odsłoń bezpieczne pola. Liczba wskazuje miny wokół. Użyj trybu flagi.',
 'Wybierz pole i cyfrę. W każdym rzędzie, kolumnie i bloku umieść cyfry 1–9.',
@@ -185,7 +185,7 @@ function modeControls(vertical){
   return true
 }
 function key(i,d,l){
-  return (i==25&&save.english?'en':'')+(i==8?'slide30':[6,9,11,14,20].indexOf(i)>=0?'v22':i==27?'v21':'')+'s'+i+'-'+d+'-'+l
+  return (i==25&&save.english?'en':'')+(i==8?'slide30':i==9||i==11?'v32':[6,14,20].indexOf(i)>=0?'v22':i==27?'v21':'')+'s'+i+'-'+d+'-'+l
 }
 function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
 function difficultyCount(i){return i==11?1:i==14?4:3}
