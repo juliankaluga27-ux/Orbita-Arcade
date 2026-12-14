@@ -74,7 +74,8 @@ print('Signature hashes, archives, metadata OK')
 with zipfile.ZipFile(next(Path('.').glob('Orbita*-Modern-ARM64-unsigned.ipa'))) as modern:
  assert modern.testzip() is None
  modern_info=plistlib.loads(modern.read(p+'Info.plist'))
- assert modern_info['MinimumOSVersion']=='15.0' and modern_info['UIDeviceFamily']==[2]
+ assert modern_info['MinimumOSVersion']=='15.0' and modern_info['UIDeviceFamily']==[1,2]
+ assert all(p+f'Icon-Phone@{density}x.png' in modern.namelist() for density in [2,3])
  binary=modern.read(p+'Orbita')
  assert struct.unpack_from('<III',binary)==(0xfeedfacf,0x100000c,0)
  assert b'WKWebView' in binary and b'loadFileURL:allowingReadAccessToURL:' in binary and b'OrbtDelegate' in binary

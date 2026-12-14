@@ -108,12 +108,57 @@ async function run() {
     })
     assert(await page.locator('.orbit-dialog input').isVisible())
     await page.getByText('Anuluj').click()
-    await page.goto('file://'+path.resolve('Orbita-3.0.html'))
+    await page.goto('file://'+path.resolve('Orbita-3.1.html'))
     await page.waitForFunction(() => window.loaded===1 && window.buttons.length>10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length),0)
     await page.evaluate(() => {choose(0);start()})
     await page.waitForFunction(() => mode==='play' && backgroundReady)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length),1)
+    const phone = await browser.newPage({ viewport: {width:393,height:852}, isMobile:true, hasTouch:true, deviceScaleFactor:3 })
+    phone.setDefaultTimeout(7500)
+    phone.on('pageerror', error => errors.push(error.message))
+    await phone.goto(base)
+    await phone.waitForFunction(() => loaded===1 && buttons.length>8)
+    await phone.evaluate(() => {
+      Object.assign(document.getElementById('orbita-stage').style,{top:'59px',bottom:'34px'})
+      resize()
+    })
+    await phone.waitForFunction(() => phoneLayout && portrait && cv.height>1024 && buttons.length>8)
+    const dimensions = await phone.evaluate(() => {
+      const area = cv.getBoundingClientRect()
+      return {y:area.top,bottom:area.bottom,stretch:Math.abs(area.width/area.height-cv.width/cv.height)}
+    })
+    assert(dimensions.y>=59 && dimensions.bottom<=819 && dimensions.stretch<0.001)
+    const touch = async (x,y) => {
+      const location=await phone.evaluate(([x,y])=>{
+        const area=cv.getBoundingClientRect()
+        return [area.left+x*area.width/cv.width,area.top+y*area.height/cv.height]
+      },[x,y])
+      await phone.touchscreen.tap(...location)
+    }
+    await phone.waitForFunction(() => !dirty)
+    await phone.screenshot({path:'iphone-menu-review.png'})
+    await touch(180,212)
+    await phone.waitForFunction(() => mode==='select' && buttons.length>=7)
+    await touch(384,885+await phone.evaluate(() => phoneGameInset))
+    await phone.waitForFunction(() => mode==='play' && id===0 && buttons.length>0)
+    await touch(380,705+await phone.evaluate(() => phoneGameInset))
+    assert(await phone.evaluate(() => g.run))
+    await phone.setViewportSize({width:852,height:393})
+    await phone.evaluate(() => {
+      Object.assign(document.getElementById('orbita-stage').style,{top:'0px',bottom:'21px',left:'59px',right:'59px'})
+      resize()
+    })
+    await phone.waitForFunction(() => !portrait && mode==='pause' && buttons.length>=3)
+    const landscape = await phone.evaluate(() => {
+      const area=cv.getBoundingClientRect()
+      return {width:area.width,height:area.height}
+    })
+    assert(Math.abs(landscape.width/landscape.height-4/3)<0.001)
+    await touch(512,405)
+    await phone.waitForFunction(() => mode==='play')
+    await phone.screenshot({path:'iphone-landscape-review.png'})
+    console.log('iPhone portrait safe area, real touches and landscape rotation OK')
     assert.deepEqual(errors,[])
     console.log('Startup, 32 game modules, Hacket, tour, animation and standalone HTML OK')
   } finally { await browser.close() }

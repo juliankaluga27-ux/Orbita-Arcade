@@ -5,9 +5,11 @@ import plistlib
 import shutil
 import subprocess
 import zipfile
+from io import BytesIO
+from PIL import Image
 
-version = '3.0'
-build = '5'
+version = '3.1'
+build = '6'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
@@ -65,10 +67,21 @@ for script in ['postinst', 'postrm']:
     path.chmod(0o755)
 subprocess.run(['dpkg-deb', '--root-owner-group', '-Zgzip', '-z9', '--build', str(root), base + '.deb'], check=True)
 
-modern_info = dict(info, MinimumOSVersion='15.0', UIRequiredDeviceCapabilities=['arm64'], UILaunchScreen={})
+modern_info = dict(
+    info, MinimumOSVersion='15.0', UIRequiredDeviceCapabilities=['arm64'],
+    UIDeviceFamily=[1, 2], UILaunchScreen={},
+    UISupportedInterfaceOrientations=[orientations[0], orientations[2], orientations[3]],
+    CFBundleIconFiles=['Icon-Phone'],
+    CFBundleIcons={'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['Icon-Phone']}},
+)
 with zipfile.ZipFile(modern + '.ipa', 'w', 8) as archive:
     for rel in resources:
         archive.write(app / rel)
+    with Image.open('Icon@2x.png') as icon:
+        for density in [2, 3]:
+            png = BytesIO()
+            icon.resize((60 * density, 60 * density), Image.Resampling.LANCZOS).save(png, 'PNG')
+            archive.writestr(str(app / f'Icon-Phone@{density}x.png'), png.getvalue())
     archive.writestr(str(app / 'Info.plist'), plistlib.dumps(modern_info))
     entry = zipfile.ZipInfo(str(app / 'Orbita'))
     entry.external_attr = 0o100755 << 16

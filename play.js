@@ -336,8 +336,8 @@ function paintOld(){
   if(mode!='play'){
     if(portrait){
       c.setTransform(1,0,0,1,0,0);
-      box(0,0,768,1024,'rgba(3,8,26,.72)');
-      transform(.75,0,225)
+      box(0,0,768,cv.height,'rgba(3,8,26,.72)');
+      transform(.75,0,225+phoneGameInset)
     }
     buttons=[];
     box(0,0,1024,768,'rgba(3,8,26,.7)');
@@ -388,10 +388,10 @@ function oldInput(t,x,y,k){
   window.addEventListener(n,function(e){
     if(orbitaDialog)return
     if(e.cancelable!==false)e.preventDefault();
-    var a=e.changedTouches||[e];
+    var a=e.changedTouches||[e],bounds=cv.getBoundingClientRect();
     for(var j=0;j<a.length;j++){
       var p=a[j];
-      input(i<4?M.min(2,i):i-4,p.clientX*cv.width/innerWidth,p.clientY*cv.height/innerHeight,p.identifier||0)
+      input(i<4?M.min(2,i):i-4,(p.clientX-bounds.left)*cv.width/bounds.width,(p.clientY-bounds.top)*cv.height/bounds.height,p.identifier||0)
     }
   },{passive:false})
 })

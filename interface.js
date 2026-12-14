@@ -11,7 +11,7 @@ desc=desc.concat([
 'Przesuwaj statek palcem. Działa strzelają automatycznie. Unikaj zderzeń i pocisków.',
 'Przesuwaj i obracaj klocki przyciskami. Układaj pełne rzędy, by je usunąć.'
 ])
-var portrait=false,scale=1,ox=0,oy=0,collect=false,side=[],pan=0,maxPan=0,speedY=0,gesture=null,category=0,boardScale=1,boardX=0,boardY=0,
+var portrait=false,phoneLayout=false,phoneGameInset=0,scale=1,ox=0,oy=0,collect=false,side=[],pan=0,maxPan=0,speedY=0,gesture=null,category=0,boardScale=1,boardX=0,boardY=0,
 groups=[1,1,1,1,1,1,1,2,2,2,1,1,2,2,2,3,3,1,3,2,2,2,2,3,3,2,1,1,2],
 labels=['Wszystkie','Arcade','Logiczne','Planszowe'],
 signs=['','●','', 'S','', '▧','', '10','▦','','','','?','', '9','●','OX','▤','♞','2ⁿ','✦','+','萬','⚄','⚽','Aa','»','▲','▟'],
@@ -24,14 +24,26 @@ function transform(s,x,y){
   c.setTransform(s,0,0,s,x,y)
 }
 function resize(){
-  var p=typeof innerWidth!='undefined'&&innerHeight>innerWidth;
-  if(mode=='play'&&portrait!=p)pause();
-  portrait=p;
-  cv.width=p?768:1024;
-  cv.height=p?1024:768;
-  active={};
-  gesture=null;
-  speedY=0;
+  var stage=document.getElementById('orbita-stage')
+  var width=stage.clientWidth||innerWidth,height=stage.clientHeight||innerHeight
+  var nextPortrait=height>width
+  if(mode=='play'&&portrait!=nextPortrait)pause()
+  portrait=nextPortrait
+  phoneLayout=M.min(width,height)<600
+  var logicalWidth=portrait?768:1024
+  var logicalHeight=portrait?1024:768
+  if(phoneLayout&&portrait)logicalHeight=limit(R(height/width*logicalWidth),1024,1700)
+  var visualScale=M.min(width/logicalWidth,height/logicalHeight)
+  cv.style.width=logicalWidth*visualScale+'px'
+  cv.style.height=logicalHeight*visualScale+'px'
+  cv.style.left=((width-logicalWidth*visualScale)/2)+'px'
+  cv.style.top=((height-logicalHeight*visualScale)/2)+'px'
+  cv.width=logicalWidth
+  cv.height=logicalHeight
+  phoneGameInset=phoneLayout&&portrait?M.min(132,R((logicalHeight-1024)*.36)):0
+  active={}
+  gesture=null
+  speedY=0
   dirty=true
 }
 window.addEventListener('resize',resize);
@@ -121,7 +133,7 @@ window.addEventListener('wheel',function(e){
   }
 })
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?2:3,list=seq(publicGameCount,function(i){
+  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=seq(publicGameCount,function(i){
     return i
   }).filter(function(i){
     return !category||groups[i]==category
@@ -139,9 +151,9 @@ function home(){
     box(x,y,w,108,'#1b2b42',16);
     box(x+11,y+12,84,84,palette[i%6],14);
     badge(i,x+53,y+54,77)
-    txt(names[i],x+109,y+36,21,white,'left',w-117);
+    txt(names[i],x+109,y+36,phoneLayout&&portrait?31:21,white,'left',w-117);
     var t=total(i);
-    txt(labels[groups[i]],x+109,y+70,15,'#afc3dc','left');
+    txt(labels[groups[i]],x+109,y+70,phoneLayout&&portrait?22:15,'#afc3dc','left');
     if(classic(i))txt(modeName(i),x+w-12,y+70,15,gold,'right');else{sprite(14,x+w-66,y+69,20);txt(t,x+w-39,y+70,16,gold)}
     hit(x,y,w,108,function(){
       choose(i)
@@ -216,8 +228,8 @@ function portraitHUD(){
   if(!g.online)btn(624,15,131,56,'Od nowa',start)
   txt(g.stageText||stageLabel(),26,100,20,mint,'left');
   txt(g.info||'',743,100,21,gold,'right',570)
-  var sy=square[id]?816:674
-  box(0,sy,768,1024-sy,'#101e33')
+  var sy=(square[id]?816:674)+phoneGameInset
+  box(0,sy,768,cv.height-sy,'#101e33')
   if(side.length){
     var cols=side.length>6?6:M.min(4,side.length),w=732/cols;
     side.forEach(function(b,j){
@@ -227,16 +239,16 @@ function portraitHUD(){
   if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27,29,30].indexOf(id)>=0){
     if(id==10||id==6||id==29){
       ['Lewo','Prawo','Skok'].forEach(function(q,i){
-        box(22+i*246,700,231,123,i==2?gold:'#315778',20);
-        txt(q,137+i*246,761,30,i==2?navy:white)
+        box(22+i*246,700+phoneGameInset,231,123,i==2?gold:'#315778',20);
+        txt(q,137+i*246,761+phoneGameInset,30,i==2?navy:white)
       })
     }
     else{
-      box(27,701,714,115,'#213955',22);
-      txt(id==11?'Odciągnij jajko na planszy  •  dotknij tutaj, by użyć mocy':id==1?'Przesuwaj w pionie':id==0||id==2||id==26?'Dotknij, aby zagrać':'Steruj palcem także tutaj',384,759,24,mint,'center',665)
+      box(27,701+phoneGameInset,714,115,'#213955',22);
+      txt(id==11?'Odciągnij jajko na planszy  •  dotknij tutaj, by użyć mocy':id==1?'Przesuwaj w pionie':id==0||id==2||id==26?'Dotknij, aby zagrać':'Steruj palcem także tutaj',384,759+phoneGameInset,24,mint,'center',665)
     }
   }
-  var s='',y=side.length?925:886;
+  var s='',y=(side.length?925:886)+phoneGameInset;
   if(side.length>6)y=sy+164
   ;
   (notice||g.footer||desc[id]).split(' ').forEach(function(q){
@@ -259,12 +271,16 @@ function paint(){
   if(mode=='tour')return paintTour()
   if(mode=='episode')return paintEpisode()
   if(mode=='loading')return paintLoading()
-  if(portrait&&mode=='select')return portraitSelect()
+  if(portrait&&mode=='select'){
+    box(0,0,cv.width,cv.height,'#101f35')
+    transform(1,0,phoneGameInset)
+    return portraitSelect()
+  }
   if(portrait&&mode!='home'){
-    box(0,0,768,1024,navy);
+    box(0,0,768,cv.height,navy);
     boardScale=square[id]?1:.75;
     boardX=384-(square[id]||512)*boardScale;
-    boardY=square[id]?44:87
+    boardY=(square[id]?44:87)+phoneGameInset
     transform(boardScale,boardX,boardY);
     collect=true
   }else{
@@ -311,12 +327,12 @@ function input(t,x,y,k){
   }
   if(mode!='play')return
   var X=(x-boardX)/boardScale,Y=(y-boardY)/boardScale
-  if(portrait&&y>=674&&!square[id]){
+  if(portrait&&y>=674+phoneGameInset&&!square[id]){
     if(id==10||id==6||id==29)X=x<264?87:x<510?214:890
-    if(id==1||id==27||id==4)Y=limit((y-680)*4+80,82,750)
+    if(id==1||id==27||id==4)Y=limit((y-680-phoneGameInset)*4+80,82,750)
     if(id==11&&!g.flying&&!active[k])return
   }
-  if(portrait&&y>=816&&square[id]&&!active[k])return;
+  if(portrait&&y>=816+phoneGameInset&&square[id]&&!active[k])return;
   if(!t)active[k]=[X,Y]
   if(active[k]){
     g.input(t,X,Y,active[k],k);
