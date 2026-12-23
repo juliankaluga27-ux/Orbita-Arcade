@@ -1,5 +1,5 @@
 games[42]=function(o){
-  var N=8,S=60,b=board(N,N,S,272,88),a=seq(64,function(){return 0}),tray=[],drag=null,tip=null,combo=0,goal=120+L*25+D*120,flash=[]
+  var N=8,S=60,b=board(N,N,S,272,88),a=seq(64,function(){return 0}),tray=[],drag=null,tip=null,combo=0,placed=0,stars={},goal=120+L*25+D*120,flash=[]
   var shapes=['1','11','111','1111','11111','1/1','1/1/1','1/1/1/1','11/11','111/111','111/111/111','10/11','01/11','11/10','11/01','100/100/111','001/001/111','111/100/100','010/111','111/010','110/011','011/110','10/10/11','01/01/11'].map(function(q){
     var cells=[]
     q.split('/').forEach(function(row,y){row.split('').forEach(function(z,x){if(z=='1')cells.push([x,y])})})
@@ -23,7 +23,11 @@ games[42]=function(o){
         if(room(q)>=0&&(q.length<5||!rand(3)))break
       }
       return {cells:q,ink:1+rand(6)}
-    })
+        })
+    // Every fourth set brings a bomb; now and then a star waits on an empty field.
+    if(++placed%4==0)tray[rand(3)]={cells:shapes[0],ink:3,bomb:true}
+    var spot=rand(64)
+    if(placed>1&&!a[spot])stars[spot]=1
     if(!tray.some(function(q){return room(q.cells)>=0})){
       var small=shapes.filter(function(q){return room(q)>=0})
       if(small.length)tray[rand(3)].cells=small[rand(small.length)]
@@ -60,6 +64,20 @@ games[42]=function(o){
     tray[n]=null
     tip=null
     o.score+=q.cells.length
+    q.cells.forEach(function(z){
+      var i=(y+z[1])*N+x+z[0]
+      if(stars[i]){delete stars[i];o.score+=15;burst(b.x(i),b.y(i));say('Gwiazda: +15')}
+    })
+    if(q.bomb){
+      var blown=0
+      for(var v=-1;v<2;v++)for(var u=-1;u<2;u++){
+        var X=x+u,Y=y+v
+        if(X>=0&&Y>=0&&X<N&&Y<N){if(a[Y*N+X])blown++;a[Y*N+X]=0;flash.push([Y*N+X,10])}
+      }
+      o.score+=blown*2
+      o.live=true
+      burst(b.x(y*N+x),b.y(y*N+x))
+    }
     var lines=full(a)
     if(lines.length){
       combo++
@@ -110,6 +128,7 @@ games[42]=function(o){
     o.info=isEndless()?'Wynik  '+o.score:o.score+' / '+goal
     b.base()
     a.forEach(function(v,i){b.tile(i,v?palette[v-1]:'#22334d');if(v)box(b.x(i)-24,b.y(i)-25,48,10,'rgba(255,255,255,.2)',4)})
+    Object.keys(stars).forEach(function(i){if(!a[i])sprite(14,b.x(+i),b.y(+i),38)})
     flash.forEach(function(q){b.tile(q[0],'rgba(255,255,255,'+q[1]/12+')')})
     if(tip)tray[tip.n].cells.forEach(function(z){b.tile((tip.y+z[1])*N+tip.x+z[0],'rgba(85,239,209,.6)')})
     if(drag){
@@ -121,6 +140,7 @@ games[42]=function(o){
       if(!q||drag&&drag.n==n)return
       var s=30,x=272+n*240-wide(q)*s/2,y=671-tall(q)*s/2,ok=room(q.cells)>=0
       q.cells.forEach(function(z){box(x+z[0]*s,y+z[1]*s,s-2,s-2,ok?palette[q.ink-1]:'#4a5466',5)})
+      if(q.bomb){dot(272+n*240,674,25,'#1a1e2c');txt('BUM',272+n*240,674,17,gold)}
     })
     if(drag)q.cells.forEach(function(z){box(drag.x-wide(q)*S/2+z[0]*S+2,drag.y-tall(q)*S-46+z[1]*S+2,S-4,S-4,palette[q.ink-1],8,white)})
   }

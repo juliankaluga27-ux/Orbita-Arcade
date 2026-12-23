@@ -1,7 +1,6 @@
 games[43]=function(o){
   // Item: [id, kind, x, y, size, colour or text]. Goal: tap, seq, drag [what, where], away, hold, wait, count.
   var set=[
-    // Łatwy
     ['Dotknij największej kropki.',[['a','o',300,400,60,red],['b','o',520,400,95,mint],['c','o',740,400,40,gold]],{tap:'b'},'Tu nie ma haczyka. Jeszcze.'],
     ['Ile jest kwadratów? Dotknij odpowiedzi.',[['x','b',330,320,50,red],['x','o',450,320,50,mint],['x','b',570,320,50,gold],['x','b',690,320,50,'#5b9dff'],['2','t',360,540,56,'2'],['3','t',512,540,56,'3'],['4','t',664,540,56,'4']],{tap:'3'},'Kółko nie jest kwadratem.'],
     ['Schowaj słońce.',[['sun','sun',350,350,62],['cloud','cloud',690,480,90]],{drag:['cloud','sun']},'Chmurę da się przesunąć.'],
@@ -12,7 +11,6 @@ games[43]=function(o){
     ['Zgaś świeczkę.',[['candle','candle',512,430,100]],{hold:'candle'},'Przyciśnij knot na dłużej.'],
     ['Dotknij słowa CZERWONY.',[['a','t',340,350,44,'ZIELONY',red],['b','t',670,350,44,'CZERWONY','#5ccc62'],['c','t',512,500,44,'NIEBIESKI',gold]],{tap:'b'},'Czytaj słowa, nie kolory.'],
     ['Nakarm rybkę.',[['fish','fish',680,450,90],['bread','b',330,350,38,'#d9a25a']],{drag:['bread','fish']},'Okruszek trzeba podać.'],
-    // Normalny
     ['Co jest cięższe: kilogram piór czy kilogram kamieni?',[['a','t',330,400,38,'Pióra'],['b','t',690,400,38,'Kamienie'],['c','t',512,540,38,'Tyle samo']],{tap:'c'},'Kilogram to kilogram.'],
     ['Dotknij piątej kropki od lewej.',[['1','o',240,400,36,mint],['2','o',345,400,36,mint],['3','o',450,400,36,mint],['5','o',760,400,36,mint],['4','o',610,480,36,mint]],{tap:'5'},'Policz też tę niżej.'],
     ['Zrób z tego 10.',[['1','t',400,420,130,'1'],['0','o',760,300,52,white]],{drag:['0',[530,425]]},'Kółko wygląda jak zero.'],
@@ -23,7 +21,6 @@ games[43]=function(o){
     ['Pomóż kurczakowi wyjść z jajka.',[['egg','egg',512,420,100]],{count:['egg',7]},'Pukaj w skorupkę kilka razy.'],
     ['Który pociąg przyjedzie pierwszy: ten o 9:45 czy za kwadrans dziesiąta?',[['a','t',330,420,36,'O 9:45'],['b','t',690,420,36,'Za kwadrans 10'],['c','t',512,540,36,'Jednocześnie']],{tap:'c'},'Za kwadrans dziesiąta to 9:45.'],
     ['Ile palców widzisz na dwóch dłoniach, gdy jeden zegnę?',[['a','t',330,430,60,'8'],['b','t',512,430,60,'9'],['c','t',694,430,60,'10']],{tap:'b'},'Zgiętego palca nie licz.'],
-    // Trudny
     ['Mama Oli ma trzy córki: Ania, Basia i…?',[['a','t',330,400,44,'Celina'],['b','t',512,520,44,'Ola'],['c','t',694,400,44,'Dorota']],{tap:'b'},'Przeczytaj początek jeszcze raz.'],
     ['Dotknij tego, czego jest najmniej.',[['x','o',290,330,34,red],['x','o',400,330,34,red],['x','b',510,330,34,mint],['x','b',620,330,34,mint],['s','star',730,330,36],['x','o',345,470,34,red],['x','b',565,470,34,mint],['s2','star',690,470,36],['h','t',455,560,26,'to pytanie']],{tap:'h'},'Pytanie jest tylko jedno.'],
     ['Zrób noc.',[['sun','sun',512,330,66],['hill','b',512,640,190,'#3a7d56']],{away:'sun',far:230},'Słońce zachodzi, kiedy zejdzie z miejsca.'],
@@ -33,7 +30,18 @@ games[43]=function(o){
     ['Który miesiąc ma 28 dni?',[['a','t',330,400,42,'Luty'],['b','t',694,400,42,'Maj'],['c','t',512,520,42,'Wszystkie']],{tap:'c'},'Każdy miesiąc ma co najmniej 28 dni.'],
     ['Połącz dwie połówki w całość.',[['l','t',300,430,110,'('],['r','t',730,430,110,')']],{drag:['l',[690,430]],or:['r',[340,430]]},'Zsuń nawiasy, aż będzie z nich kółko.'],
     ['Wyścig: wyprzedzasz drugiego. Na którym jesteś miejscu?',[['a','t',330,430,54,'1'],['b','t',512,430,54,'2'],['c','t',694,430,54,'3']],{tap:'b'},'Zajmujesz miejsce tego, kogo wyprzedzasz.'],
-    ['Skończ grę cierpliwie. Trzymaj guzik.',[['btn','o',512,420,95,red],['t','t',512,420,28,'TRZYMAJ']],{hold:'btn',long:4},'Nie puszczaj przez cztery sekundy.']
+    ['Skończ grę cierpliwie. Trzymaj guzik.',[['btn','o',512,420,95,red],['t','t',512,420,28,'TRZYMAJ']],{hold:'btn',long:4},'Nie puszczaj przez cztery sekundy.'],
+    // Czwarta paczka
+    ['Dotknij najmniejszej liczby.',[['a','t',320,400,110,'2'],['b','t',540,400,40,'12'],['c','t',720,400,70,'7']],{tap:'a'},'Liczy się wartość, nie wielkość znaków.'],
+    ['Podlej kwiatek.',[['pot','b',660,560,46,'#b5623c'],['leaf','o',660,470,40,'#5ccc62'],['drop','o',340,320,30,'#5bc8ff']],{drag:['drop','leaf']},'Kropla jest niebieska.'],
+    ['Bat i piłka kosztują 11 zł. Bat jest o 10 zł droższy. Ile kosztuje piłka?',[['a','t',330,430,46,'1 zł'],['b','t',512,430,46,'50 gr'],['c','t',694,430,46,'10 zł']],{tap:'b'},'10,50 zł i 50 gr to razem 11 zł.'],
+    ['Dotknij kółek od najciemniejszego.',[['b','o',330,400,60,'#7f8aa5'],['a','o',520,480,60,'#3b4461'],['c','o',710,400,60,'#dbe3f3']],{seq:['a','b','c']},'Od ciemnego do jasnego.'],
+    ['Zbuduj wieżę: połóż mały klocek na dużym.',[['big','b',600,590,80,'#3c82c6'],['small','b',300,360,42,gold]],{drag:['small',[600,470]]},'Przeciągnij go nad duży klocek.'],
+    ['Co zawsze idzie, a nigdy nie dochodzi?',[['a','t',330,420,44,'Kot'],['b','t',694,420,44,'Czas'],['c','t',512,530,44,'Pociąg']],{tap:'b'},'Mierzy go zegar.'],
+    ['Znajdź ukryty kwadrat.',[['s','b',512,430,44,'#5ccc62'],['x1','o',512,430,120,'#5b9dff']],{away:'x1'},'Koło coś przykrywa.'],
+    ['Ile trójek jest w liczbie 3133?',[['a','t',330,430,60,'2'],['b','t',512,430,60,'3'],['c','t',694,430,60,'4']],{tap:'b'},'Policz cyfry po kolei.'],
+    ['Zapukaj trzy razy do drzwi.',[['door','b',512,450,110,'#8a5a34'],['knob','o',585,460,11,gold]],{count:['door',3]},'Puk, puk, puk.'],
+    ['Nie dotykaj ekranu przez sześć sekund. Nawet jeśli kusi.',[['a','star',360,420,60],['b','star',512,480,60],['c','star',664,420,60]],{wait:6},'Gwiazdki tylko udają nagrodę.']
   ][D*10+L]
   var goal=set[2],items=set[1].map(function(q){return {id:q[0],kind:q[1],x:q[2],y:q[3],hx:q[2],hy:q[3],s:q[4],v:q[5],ink:q[6]}})
   var drag=null,progress=0,held=0,holding=false,shake=0,done=0

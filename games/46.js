@@ -1,20 +1,28 @@
 games[46]=function(o){
   var COLS=5,ROWS=4,S=122,b=board(COLS,ROWS,S,207,126),free=classic(46),kept=free&&save.critters
-  var cells=seq(20,function(){return 0}),coins=0,fast=0,better=0,found=1,timer=0,drag=null,tip=[],grown=null,ask=0
+  var cells=seq(20,function(){return 0}),coins=0,fast=0,better=0,found=1,timer=0,drag=null,tip=[],grown=null,ask=0,eggs=0,golden=-1,task=null
   var goal=5+D*2+F(L/4),time=free?0:(150+D*170+L*9)*30
   var species=['','Kropek','Listuś','Bąbel','Rogatek','Pasiak','Trójok','Kolczak','Falbak','Ognik','Mrozek','Skrzydlak','Orbitek']
   if(kept&&kept.cells&&kept.cells.length==20){
-    cells=kept.cells.slice();coins=kept.coins;fast=kept.fast;better=kept.better;found=kept.found
+    cells=kept.cells.slice();coins=kept.coins;task=kept.task||null;fast=kept.fast;better=kept.better;found=kept.found
   }else{cells[7]=cells[12]=1}
   o.live=true
   function keep(){
-    if(free){save.critters={cells:cells,coins:coins,fast:fast,better:better,found:found};persist()}
+    if(free){save.critters={cells:cells,coins:coins,fast:fast,better:better,found:found,task:task};persist()}
   }
+  // A task asks for a few creatures of one species and pays in coins.
+  function newTask(){
+    var v=limit(found-rand(2),2,11),n=1+rand(3)
+    task={v:v,n:n,left:n,pay:n*M.pow(2,v)}
+  }
+  if(!task)newTask()
   function hatch(){
     var open=[]
-    cells.forEach(function(v,i){if(!v&&!(drag&&drag.i==i))open.push(i)})
+    cells.forEach(function(v,i){if(!v&&i!=golden&&!(drag&&drag.i==i))open.push(i)})
     if(!open.length)return false
-    cells[open[rand(open.length)]]=1+better
+    var at=open[rand(open.length)]
+    cells[at]=1+better
+    if(++eggs%9==0&&golden<0){cells[at]=0;golden=at}
     found=M.max(found,1+better)
     return true
   }
@@ -29,7 +37,7 @@ games[46]=function(o){
     return true
   }
   o.merge=function(from,to){
-    if(from==to||!cells[from])return false
+    if(from==to||!cells[from]||to==golden)return false
     if(!cells[to]){cells[to]=cells[from];cells[from]=0;keep();return true}
     if(cells[from]!=cells[to]||cells[to]>=12){
       var v=cells[to];cells[to]=cells[from];cells[from]=v
@@ -39,6 +47,11 @@ games[46]=function(o){
     cells[from]=0
     tip=[]
     coins+=M.pow(2,level-1)
+    if(task.v==level&&--task.left<=0){
+      coins+=task.pay
+      say('Zlecenie wykonane: +'+task.pay+' monet')
+      newTask()
+    }
     grown={i:to,t:14}
     burst(b.x(to),b.y(to))
     if(level>found){
@@ -54,9 +67,19 @@ games[46]=function(o){
     return true
   }
   o.cells=function(){return cells.slice()}
+  o.open=function(){
+    if(golden<0)return
+    var v=limit(1+better+1+rand(2),1,M.max(2,found))
+    cells[golden]=v
+    burst(b.x(golden),b.y(golden))
+    say('Złote jajko: '+species[v])
+    golden=-1
+    keep()
+  }
   o.cancelInput=function(){drag=null}
   o.input=function(t,x,y,start,k){
     var i=b.at(x,y)
+    if(!t&&i>=0&&i==golden)return o.open()
     if(!t){if(i>=0&&cells[i]&&!drag)drag={i:i,x:x,y:y,k:k};return}
     if(!drag||drag.k!=k)return
     drag.x=x
@@ -108,6 +131,11 @@ games[46]=function(o){
       b.tile(i,tip.indexOf(i)>=0?'#8a6d1f':drag&&drag.i!=i&&v&&v==cells[drag.i]?'#2c6f66':'#23385a')
       if(v&&!(drag&&drag.i==i))critter(v,b.x(i),b.y(i),grown&&grown.i==i?88+grown.t*2:88)
     })
+    if(golden>=0){
+      var ex=b.x(golden),ey=b.y(golden)+sin(tick*.2)*3
+      box(ex-28,ey-38,56,74,gold,28,white);txt('?',ex,ey,38,navy)
+    }
+    txt('Zlecenie: '+species[task.v]+'  '+(task.n-task.left)+' / '+task.n+'   nagroda '+task.pay,512,97,22,gold,'center',610)
     box(207,634,610,18,navy,9)
     box(207,634,M.max(18,610*timer/every()),18,mint,9)
     txt(free?'Następne jajko':'Cel: '+species[goal]+' (gatunek '+goal+')',512,680,24)

@@ -1,5 +1,5 @@
 games[45]=function(o){
-  var W=1900,H=1500,things=[],holes=[],left=90*30,steer=null,goal=350+D*130+L*32,falling=[]
+  var W=1900,H=1500,things=[],holes=[],left=90*30,steer=null,goal=350+D*130+L*32,falling=[],bonuses=[],magnet=0,turbo=0,world=[['#59617a','#4f566d','#646d88'],['#8a5a48','#7b4d3d','#9c6c58'],['#4d7a86','#426b77','#5d8d99']][isEndless()?rand(3):L%3]
   // size, points, kind; everything stands in a small moon colony.
   var kinds=[[9,1,'k'],[13,2,'s'],[19,5,'r'],[29,12,'t'],[43,30,'d'],[62,70,'h']]
   o.live=true
@@ -13,6 +13,8 @@ games[45]=function(o){
   function hole(x,y,ink){return {x:x,y:y,r:22,points:0,ink:ink,a:0,think:0}}
   holes=[hole(W/2,H/2,mint),hole(250,250,red),hole(W-250,300,'#c583ff'),hole(300,H-250,'#ff9f4a')]
   var me=holes[0]
+  function bonus(){return {x:90+rand(W-180),y:90+rand(H-180),k:['magnet','turbo','time'][rand(3)]}}
+  for(i=0;i<4;i++)bonuses.push(bonus())
   o.probe=function(){return {me:me,things:things,holes:holes,left:left}}
   o.aim=function(a){steer=a;o.run=true}
   o.input=function(t,x,y){
@@ -24,6 +26,21 @@ games[45]=function(o){
   o.step=function(){
     if(!o.run)return
     left--
+    if(magnet)magnet--
+    if(turbo)turbo--
+    bonuses.forEach(function(q,i){
+      if(dist(q.x-me.x,q.y-me.y)>me.r+16)return
+      if(q.k=='magnet')magnet=180
+      if(q.k=='turbo')turbo=150
+      if(q.k=='time')left+=300
+      say({magnet:'Magnes przyciąga drobne przedmioty.',turbo:'Turbo!',time:'Dodatkowe 10 sekund!'}[q.k])
+      burst(512,420)
+      bonuses[i]=bonus()
+    })
+    if(magnet)things.forEach(function(z){
+      var d=dist(z.x-me.x,z.y-me.y)
+      if(z.s<me.r*.86&&d<me.r+130&&d>1){z.x-=(z.x-me.x)/d*7;z.y-=(z.y-me.y)/d*7}
+    })
     holes.forEach(function(q,n){
       if(n){
         if(--q.think<=0){
@@ -38,7 +55,7 @@ games[45]=function(o){
         }
       }
       if(n||steer!==null){
-        var pace=n?3.3+D*.4:5.4
+        var pace=n?3.3+D*.4:turbo?8:5.4
         q.x=limit(q.x+cos(n?q.a:steer)*pace,q.r*.5,W-q.r*.5)
         q.y=limit(q.y+sin(n?q.a:steer)*pace,q.r*.5,H-q.r*.5)
       }
@@ -86,10 +103,10 @@ games[45]=function(o){
     var cx=me.x-512,cy=me.y-420,sec=M.max(0,M.ceil(left/30))
     o.info=sec+' s    '+(isEndless()?me.points+' pkt':me.points+' / '+goal)
     box(0,72,1024,696,'#10131f')
-    box(-cx,-cy,W,H,'#59617a',20)
+    box(-cx,-cy,W,H,world[0],20)
     for(var i=0;i<26;i++){
       var x=i*397%W-cx,y=i*281%H-cy
-      if(x>-60&&x<1084&&y>20&&y<830){dot(x,y,26+i%4*9,'#4f566d');dot(x+4,y+4,18+i%4*7,'#646d88')}
+      if(x>-60&&x<1084&&y>20&&y<830){dot(x,y,26+i%4*9,world[1]);dot(x+4,y+4,18+i%4*7,world[2])}
     }
     holes.slice().sort(function(a,b){return a.r-b.r}).forEach(function(q){
       var x=q.x-cx,y=q.y-cy
@@ -101,6 +118,8 @@ games[45]=function(o){
       var x=z.x-cx,y=z.y-cy
       if(x>-70&&x<1094&&y>0&&y<840)paintThing(z,x,y,z.s)
     })
+    bonuses.forEach(function(q){var x=q.x-cx,y=q.y-cy;if(x>-40&&x<1064&&y>40&&y<810)bonusIcon(q.k,x,y,23+sin(tick*.12)*2)})
+    if(magnet){c.strokeStyle='rgba(255,105,101,.6)';c.lineWidth=4;c.beginPath();c.arc(512,420,me.r+130,0,TA);c.stroke()}
     falling.forEach(function(z){
       var k=z.t/9
       paintThing(z,z.hole.x+(z.x-z.hole.x)*k-cx,z.hole.y+(z.y-z.hole.y)*k-cy,z.s*k)

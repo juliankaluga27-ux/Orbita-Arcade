@@ -6,9 +6,10 @@ games[40]=function(o){
   }
   for(var i=0;i<6;i++)riders.push({s:i==0?0:40+i*34,x:i==0?0:(i%2?1:-1)*(35+i*15),v:0,air:0,turbo:0,ink:['#ffcf50','#ff6965','#c583ff','#8ddc5a','#ff9ad0','#fff9ed'][i],pace:8.6+D*.45+L*.05+(i-3)*.18})
   for(i=0;i<F(length/520);i++)boosts.push([600+i*520+rand(200),rand(220)-110])
-  var me=riders[0]
+  var me=riders[0],buoys=[],worlds=[['#2f9fb8','#9fe3c8','#49c4f0'],['#e39a5a','#ffe1a6','#3fb7c9'],['#241b52','#7a4aa0','#5d7dff'],['#9cc4dc','#f3fbff','#7fd0f5']]
+  for(i=0;i<F(length/430);i++)buoys.push([900+i*430+rand(160),rand(240)-120])
   o.live=true
-  o.probe=function(){return {me:me,boosts:boosts,place:place()}}
+  o.probe=function(){return {me:me,boosts:boosts,buoys:buoys,place:place()}}
   o.aim=function(x){target=x;o.run=true}
   o.input=function(t,x,y,a){
     o.run=true
@@ -24,7 +25,7 @@ games[40]=function(o){
       if(q.done)return
       var bend=centre(q.s+40)-centre(q.s)
       if(q.turbo)q.turbo--
-      var speed=(i?q.pace+sin(time*.02+i*2)*.7:9.2+D*.45)+(q.turbo?5:0)+(q.air?4.5:0)
+      var speed=(i?q.pace+sin(time*.02+i*2)*.7:9.5+D*.45)+(q.turbo?5:0)+(q.air?4.5:0)
       q.v+=(speed-q.v)*.06
       q.s+=q.v
       if(i){
@@ -44,6 +45,7 @@ games[40]=function(o){
         if(A(q.x)>WIDE+8){q.air=1;sound('jump')}
       }
       if(!q.air)boosts.forEach(function(b){if(A(b[0]-q.s)<q.v&&A(b[1]-q.x)<48){q.turbo=30;if(!i)sound('point')}})
+      if(!q.air&&!i)buoys.forEach(function(b){if(!b[2]&&A(b[0]-q.s)<q.v*.6+8&&A(b[1]-q.x)<40){b[2]=1;q.v*=.35;q.turbo=0;burst(512,560);sound('lose')}})
       if(q.s>=length)q.done=time
     })
     for(var j=1;j<6;j++){
@@ -64,7 +66,7 @@ games[40]=function(o){
   }
   o.draw=function(){
     o.info='Miejsce  '+place()+' / 6    '+M.min(100,F(me.s/length*100))+'%'
-    box(0,72,1024,696,grad(72,696,'#2f9fb8','#9fe3c8'))
+    box(0,72,1024,696,grad(72,696,worlds[L%4][0],worlds[L%4][1]))
     var view=centre(me.s)*.8
     function screen(s,x){return [512+(centre(s)-view)+x,560-(s-me.s)*.62]}
     for(var i=0;i<9;i++){
@@ -76,7 +78,7 @@ games[40]=function(o){
       for(var s=me.s-360;s<=me.s+830;s+=40){var p=screen(s,0);if(s==me.s-360)c.moveTo(p[0],p[1]);else c.lineTo(p[0],p[1])}
       c.stroke()
     }
-    ribbon(WIDE*2+62,'#f7fbff');ribbon(WIDE*2+34,'#ff8f6b');ribbon(WIDE*2+16,'#49c4f0')
+    ribbon(WIDE*2+62,'#f7fbff');ribbon(WIDE*2+34,'#ff8f6b');ribbon(WIDE*2+16,worlds[L%4][2])
     for(i=0;i<14;i++){
       var ws=F(me.s/90)*90-270+i*90,p=screen(ws,sin(i*3+F(me.s/90)*3)*110)
       box(p[0]-3,p[1]-20,6,34,'rgba(255,255,255,.45)',3)
@@ -86,6 +88,11 @@ games[40]=function(o){
       if(b[0]<me.s-340||b[0]>me.s+830)return
       var p=screen(b[0],b[1])
       arrow(p[0],p[1],-PI/2,gold,28)
+    })
+    buoys.forEach(function(b){
+      if(b[2]||b[0]<me.s-340||b[0]>me.s+830)return
+      var p=screen(b[0],b[1])
+      dot(p[0],p[1],23,white);dot(p[0],p[1],17,red);dot(p[0],p[1],7,white)
     })
     riders.slice().sort(function(a,b){return b.s-a.s}).forEach(function(q){
       if(A(q.s-me.s)>830||q.s<me.s-340)return
@@ -99,5 +106,5 @@ games[40]=function(o){
     if(countdown&&o.run)txt(M.ceil(countdown/20),512,320,110,gold)
     if(!o.run)promptBar('Przesuń palcem, żeby zacząć wyścig')
   }
-  o.hint=function(){say('Strzałki dają przyspieszenie. Skok nad zakrętem to skrót, jeśli wylądujesz na torze.')}
+  o.hint=function(){say('Strzałki przyspieszają, czerwone boje zwalniają. Skok nad zakrętem to skrót, jeśli wylądujesz na torze.')}
 }

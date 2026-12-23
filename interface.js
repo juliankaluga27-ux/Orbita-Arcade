@@ -215,7 +215,7 @@ function portraitSelect(){
   if(!hasModes(id))txt(total(id)+' / '+(30*difficultyCount(id)),724,568,21,gold,'right')
   seq(10,function(k){
     var x=36+k%5*142,h=610+F(k/5)*103;
-    btn(x,h,128,62,id==11&&!procaOpen(k)?'–':k+1,function(){
+    btn(x,h,128,62,id==11&&!procaOpen(k)?'–':k+1+(stagePacks[id]?D*10:0),function(){
       if(id==11&&!procaOpen(k))return
       L=k
     },L==k?gold:null);
@@ -382,10 +382,10 @@ resize()
 
 function difficultyButtons(vertical){
   if(difficultyCount(id)==1){
-    txt('Wybierz planszę',vertical?384:512,vertical?475:395,25,gold)
+    if(!classic(id))txt('Wybierz planszę',vertical?384:512,vertical?475:395,25,gold)
     return
   }
-  var options=id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
+  var options=stagePacks[id]?seq(stagePacks[id],function(d){return [d,'Etapy '+(d*10+1)+'–'+(d*10+10)]}):id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
   var width=(vertical?700:840)/options.length
   options.forEach(function(option,i){
     btn((vertical?34:90)+width*i,vertical?449:371,width-10,vertical?64:54,option[1],function(){

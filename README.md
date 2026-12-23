@@ -1,4 +1,4 @@
-# Orbita Arcade 3.5 beta
+# Orbita Arcade 3.6 beta
 
 Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
@@ -15,6 +15,12 @@ Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 3.6
+
+- Trzynaście gier dodanych w 3.5 ma jeden, normalny poziom. Gwiazdki i rekordy z poprzednich poziomów są przenoszone.
+- Zdradliwe komnaty i Szalony łazik mają po 20 etapów (nowe: piły, sprężyny, zamienione sterowanie i Księżyc), a Podchwytliwe pytania 40.
+- W pozostałych grach doszły bonusy, przeszkody i zmieniające się światy: tarcza, magnes, turbo, złote piętra, boje, olej, noc i śnieg na torze, bomby, złote jajka oraz zlecenia.
 
 ## Zmiany w 3.5
 

@@ -177,6 +177,25 @@ async function run() {
     console.log('Search, recent games and two people on one device OK',pairs.slice(4).join(' | '))
     for(const mode2 of ['bot','local','online'])await page.evaluate(m => {save.boardMode15=m;choose(15);paint()},mode2),await page.screenshot({path:'mode-'+mode2+'-review.png'})
     await page.evaluate(() => {delete save.boardMode15;go('home')})
+    // The 3.5 games offer one level, old results move to it, and longer games continue into the next pack.
+    const levels = await page.evaluate(() => {
+      const kept=JSON.stringify(save)
+      for(const i of [35,36,37,38,40,41,42,44,45,46]){
+        choose(i);paint()
+        if(D!==1||levelPacks(i).length!==1)throw Error('Difficulty left in '+i)
+      }
+      id=43;D=0;L=9
+      if(!hasNextStage()||stageLabel()!=='Etap 10')throw Error('Pack end')
+      D=3;if(hasNextStage()||stageLabel()!=='Etap 40')throw Error('Last pack')
+      id=9;D=0;L=9;if(hasNextStage())throw Error('Old games changed')
+      save=JSON.parse(kept);go('home')
+      localStorage.orbit2=JSON.stringify({'s35-2-3':3,'best21-36-0':77})
+      return 1
+    })
+    await page.reload()
+    await page.waitForFunction(() => window.loaded===1)
+    assert.deepEqual(await page.evaluate(() => [save[key(35,1,3)],save['best21-36-1'],total(35)]),[3,77,3])
+    for(let i=0;i<47;i++)await page.evaluate(i => new Promise(done => loadGame(i,done)),i)
     const vials = await page.evaluate(() => {
       const report=[]
       for(let level=0;level<30;level++){

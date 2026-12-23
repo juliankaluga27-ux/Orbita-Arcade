@@ -1,7 +1,7 @@
 games[38]=function(o){
-  var tiles=[],map={},px=0,py=0,vx=0,vy=0,passed=0,fall=0,lastTurn=false,goal=45+L*12+D*30,left=false
+  var tiles=[],map={},px=0,py=0,vx=0,vy=0,passed=0,fall=0,lastTurn=false,goal=45+L*12+D*30,left=false,extras={},gems=0,turbo=0
   o.live=true
-  function put(x,y){tiles.push([x,y]);map[x+','+y]=tiles.length-1}
+  function put(x,y){tiles.push([x,y]);map[x+','+y]=tiles.length-1;if(tiles.length>14){var r=rand(22);if(r<4)extras[tiles.length-1]='gem';else if(r==4)extras[tiles.length-1]='turbo'}}
   put(0,0)
   function extend(){
     var last=tiles[tiles.length-1],n=1+rand(M.max(2,5-D))+(tiles.length<12?2:0)
@@ -23,23 +23,31 @@ games[38]=function(o){
   o.step=function(){
     if(!o.run)return
     if(fall){if(++fall>20)end(false);return}
-    var speed=.095+(isEndless()?M.min(.07,passed*.0004):D*.012+L*.0022)
+    var speed=.095+(isEndless()?M.min(.07,passed*.0004):D*.012+L*.0022)+(turbo?.02:0)
+    if(turbo)turbo--
     vx+=((left?0:speed)-vx)*.27
     vy+=((left?speed:0)-vy)*.27
     px+=vx
     py+=vy
     var at=onRoad(px,py)
     if(at<0){fall=1;return}
+    if(extras[at]){
+      if(extras[at]=='gem')gems++
+      else turbo=75
+      delete extras[at]
+      burst(512,500)
+    }
     if(at>passed){
       passed=at
-      o.score=passed
+      o.score=passed+gems*3
       while(tiles.length-passed<45)extend()
       if(!isEndless()&&passed>=goal)end(true)
     }
   }
   o.draw=function(){
-    o.info=isEndless()?'Pola  '+o.score:passed+' / '+goal
-    box(0,72,1024,696,grad(72,696,'#ff9e80','#7f7fd5'))
+    o.info=(isEndless()?'Wynik  '+o.score:passed+' / '+goal)+'    ◆ '+gems
+    var world=[['#ff9e80','#7f7fd5'],['#7fd8d0','#4a6fc0'],['#1b1e4f','#7a4aa0'],['#f7c56b','#d8637a']][F(passed/60)%4]
+    box(0,72,1024,696,grad(72,696,world[0],world[1]))
     var cx=px-py,cy=px+py
     for(var i=0;i<8;i++){
       var u=(i*197-cx*14)%1100,w=(i*131+cy*12)%760
@@ -54,6 +62,7 @@ games[38]=function(o){
     var from=M.max(0,passed-7),to=M.min(tiles.length,passed+19)
     for(i=to-1;i>=from;i--)quad(tiles[i],24,'#4a4f7d')
     for(i=to-1;i>=from;i--)quad(tiles[i],0,i%10?i%2?'#dfe5f5':'#cfd7ee':gold)
+    for(i=from;i<to;i++)if(extras[i]){var e=at(tiles[i][0],tiles[i][1]);bonusIcon(extras[i],e[0],e[1]-8,17)}
     var p=at(px,py),angle=M.atan2(-(vx+vy)*34,(vx-vy)*58||.01)
     c.save()
     c.translate(p[0],p[1]-8+fall*fall*1.1)

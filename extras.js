@@ -10,6 +10,8 @@ scoreGames.push(30,31)
 // Numbers 29-31 belong to Hacket. New public games follow them, so saved results keep their keys.
 var publicGames=seq(29,function(i){return i})
 var badges={},touchPanel={},ownScene=[],singleLevel=[11]
+// The games added in 3.5 have one normal level. Some of them offer more packs of stages instead.
+var normalOnly=[35,36,37,38,40,41,42,44,45,46],stagePacks={34:2,39:2,43:4}
 function isPublic(i){return publicGames.indexOf(i)>=0}
 function addGame(i,name,group,text,extra){
   names[i]=name
@@ -26,46 +28,64 @@ function addGame(i,name,group,text,extra){
 }
 addGame(32,'Kolorowe fiolki',2,'Przelewaj kolory między fiolkami. Zbierz w każdej fiolce tylko jeden kolor.',{square:1})
 addGame(33,'Cztery w rzędzie',3,'Wrzucaj żetony do kolumn. Ułóż cztery w linii poziomo, pionowo lub na skos, zanim zrobi to rywal.',{square:1,round:1})
-addGame(34,'Zdradliwe komnaty',1,'Dojdź do drzwi. Podłoga znika, kolce wyskakują, a drzwi potrafią uciec. Zapamiętuj pułapki.',{single:1,scene:1,panel:['Lewo','Prawo','Skok'],badge:function(){
+addGame(34,'Zdradliwe komnaty',1,'Dojdź do drzwi. Podłoga znika, kolce wyskakują, piły jeżdżą, a drzwi potrafią uciec. Zapamiętuj pułapki.',{scene:1,panel:['Lewo','Prawo','Skok'],badge:function(){
   box(-14,-36,42,72,gold,8);box(-6,-26,26,62,'#7a4a25',4);dot(14,8,4,gold)
   for(var i=0;i<3;i++)arrow(-38+i*14,30,-PI/2,red,12)
 }})
 addGame(35,'Lot na linie',1,'Przytrzymaj, żeby pajączek złapał nić. Puść, kiedy bujnie się do przodu. Doleć do liścia.',{scene:1,panel:'Trzymaj, by złapać nić. Puść, by polecieć.',badge:function(){
   line(-30,-42,16,14,white,4);dot(-30,-42,8,gold);dot(16,18,20,'#9a6bff');dot(10,14,5,white);dot(23,14,5,white)
 }})
-addGame(36,'Trzy tory',1,'Przesuwaj palcem w bok, by zmienić tor, w górę, by skoczyć, i w dół, by zrobić wślizg. Zbieraj kryształy.',{score:1,scene:1,panel:'Przesuń palcem: w bok, w górę albo w dół',badge:function(){
+addGame(36,'Trzy tory',1,'Przesuwaj palcem w bok, by zmienić tor, w górę, by skoczyć, i w dół, by zrobić wślizg. Łap tarczę i magnes.',{score:1,scene:1,panel:'Przesuń palcem: w bok, w górę albo w dół',badge:function(){
   line(-38,40,-10,-38,white,4);line(38,40,10,-38,white,4);line(-13,40,-3,-38,mint,3);line(13,40,3,-38,mint,3);dot(0,14,13,gold)
 }})
-addGame(37,'Skoczna wieża',1,'Dotknij, żeby skoczyć na nadjeżdżające piętro. Nie daj się zepchnąć.',{score:1,scene:1,panel:'Dotknij, aby skoczyć',badge:function(){
+addGame(37,'Skoczna wieża',1,'Dotknij, żeby skoczyć na nadjeżdżające piętro. Złote daje premię, serce ratuje przed zepchnięciem.',{score:1,scene:1,panel:'Dotknij, aby skoczyć',badge:function(){
   for(var i=0;i<4;i++)box(-32+i%2*8,24-i*15,56,13,palette[i],4);dot(-2,-34,12,gold)
 }})
-addGame(38,'Drift nad chmurami',1,'Auto jedzie w prawo. Trzymaj palec, żeby skręcić w lewo. Nie spadnij z drogi.',{score:1,scene:1,panel:'Trzymaj: w lewo. Puść: w prawo.',badge:function(){
+addGame(38,'Drift nad chmurami',1,'Auto jedzie w prawo. Trzymaj palec, żeby skręcić w lewo. Zbieraj kryształy i korzystaj z turbo.',{score:1,scene:1,panel:'Trzymaj: w lewo. Puść: w prawo.',badge:function(){
   line(-34,38,4,2,'#7e8fb2',22);line(4,2,-22,-34,'#7e8fb2',22);box(-9,-12,22,22,red,6)
 }})
-addGame(39,'Szalony łazik',1,'Gaz i hamulec prowadzą łazik przez wertepy. W powietrzu obracają go. Nie wywróć się.',{single:1,scene:1,panel:['Hamulec','Gaz'],badge:function(){
+addGame(39,'Szalony łazik',1,'Gaz i hamulec prowadzą łazik przez wertepy. W powietrzu obracają go. Zbieraj gwiazdki, a od etapu 11 jeździj po Księżycu.',{scene:1,panel:['Hamulec','Gaz'],badge:function(){
   box(-30,-14,60,24,mint,8);box(-10,-30,30,20,white,6);dot(-20,18,14,navy);dot(20,18,14,navy);dot(-20,18,6,white);dot(20,18,6,white)
 }})
-addGame(40,'Wodna zjeżdżalnia',1,'Przesuwaj palcem w lewo i w prawo. Łap strzałki, wyprzedzaj, a na zakręcie możesz przeskoczyć brzeg.',{scene:1,panel:'Przesuwaj palcem w lewo i w prawo',badge:function(){
+addGame(40,'Wodna zjeżdżalnia',1,'Przesuwaj palcem w lewo i w prawo. Łap strzałki, wyprzedzaj, omijaj boje, a na zakręcie przeskocz brzeg.',{scene:1,panel:'Przesuwaj palcem w lewo i w prawo',badge:function(){
   line(-28,-40,-8,0,'#5bc8ff',26);line(-8,0,-28,42,'#5bc8ff',26);dot(-9,2,12,gold)
 }})
-addGame(41,'Tor Orbity',1,'Auto samo przyspiesza. Trzymaj lewą lub prawą stronę, żeby skręcać. Przejedź trzy okrążenia.',{scene:1,panel:['Lewo','Prawo'],badge:function(){
+addGame(41,'Tor Orbity',1,'Auto samo przyspiesza. Trzymaj lewą lub prawą stronę, żeby skręcać. Łap turbo, omijaj olej i przejedź trzy okrążenia.',{scene:1,panel:['Lewo','Prawo'],badge:function(){
   c.strokeStyle='#8794ab';c.lineWidth=16;c.beginPath();c.arc(0,0,30,0,TA);c.stroke();box(20,-10,18,20,red,5)
 }})
-addGame(42,'Blokowa mozaika',2,'Przeciągaj kształty na planszę. Pełny rząd lub kolumna znika. Gra kończy się, gdy nic nie pasuje.',{square:1,score:1,badge:function(){
+addGame(42,'Blokowa mozaika',2,'Przeciągaj kształty na planszę. Pełny rząd lub kolumna znika. Bomba czyści pola dookoła, a gwiazda daje premię.',{square:1,score:1,badge:function(){
   box(-36,-36,34,34,gold,6);box(2,-36,34,34,gold,6);box(-36,2,34,34,mint,6);box(2,2,34,34,'rgba(255,255,255,.2)',6)
 }})
 addGame(43,'Podchwytliwe pytania',2,'Zagadki z haczykiem. Dotykaj, przesuwaj, przytrzymuj, a czasem po prostu poczekaj.',{square:1,badge:function(){
   dot(0,-6,34,gold);txt('?',0,-4,48,navy);box(-10,30,20,10,white,4)
 }})
-addGame(44,'Wąż liczb',1,'Prowadź węża palcem. Zjadaj liczby nie większe niż głowa. Równe się łączą. Uciekaj przed większymi.',{score:1,scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
+addGame(44,'Wąż liczb',1,'Prowadź węża palcem. Zjadaj liczby nie większe niż głowa. Równe się łączą. Łap turbo, tarczę i ×2.',{score:1,scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
   box(-40,10,26,26,mint,6);box(-16,0,30,30,gold,6);box(8,-28,34,34,red,7);txt('8',25,-10,24)
 }})
-addGame(45,'Czarna dziura',1,'Prowadź dziurę palcem. Połykaj przedmioty mniejsze od niej i rośnij, zanim skończy się czas.',{score:1,scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
+addGame(45,'Czarna dziura',1,'Prowadź dziurę palcem. Połykaj przedmioty mniejsze od niej i rośnij. Łap magnes, turbo i dodatkowy czas.',{score:1,scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
   dot(0,6,34,'#a891ff');dot(0,6,27,'#05060d');box(-8,-40,18,18,gold,4)
 }})
-addGame(46,'Ewolucja stworków',2,'Przeciągnij stworka na takiego samego, żeby powstał nowy gatunek. Odkryj wszystkie dwanaście.',{square:1,round:1,badge:function(){
+addGame(46,'Ewolucja stworków',2,'Przeciągnij stworka na takiego samego, żeby powstał nowy gatunek. Wykonuj zlecenia i otwieraj złote jajka.',{square:1,round:1,badge:function(){
   dot(0,4,31,'#8ddc5a');dot(-11,-4,9,white);dot(11,-4,9,white);dot(-10,-3,4,navy);dot(12,-3,4,navy);line(-12,-24,-20,-40,'#8ddc5a',6);line(12,-24,20,-40,'#8ddc5a',6)
 }})
+
+// Best results from the former easy, normal and hard levels move to the only level that is left.
+if(!save.normal36){
+  normalOnly.forEach(function(i){
+    for(var l=-1;l<10;l++)for(var d=0;d<3;d+=2){
+      var name=l<0?'best21-'+i+'-':'',from=name?name+d:key(i,d,l),to=name?name+1:key(i,1,l)
+      if(save[from])save[to]=M.max(save[to]||0,save[from])
+    }
+  })
+  save.normal36=1
+  persist()
+}
+function bonusIcon(kind,x,y,s){
+  var look={shield:['#5bc8ff','O'],magnet:['#ff6965','U'],turbo:[gold,'»'],twice:['#c583ff','×2'],time:['#8ddc5a','+10'],gem:[mint,'◆'],heart:['#ff9ad0','+1']}[kind]
+  dot(x,y,s,'rgba(255,255,255,.35)')
+  dot(x,y,s*.82,look[0])
+  txt(look[1],x,y+1,s*(look[1].length>2?.62:.9),navy)
+}
 
 // Portrait controls below the picture: named buttons, or one wide area with an instruction.
 function paintTouchPanel(panel){

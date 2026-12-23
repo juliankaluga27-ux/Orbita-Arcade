@@ -1,5 +1,5 @@
 games[44]=function(o){
-  var W=1900,H=1500,foods=[],snakes=[],goal=[64,256,1024][D]*(L>4?2:1),steer=null,shield=60
+  var W=1900,H=1500,foods=[],snakes=[],goal=[64,256,1024][D]*(L>4?2:1),steer=null,shield=60,turbo=0,bonuses=[]
   o.live=true
   function value(top){
     // Mostly small numbers, sometimes one as large as the player's head.
@@ -27,6 +27,8 @@ games[44]=function(o){
   snakes.push(snake(W/2,H/2,2,gold))
   for(var i=1;i<6;i++)snakes.push(rival(i))
   while(foods.length<75)foods.push(food())
+  function bonus(){return {x:80+rand(W-160),y:80+rand(H-160),k:['turbo','shield','twice'][rand(3)]}}
+  while(bonuses.length<5)bonuses.push(bonus())
   o.probe=function(){return {me:snakes[0],snakes:snakes,foods:foods}}
   o.aim=function(a){steer=a;o.run=true}
   o.input=function(t,x,y){
@@ -39,6 +41,16 @@ games[44]=function(o){
     if(!o.run)return
     var me=snakes[0]
     if(shield)shield--
+    if(turbo)turbo--
+    bonuses.forEach(function(q,i){
+      if(dist(q.x-me.x,q.y-me.y)>44)return
+      if(q.k=='turbo')turbo=150
+      if(q.k=='shield')shield=180
+      if(q.k=='twice'){var last=me.vals.pop();add(me,last*2)}
+      say({turbo:'Turbo!',shield:'Tarcza na sześć sekund.',twice:'Ostatnia liczba podwojona.'}[q.k])
+      burst(512,420)
+      bonuses[i]=bonus()
+    })
     snakes.forEach(function(s,n){
       var want=steer===null?s.a:steer
       if(n){
@@ -59,7 +71,7 @@ games[44]=function(o){
       while(turn>PI)turn-=TA
       while(turn<-PI)turn+=TA
       s.a+=limit(turn,-.16,.16)
-      var pace=n?3.7+D*.25+(isEndless()?M.min(.8,headPower()*.06):L*.03):5.2
+      var pace=n?3.7+D*.25+(isEndless()?M.min(.8,headPower()*.06):L*.03):turbo?7.6:5.2
       s.x=limit(s.x+cos(s.a)*pace,20,W-20)
       s.y=limit(s.y+sin(s.a)*pace,20,H-20)
       s.trail.unshift([s.x,s.y])
@@ -102,6 +114,7 @@ games[44]=function(o){
       txt(v,x,y+1,v>999?s*.34:v>99?s*.42:s*.52,navy)
     }
     foods.forEach(function(f){cube(f.x-camX,f.y-camY,f.v,28,f.v<=me.vals[0]?mint:'#8a94ab')})
+    bonuses.forEach(function(q){var X=q.x-camX,Y=q.y-camY;if(X>-40&&X<1064&&Y>40&&Y<810)bonusIcon(q.k,X,Y,23+sin(tick*.12)*2)})
     snakes.forEach(function(s,n){
       var gap=0,spots=s.vals.map(function(v,k){
         if(k)gap+=(size(v)+size(s.vals[k-1]))/2/(n?4.2:5.2)

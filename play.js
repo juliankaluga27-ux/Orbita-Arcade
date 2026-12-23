@@ -154,7 +154,8 @@ function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
 function classic(i){return hasModes(i)&&!save['stages'+i]}
 function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
 function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':'Partia'}
-function stageLabel(){return classic(id)?modeName(id):'Etap '+(L+1)}
+function stageLabel(){return classic(id)?modeName(id):'Etap '+(L+1+(stagePacks[id]?D*10:0))}
+function hasNextStage(){return L<9||stagePacks[id]&&D<stagePacks[id]-1}
 function bestKey(){return 'best21-'+id+'-'+D}
 function chooseMode(stage){
   save['stages'+id]=stage
@@ -198,10 +199,16 @@ function key(i,d,l){
   return (i==25&&save.english?'en':'')+(i==8?'slide30':i==9||i==11?'v32':[6,14,20].indexOf(i)>=0?'v22':i==27?'v21':'')+'s'+i+'-'+d+'-'+l
 }
 function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
-function difficultyCount(i){return singleLevel.indexOf(i)>=0?1:i==14?4:3}
+// Values of D offered in a game: difficulty levels, packs of stages, or one fixed level.
+function levelPacks(i){
+  if(normalOnly.indexOf(i)>=0)return [1]
+  if(singleLevel.indexOf(i)>=0)return [0]
+  return seq(stagePacks[i]||(i==14?4:3),function(d){return d})
+}
+function difficultyCount(i){return levelPacks(i).length}
 function total(i){
   var t=0;
-  for(var d=0;d<difficultyCount(i);d++)for(var l=0;l<10;l++)t+=save[key(i,d,l)]||0;
+  levelPacks(i).forEach(function(d){for(var l=0;l<10;l++)t+=save[key(i,d,l)]||0});
   return t
 }
 function go(m){
@@ -224,7 +231,8 @@ function choose(i){
   id=i;
   inkModeFor=boardModes[i]&&boardMode()=='online'?i:-1
   rememberGame(i)
-  D=limit(save['d'+id]||0,0,difficultyCount(id)-1);
+  D=save['d'+id]||0;
+  if(levelPacks(id).indexOf(D)<0)D=levelPacks(id)[0];
   L=save['l'+id+D]||0;
   if(id==11&&!procaOpen(L))L=0
   go('select')
@@ -256,7 +264,7 @@ function select(){
   if(modeControls(false))return
   seq(10,function(k){
     var x=89+85*k;
-    btn(x,461,74,60,id==11&&!procaOpen(k)?'–':k+1,function(){
+    btn(x,461,74,60,id==11&&!procaOpen(k)?'–':k+1+(stagePacks[id]?D*10:0),function(){
       if(id==11&&!procaOpen(k))return
       L=k;
       dirty=true
@@ -265,7 +273,7 @@ function select(){
       sprite(14,x+14+j*22,544,22)
     })
   })
-  txt('Etap '+(L+1)+'   /   10',218,607,25);
+  txt(stageLabel()+'   /   '+(stagePacks[id]?stagePacks[id]*10:10),218,607,25);
   var rec=save['t'+key(id,D,L)];
   txt(rec?'Rekord bez pomocy   '+rec+' s':'Pomoc kosztuje 1 ★ (min. 1)',218,645,17,mint);
   btn(369,586,286,72,'GRAJ  ▶',start,gold);
@@ -276,7 +284,7 @@ function start(){
 }
 function startRound(){
   go('play');
-  if(difficultyCount(id)==1)D=0
+  if(difficultyCount(id)==1)D=levelPacks(id)[0]
   if(classic(id))L=0
   seed=1111+id*251+D*103+L*17;
   tick=hints=0;
@@ -377,13 +385,13 @@ function paintOld(){
     if(!pause&&(classic(id)||g.local))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
       sprite(14,512+(i-(stars-1)/2)*90,314,79)
     })
-    else txt(pause?names[id]:g.answer?'Hasło '+g.answer:'Etap '+(L+1),512,302,28)
-    btn(274,375,476,62,pause?'Wznów':win&&isPublic(id)&&!classic(id)&&L<9?'Następny etap':'Zagraj ponownie',function(){
+    else txt(pause?names[id]:g.answer?'Hasło '+g.answer:stageLabel(),512,302,28)
+    btn(274,375,476,62,pause?'Wznów':win&&isPublic(id)&&!classic(id)&&hasNextStage()?'Następny etap':'Zagraj ponownie',function(){
       if(pause){
         go('play');
         g.drag=false
       }else{
-        if(win&&isPublic(id)&&!classic(id)&&L<9)L++;
+        if(win&&isPublic(id)&&!classic(id)&&hasNextStage()){if(L<9)L++;else{D++;L=0;save['d'+id]=D}}
         start()
       }
     },gold)

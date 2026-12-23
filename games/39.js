@@ -1,6 +1,9 @@
 games[39]=function(o){
   // f flat, h hill, v dip, b bumps, r ramp with a gap, s step up, d long way down, w waves
-  var plan=['fhfvf','fbhfhf','fvhrff','fsbhvf','fdrfhf','fwbrff','fshdrf','fbwhrvf','frfrhwf','fwsrdhbrf'][L]
+  var plan=['fhfvf','fbhfhf','fvhrff','fsbhvf','fdrfhf','fwbrff','fshdrf','fbwhrvf','frfrhwf','fwsrdhbrf',
+    'fhhf','fvbvf','fwhdf','frhf','fsdhwf','fbvffrf','fwwhf','ffrffdbf','fhvffrhf','fbfrfwdhfrf'][L+D*10]
+  // The second pack is on the Moon: weaker gravity, longer flights.
+  var moon=D==1,GRAVITY=moon?.115:.17,gems=[],got=0
   var points=[[-300,560]],x0=0,level=560,flags=[20]
   function add(dx,y){x0+=dx;points.push([x0,y])}
   add(220,level)
@@ -11,12 +14,13 @@ games[39]=function(o){
     if(q=='h'){for(i=1;i<=12;i++)add(38,level-(1-cos(i/12*TA))*(48+L*3))}
     if(q=='v'){for(i=1;i<=12;i++)add(38,level+(1-cos(i/12*TA))*(40+L*3))}
     if(q=='b'){for(i=0;i<4;i++){add(50,level);add(24,level-22);add(26,level-22);add(24,level)}add(60,level)}
-    if(q=='r'){add(120,level);add(130,level-58);add(6,1400);add(96+L*3,1400);add(6,level-6);add(160,level);add(140,level)}
+    if(q=='r'){add(120,level);add(130,level-(moon?42:58));add(6,1400);add(96+(moon?0:L*3),1400);add(6,level-6);add(160,level);add(140,level)}
     if(q=='s'){for(i=0;i<3;i++){add(70,level);level-=26;add(40,level)}add(80,level)}
     if(q=='d'){add(90,level);level+=80;add(340,level);add(90,level)}
     if(q=='w'){for(i=1;i<=30;i++)add(24,level-(1-cos(i/10*TA))*26)}
   })
   add(700,level)
+  for(var n=1;n<points.length-3;n+=5)if(points[n][1]<900&&points[n][0]>150)gems.push([points[n][0],points[n][1]-95-n%2*45,1])
   var finish=x0-430
   function ground(x){
     for(var i=1;i<points.length;i++)if(points[i][0]>=x){
@@ -42,7 +46,7 @@ games[39]=function(o){
     var vx=(q.x-q.px)*.997,vy=(q.y-q.py)*.997
     q.px=q.x
     q.py=q.y
-    vy+=.17
+    vy+=GRAVITY
     var h=ground(q.x)
     if(q.on){
       var slope=limit((ground(q.x+4)-ground(q.x-4))/8,-2,2),n=M.sqrt(1+slope*slope)
@@ -95,28 +99,30 @@ games[39]=function(o){
       wait=24
       return
     }
+    gems.forEach(function(q){if(q[2]&&dist(q[0]-mx,q[1]-my+20)<58){q[2]=0;got++;burst(q[0]-cam,q[1])}})
     if(flag<flags.length-1&&rear.on&&front.on&&rear.x>flags[flag+1]){flag++;sound('point')}
     if(mx>finish){o.penalty=fails>4?2:fails>1?1:0;end(true)}
   }
   o.draw=function(){
-    o.info='Wywrotki  '+fails+'    '+limit(F(rear.x/finish*100),0,100)+'%'
-    box(0,72,1024,696,grad(72,696,'#e88b52','#f7d08a'))
-    dot(830,190,52,'#fff0bd')
+    o.info='Wywrotki  '+fails+'    '+limit(F(rear.x/finish*100),0,100)+'%    ◆ '+got+' / '+gems.length
+    box(0,72,1024,696,moon?grad(72,696,'#05071a','#2b3158'):grad(72,696,'#e88b52','#f7d08a'))
+    if(moon){for(var k=0;k<40;k++)dot(k*173%1024,80+k*97%420,1+k%2,white);dot(830,190,58,'#4f9be0');dot(812,176,24,'#7fd08a')}else dot(830,190,52,'#fff0bd')
     for(var i=0;i<7;i++){
       var mx=i*230-(cam*.25)%230-60
-      c.fillStyle='#c9693f';c.beginPath();c.moveTo(mx,768);c.lineTo(mx+130,360+i%3*50);c.lineTo(mx+260,768);c.fill()
+      c.fillStyle=moon?'#4a5072':'#c9693f';c.beginPath();c.moveTo(mx,768);c.lineTo(mx+130,360+i%3*50);c.lineTo(mx+260,768);c.fill()
     }
-    c.fillStyle='#7d3b2c';c.beginPath();c.moveTo(-5,780)
+    c.fillStyle=moon?'#7b829c':'#7d3b2c';c.beginPath();c.moveTo(-5,780)
     c.lineTo(-5,ground(cam-5))
     points.forEach(function(q){if(q[0]>cam-5&&q[0]<cam+1030)c.lineTo(q[0]-cam,q[1])})
     c.lineTo(1030,ground(cam+1030));c.lineTo(1030,780);c.fill()
-    c.strokeStyle='#ffb27a';c.lineWidth=7;c.stroke()
+    c.strokeStyle=moon?'#d5daea':'#ffb27a';c.lineWidth=7;c.stroke()
     flags.forEach(function(x,i){
       var X=x-cam,Y=ground(x)
       if(!i||X<-30||X>1050)return
       line(X,Y,X,Y-62,white,4)
       box(X,Y-62,30,20,i<=flag?mint:'#b9654b',3)
     })
+    gems.forEach(function(q){if(q[2]&&A(q[0]-cam-512)<560)bonusIcon('gem',q[0]-cam,q[1],18)})
     var fx=finish-cam
     if(fx<1100){line(fx,ground(finish),fx,ground(finish)-130,white,6);box(fx,ground(finish)-130,72,42,mint,4);txt('META',fx+36,ground(finish)-108,20,navy)}
     var angle=M.atan2(front.y-rear.y,front.x-rear.x)

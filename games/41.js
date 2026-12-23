@@ -24,7 +24,13 @@ games[41]=function(o){
     var at=(N-2-i*2)%N,q=path[at],r=path[(at+1)%N]
     var a=M.atan2(r[1]-q[1],r[0]-q[0]),side=i%2?13:-13
     return {x:q[0]-sin(a)*side,y:q[1]+cos(a)*side,a:a,v:0,at:at,gone:at-N,ink:[gold,red,'#5b9dff','#8ddc5a'][i],pace:3.55+D*.38+L*.02-i*.12,lane:side}
-  }),me=cars[0]
+  }),me=cars[0],pads=[],oils=[],weather=L%3
+  // Turbo pads and oil stains; every third stage is at night and every third one on snow.
+  for(i=0;i<3;i++){
+    pads.push(path[F(N*(.2+i*.3))])
+    var spill=F(N*(.33+i*.27))
+    oils.push([path[spill][0]+rand(40)-20,path[spill][1]+rand(40)-20])
+  }
   o.live=true
   o.probe=function(){return {me:me,path:path,place:place()}}
   o.turn=function(n){steer=n;o.auto=true;o.run=true}
@@ -53,8 +59,14 @@ games[41]=function(o){
         var want=M.atan2(n[1]+cos(a)*q.lane-q.y,n[0]-sin(a)*q.lane-q.x),turn=wrap(want-q.a)
         q.a+=limit(turn,-.085,.085)
         if(A(turn)>.5)top*=.75
-      }else q.a+=steer*.066
+      }else q.a+=steer*(weather==2?.058:.066)
       if(off)top*=.45
+      pads.forEach(function(p){if(dist(p[0]-q.x,p[1]-q.y)<26){if(!q.turbo&&!i)sound('point');q.turbo=26}})
+      if(q.turbo){q.turbo--;top*=1.35}
+      if(!i){
+        oils.forEach(function(p){if(dist(p[0]-q.x,p[1]-q.y)<22&&!q.slip){q.slip=34;say('Olej! Trzymaj kierunek.')}})
+        if(q.slip){q.slip--;if(q.slip>16)q.a+=sin(q.slip*.8)*.09}
+      }
       if(steer&&!i)top*=.94
       q.v+=(top-q.v)*(q.v>top?.12:.035)
       q.x=limit(q.x+cos(q.a)*q.v,20,1004)
@@ -91,15 +103,18 @@ games[41]=function(o){
   }
   o.draw=function(){
     o.info='Miejsce  '+place()+' / 4    Okrążenie  '+limit(F(me.gone/N)+1,1,LAPS)+' / '+LAPS
-    box(0,72,1024,696,'#3f8f5a')
-    for(var i=0;i<16;i++)dot(i*271%1024,100+i*173%640,20+i%3*8,'#357c4d')
+    box(0,72,1024,696,['#3f8f5a','#16304a','#e4edf5'][weather])
+    for(var i=0;i<16;i++)dot(i*271%1024,100+i*173%640,20+i%3*8,['#357c4d','#1d3c5a','#cbd9e6'][weather])
     road(WIDE*2+16,'#f3f3f3');road(WIDE*2,'#59627a');road(3,'rgba(255,255,255,.55)',true)
     var a=path[0],b=path[1],angle=M.atan2(b[1]-a[1],b[0]-a[0])
     c.save();c.translate(a[0],a[1]);c.rotate(angle)
     for(i=0;i<16;i++)box(i%2*8-8,-43+F(i/2)*11,8,11,(i+F(i/2))%2?white:navy)
     c.restore()
+    pads.forEach(function(p,i){bonusIcon('turbo',p[0],p[1],17)})
+    oils.forEach(function(p){dot(p[0],p[1],17,'#171b28');dot(p[0]+11,p[1]+6,10,'#171b28');dot(p[0]-4,p[1]-5,5,'#4c5a86')})
     cars.slice().reverse().forEach(function(q){
       c.save();c.translate(q.x,q.y);c.rotate(q.a)
+      if(weather==1){c.fillStyle='rgba(255,240,170,.28)';c.beginPath();c.moveTo(14,0);c.lineTo(100,-32);c.lineTo(100,32);c.fill()}
       box(-17,-10,34,20,q.ink,6,navy);box(-6,-8,13,16,'#27324d',4)
       c.restore()
       if(q==me)arrow(q.x,q.y-27,PI/2,white,9)
