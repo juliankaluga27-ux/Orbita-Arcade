@@ -1,6 +1,6 @@
 games[33]=function(o){
   var W=7,H=6,b=board(W,H,94,171,132),a=seq(42,function(){return 0}),order=[3,2,4,1,5,0,6]
-  var lines=[],through=seq(42,function(){return []}),delay=0,finish=0,winner=0,won=null,fall=null,tip=-1,plan=null
+  var lines=[],through=seq(42,function(){return []}),delay=0,finish=0,winner=0,won=null,fall=null,tip=-1,plan=null,turn=1
   // Tokens of both players in every line and the running board value for the player.
   var mine=[],theirs=[],sum=0,worth=[0,1,5,24,0]
   for(var y=0;y<H;y++)for(var x=0;x<W;x++)[[1,0],[0,1],[1,1],[1,-1]].forEach(function(d){
@@ -64,6 +64,7 @@ games[33]=function(o){
     won=lineAt(i)
     if(won){winner=p;finish=34}
     else if(a.indexOf(0)<0)finish=20
+    else if(o.local)turn=-p
     else if(p==1)delay=8
     if(!finish)o.live=false
   }
@@ -80,8 +81,8 @@ games[33]=function(o){
     if(ok&&added.length==2&&search(1,1,-9999,9999)[0]<900&&search(-1,1,-9999,9999)[0]<900)pairs--
     else while(added.length){var last=added.pop();put(last[0],last[1],-1)}
   }
-  if(L%2)delay=14
-  o.play=function(col){return !delay&&!plan&&drop(col,1)}
+  if(L%2&&!o.local)delay=14
+  o.play=function(col){return !delay&&!plan&&drop(col,turn)}
   o.step=function(){
     if(fall){
       fall.y+=fall.v+=5
@@ -90,6 +91,7 @@ games[33]=function(o){
     }else if(finish){
       if(!--finish){
         if(!winner)o.penalty=2
+        if(o.local)o.result=winner?winner==1?'Wygrywa zielony!':'Wygrywa czerwony!':'Remis'
         end(winner!=-1)
       }
     }else if(plan){
@@ -116,11 +118,11 @@ games[33]=function(o){
   }
   o.hint=function(){
     if(delay||plan||fall||finish)return
-    tip=o.best(1,4)
+    tip=o.best(turn,4)
     say('Spróbuj kolumny '+(tip+1))
   }
   o.draw=function(){
-    o.info=finish?(winner==1?'Cztery w rzędzie!':winner?'Rywal ułożył czwórkę':'Remis'):delay||plan||fall&&fall.p==1?'Ruch rywala':'Twój ruch'
+    o.info=finish?(winner==1?'Cztery w rzędzie!':winner?(o.local?'Cztery w rzędzie!':'Rywal ułożył czwórkę'):'Remis'):o.local?(turn==1?'Ruch: zielony':'Ruch: czerwony'):delay||plan||fall&&fall.p==1?'Ruch rywala':'Twój ruch'
     b.base()
     if(tip>=0)arrow(171+(tip+.5)*94,108,PI/2,gold,20)
     a.forEach(function(v,i){

@@ -33,7 +33,7 @@ jobs:
       - run: node check_proca.cjs
       - run: python package.py
       - run: python verify.py
-      - run: node test.js
+      - run: node test.js & a=$!; node test_games.js & b=$!; wait $a && wait $b
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

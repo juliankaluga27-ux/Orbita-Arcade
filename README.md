@@ -1,6 +1,6 @@
-# Orbita Arcade 3.4 beta
+# Orbita Arcade 3.5 beta
 
-Polski zestaw 31 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia czterostronicowe oprowadzanie.
+Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -15,6 +15,13 @@ Polski zestaw 31 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 3.5
+
+- Pasek szukania w menu. Działa bez polskich znaków i szuka też w opisach. Zakładka Ostatnie pokazuje ostatnio otwierane gry.
+- Trzynaście nowych gier: Zdradliwe komnaty, Lot na linie, Trzy tory, Skoczna wieża, Drift nad chmurami, Szalony łazik, Wodna zjeżdżalnia, Tor Orbity, Blokowa mozaika, Podchwytliwe pytania, Wąż liczb, Czarna dziura i Ewolucja stworków. Grafika, postacie i poziomy są własne.
+- Warcaby, kółko i krzyżyk oraz Cztery w rzędzie mają tryb 2 osoby na jednym urządzeniu, tak jak szachy. Szachy, warcaby oraz kółko i krzyżyk mają też tryb Online z dużym kodem pokoju do podania drugiej osobie.
+- Krótkie dźwięki z wyłącznikiem w menu.
 
 ## Zmiany w 3.4
 
@@ -51,4 +58,4 @@ Polski zestaw 31 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js wymaga Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.

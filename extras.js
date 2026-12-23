@@ -8,15 +8,222 @@ desc.push('Przytrzymaj kierunek i skacz. Sprężyny wybijają wysoko. Znajdź fl
 scoreGames.push(30,31)
 
 // Numbers 29-31 belong to Hacket. New public games follow them, so saved results keep their keys.
-var publicGames=seq(29,function(i){return i}).concat([32,33])
+var publicGames=seq(29,function(i){return i})
+var badges={},touchPanel={},ownScene=[],singleLevel=[11]
 function isPublic(i){return publicGames.indexOf(i)>=0}
-names.push('Kolorowe fiolki','Cztery w rzędzie')
-desc.push('Przelewaj kolory między fiolkami. Zbierz w każdej fiolce tylko jeden kolor.',
-  'Wrzucaj żetony do kolumn. Ułóż cztery w linii poziomo, pionowo lub na skos, zanim zrobi to rywal.')
-groups[32]=2
-groups[33]=3
-square[32]=square[33]=512
-roundGames.push(33)
+function addGame(i,name,group,text,extra){
+  names[i]=name
+  desc[i]=text
+  groups[i]=group
+  publicGames.push(i)
+  if(extra.square)square[i]=512
+  if(extra.score)scoreGames.push(i)
+  if(extra.round)roundGames.push(i)
+  if(extra.single)singleLevel.push(i)
+  if(extra.panel)touchPanel[i]=extra.panel
+  if(extra.scene)ownScene.push(i)
+  if(extra.badge)badges[i]=extra.badge
+}
+addGame(32,'Kolorowe fiolki',2,'Przelewaj kolory między fiolkami. Zbierz w każdej fiolce tylko jeden kolor.',{square:1})
+addGame(33,'Cztery w rzędzie',3,'Wrzucaj żetony do kolumn. Ułóż cztery w linii poziomo, pionowo lub na skos, zanim zrobi to rywal.',{square:1,round:1})
+addGame(34,'Zdradliwe komnaty',1,'Dojdź do drzwi. Podłoga znika, kolce wyskakują, a drzwi potrafią uciec. Zapamiętuj pułapki.',{single:1,scene:1,panel:['Lewo','Prawo','Skok'],badge:function(){
+  box(-14,-36,42,72,gold,8);box(-6,-26,26,62,'#7a4a25',4);dot(14,8,4,gold)
+  for(var i=0;i<3;i++)arrow(-38+i*14,30,-PI/2,red,12)
+}})
+addGame(35,'Lot na linie',1,'Przytrzymaj, żeby pajączek złapał nić. Puść, kiedy bujnie się do przodu. Doleć do liścia.',{scene:1,panel:'Trzymaj, by złapać nić. Puść, by polecieć.',badge:function(){
+  line(-30,-42,16,14,white,4);dot(-30,-42,8,gold);dot(16,18,20,'#9a6bff');dot(10,14,5,white);dot(23,14,5,white)
+}})
+addGame(36,'Trzy tory',1,'Przesuwaj palcem w bok, by zmienić tor, w górę, by skoczyć, i w dół, by zrobić wślizg. Zbieraj kryształy.',{score:1,scene:1,panel:'Przesuń palcem: w bok, w górę albo w dół',badge:function(){
+  line(-38,40,-10,-38,white,4);line(38,40,10,-38,white,4);line(-13,40,-3,-38,mint,3);line(13,40,3,-38,mint,3);dot(0,14,13,gold)
+}})
+addGame(37,'Skoczna wieża',1,'Dotknij, żeby skoczyć na nadjeżdżające piętro. Nie daj się zepchnąć.',{score:1,scene:1,panel:'Dotknij, aby skoczyć',badge:function(){
+  for(var i=0;i<4;i++)box(-32+i%2*8,24-i*15,56,13,palette[i],4);dot(-2,-34,12,gold)
+}})
+addGame(38,'Drift nad chmurami',1,'Auto jedzie w prawo. Trzymaj palec, żeby skręcić w lewo. Nie spadnij z drogi.',{score:1,scene:1,panel:'Trzymaj: w lewo. Puść: w prawo.',badge:function(){
+  line(-34,38,4,2,'#7e8fb2',22);line(4,2,-22,-34,'#7e8fb2',22);box(-9,-12,22,22,red,6)
+}})
+addGame(39,'Szalony łazik',1,'Gaz i hamulec prowadzą łazik przez wertepy. W powietrzu obracają go. Nie wywróć się.',{single:1,scene:1,panel:['Hamulec','Gaz'],badge:function(){
+  box(-30,-14,60,24,mint,8);box(-10,-30,30,20,white,6);dot(-20,18,14,navy);dot(20,18,14,navy);dot(-20,18,6,white);dot(20,18,6,white)
+}})
+addGame(40,'Wodna zjeżdżalnia',1,'Przesuwaj palcem w lewo i w prawo. Łap strzałki, wyprzedzaj, a na zakręcie możesz przeskoczyć brzeg.',{scene:1,panel:'Przesuwaj palcem w lewo i w prawo',badge:function(){
+  line(-28,-40,-8,0,'#5bc8ff',26);line(-8,0,-28,42,'#5bc8ff',26);dot(-9,2,12,gold)
+}})
+addGame(41,'Tor Orbity',1,'Auto samo przyspiesza. Trzymaj lewą lub prawą stronę, żeby skręcać. Przejedź trzy okrążenia.',{scene:1,panel:['Lewo','Prawo'],badge:function(){
+  c.strokeStyle='#8794ab';c.lineWidth=16;c.beginPath();c.arc(0,0,30,0,TA);c.stroke();box(20,-10,18,20,red,5)
+}})
+addGame(42,'Blokowa mozaika',2,'Przeciągaj kształty na planszę. Pełny rząd lub kolumna znika. Gra kończy się, gdy nic nie pasuje.',{square:1,score:1,badge:function(){
+  box(-36,-36,34,34,gold,6);box(2,-36,34,34,gold,6);box(-36,2,34,34,mint,6);box(2,2,34,34,'rgba(255,255,255,.2)',6)
+}})
+addGame(43,'Podchwytliwe pytania',2,'Zagadki z haczykiem. Dotykaj, przesuwaj, przytrzymuj, a czasem po prostu poczekaj.',{square:1,badge:function(){
+  dot(0,-6,34,gold);txt('?',0,-4,48,navy);box(-10,30,20,10,white,4)
+}})
+addGame(44,'Wąż liczb',1,'Prowadź węża palcem. Zjadaj liczby nie większe niż głowa. Równe się łączą. Uciekaj przed większymi.',{score:1,scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
+  box(-40,10,26,26,mint,6);box(-16,0,30,30,gold,6);box(8,-28,34,34,red,7);txt('8',25,-10,24)
+}})
+addGame(45,'Czarna dziura',1,'Prowadź dziurę palcem. Połykaj przedmioty mniejsze od niej i rośnij, zanim skończy się czas.',{score:1,scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
+  dot(0,6,34,'#a891ff');dot(0,6,27,'#05060d');box(-8,-40,18,18,gold,4)
+}})
+addGame(46,'Ewolucja stworków',2,'Przeciągnij stworka na takiego samego, żeby powstał nowy gatunek. Odkryj wszystkie dwanaście.',{square:1,round:1,badge:function(){
+  dot(0,4,31,'#8ddc5a');dot(-11,-4,9,white);dot(11,-4,9,white);dot(-10,-3,4,navy);dot(12,-3,4,navy);line(-12,-24,-20,-40,'#8ddc5a',6);line(12,-24,20,-40,'#8ddc5a',6)
+}})
+
+// Portrait controls below the picture: named buttons, or one wide area with an instruction.
+function paintTouchPanel(panel){
+  var y=700+phoneGameInset
+  if(typeof panel=='string'){
+    box(27,y,714,115,'#213955',22)
+    txt(panel,384,y+58,24,mint,'center',665)
+    return
+  }
+  var w=738/panel.length
+  panel.forEach(function(q,i){
+    var last=i==panel.length-1
+    box(22+i*w,y,w-15,123,last?gold:'#315778',20)
+    txt(q,14+i*w+w/2,y+61,30,last?navy:white)
+  })
+}
+function panelX(panel,x){
+  if(typeof panel=='string')return (x-96)/.5625
+  if(panel.length==3)return x<264?87:x<510?214:890
+  return x<384?200:824
+}
+// Landscape buttons drawn over the picture, in the same places as input reads them.
+function paintPads(panel){
+  if(portrait)return
+  if(panel.length==3){
+    box(27,655,126,87,fade,23);arrow(90,698,PI,white,24)
+    box(173,655,126,87,fade,23);arrow(236,698,0,white,24)
+    box(794,655,200,87,fade,23);txt(panel[2],894,699,28,gold)
+  }else{
+    box(27,655,200,87,fade,23);txt(panel[0],127,699,26)
+    box(794,655,200,87,fade,23);txt(panel[1],894,699,26,gold)
+  }
+}
+function heldKeys(){return Object.keys(active).map(function(k){return active[k][0]})}
+
+// Board games share one row: bot, stages, two people on one device, two people over InkDeck.
+var boardModes={
+  15:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
+  16:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
+  33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']]
+}
+function boardMode(){
+  return save['boardMode'+id]||(save['stages'+id]?'stages':'bot')
+}
+function pairMode(){
+  return !!boardModes[id]&&boardMode()=='local'
+}
+function boardModeButtons(vertical){
+  var options=boardModes[id]
+  if(!options)return
+  var w=(vertical?714:776)/options.length
+  options.forEach(function(option,i){
+    btn((vertical?34:193)+i*w,vertical?540:23,w-10,vertical?60:55,option[0],function(){
+      save['boardMode'+id]=option[1]
+      inkModeFor=option[1]=='online'?id:-1
+      if(option[1]!='online')chooseMode(option[1]=='stages')
+      persist()
+      dirty=true
+    },boardMode()==option[1]?gold:null)
+  })
+}
+
+// Search ignores Polish diacritics and matches the name, the category and the description.
+var searchBox=document.getElementById('game-search'),searchField=searchBox.getElementsByTagName('input')[0]
+var searchClear=searchBox.getElementsByTagName('button')[0],searchText=''
+function plain(s){
+  return s.toLowerCase().replace(/[ąćęłńóśźż]/g,function(q){return 'acelnoszz'.charAt('ąćęłńóśźż'.indexOf(q))})
+}
+function listedGames(){
+  var words=plain(searchText).split(/\s+/).filter(Boolean)
+  if(words.length){
+    var ranked=publicGames.map(function(i){
+      var title=plain(names[i]),all=title+' '+plain(labels[groups[i]]+' '+desc[i])
+      var ok=words.every(function(q){return all.indexOf(q)>=0})
+      return [i,!ok?-1:title.indexOf(words[0])==0?3:words.every(function(q){return title.indexOf(q)>=0})?2:1]
+    }).filter(function(q){return q[1]>0})
+    // Array order breaks ties, because old engines do not sort stably.
+    return ranked.sort(function(a,b){return b[1]-a[1]||a[0]-b[0]}).map(function(q){return q[0]})
+  }
+  if(category==4)return (save.recent||[]).filter(isPublic)
+  return publicGames.filter(function(i){return !category||groups[i]==category})
+}
+function rememberGame(i){
+  if(!isPublic(i))return
+  save.recent=[i].concat((save.recent||[]).filter(function(j){return j!=i})).slice(0,12)
+  persist()
+}
+function clearSearch(){
+  searchText=searchField.value=''
+  searchField.blur()
+  pan=speedY=0
+  dirty=true
+}
+searchField.placeholder='Szukaj wśród '+publicGames.length+' gier'
+searchField.oninput=function(){
+  searchText=searchField.value.trim()
+  pan=speedY=0
+  dirty=true
+}
+searchField.onkeydown=function(e){if(e.keyCode==13)searchField.blur()}
+searchClear.onclick=clearSearch
+function placeSearch(){
+  var shown=mode=='home'&&!orbitaDialog
+  if(!shown){
+    if(document.activeElement===searchField)searchField.blur()
+    searchBox.style.display='none'
+    return
+  }
+  var k=parseFloat(cv.style.width)/cv.width,x=portrait?25:326,w=portrait?cv.width-60:cv.width-588
+  searchBox.style.left=parseFloat(cv.style.left)+x*k+'px'
+  searchBox.style.top=parseFloat(cv.style.top)+(portrait?86:22)*k+'px'
+  searchBox.style.width=w*k+'px'
+  searchBox.style.height=(portrait?56:48)*k+'px'
+  searchClear.style.display=searchField.value?'block':'none'
+  searchBox.style.display='block'
+}
+
+// Short synthesised effects. iOS lets audio start only from a finished touch.
+var audio=null,lastSound=0
+function wakeSound(){
+  if(save.mute)return
+  try{
+    if(!audio){
+      var Context=window.AudioContext||window.webkitAudioContext
+      if(!Context)return
+      audio=new Context()
+      var silent=audio.createBufferSource()
+      silent.buffer=audio.createBuffer(1,1,22050)
+      silent.connect(audio.destination)
+      silent.start(0)
+    }
+    if(audio.state=='suspended'&&audio.resume)audio.resume()
+  }catch(ignore){}
+}
+function sound(kind){
+  if(save.mute||!audio||kind!='win'&&kind!='lose'&&Date.now()-lastSound<45)return
+  lastSound=Date.now()
+  var notes={tap:[[520,.035]],point:[[660,.05],[880,.07]],jump:[[330,.04],[495,.05]],win:[[523,.1],[659,.1],[784,.1],[1047,.22]],lose:[[330,.14],[247,.14],[185,.25]]}[kind]
+  try{
+    var at=audio.currentTime+.005
+    notes.forEach(function(q){
+      var tone=audio.createOscillator(),level=audio.createGain()
+      tone.type=kind=='lose'?'sawtooth':'triangle'
+      tone.frequency.value=q[0]
+      level.gain.setValueAtTime(kind=='tap'?.05:kind=='lose'?.045:.1,at)
+      level.gain.exponentialRampToValueAtTime(.001,at+q[1])
+      tone.connect(level)
+      level.connect(audio.destination)
+      tone.start(at)
+      tone.stop(at+q[1]+.01)
+      at+=q[1]*.85
+    })
+  }catch(ignore){}
+}
+function toggleSound(){
+  save.mute=!save.mute
+  persist()
+}
 
 function hitOrbita(){
   var now=Date.now()
@@ -110,9 +317,10 @@ function paintHacket(){
 }
 
 var tour=[
-  ['Wybierz grę','Przesuwaj palcem po liście. Na górze możesz wybrać gry Arcade, Logiczne albo Planszowe.'],
+  ['Wybierz grę','Przesuwaj palcem po liście. Na górze możesz wpisać nazwę gry albo wybrać rodzaj. Zakładka Ostatnie pokazuje gry, w które grasz.'],
   ['Rozpocznij rundę','Dotknij gry. Wybierz dostępny tryb lub etap. Po naciśnięciu Graj aplikacja wczyta wybraną grę.'],
   ['Sterowanie i pauza','Sprawdź opis gry przed startem. W platformówkach trzymaj kierunek i naciśnij Skok drugim palcem. II otwiera pauzę.'],
+  ['Graj we dwoje','W szachach, warcabach, kółku i krzyżyku oraz Czterech w rzędzie wybierz 2 osoby. Trzy pierwsze gry mają też tryb Online z kodem pokoju.'],
   ['Graj w pionie lub w poziomie','Obróć iPada, żeby zmienić układ. Jeśli gra zapauzuje, stuknij Wznów. Pomoc w menu pozwala wrócić do przewodnika.']
 ]
 function paintTour(){

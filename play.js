@@ -153,7 +153,7 @@ var scoreGames=[0,3,4,26,27,28],roundGames=[1,15,16,18,19,21,23,24]
 function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
 function classic(i){return hasModes(i)&&!save['stages'+i]}
 function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
-function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':'Partia'}
+function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':'Partia'}
 function stageLabel(){return classic(id)?modeName(id):'Etap '+(L+1)}
 function bestKey(){return 'best21-'+id+'-'+D}
 function chooseMode(stage){
@@ -165,7 +165,15 @@ function chooseMode(stage){
 function modeControls(vertical){
   if(!hasModes(id))return false
   var main=classic(id)
-  if(vertical){
+  if(pairMode()){
+    txt('Gracie na jednym urządzeniu, na zmianę.',vertical?384:512,vertical?670:440,26,gold,'center',vertical?710:820)
+    txt('Po ruchu podajcie sobie urządzenie.',vertical?384:512,vertical?716:488,22)
+    if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
+    else btn(369,586,286,72,'GRAJ',start,gold)
+    return true
+  }
+  if(boardModes[id]){}
+  else if(vertical){
     btn(34,540,343,60,modeName(id),function(){chooseMode(false)},main?gold:null)
     btn(391,540,343,60,'Etapy',function(){chooseMode(true)},main?null:gold)
   }else{
@@ -176,6 +184,8 @@ function modeControls(vertical){
   var line=isEndless()?'Rekord   '+(save[bestKey()]||0):id==21?'Swobodna symulacja':'Wygrane   '+(save[bestKey()]||0)
   var note=isEndless()?'Graj do utraty żyć. Wynik zapisuje się po zakończeniu.':'Bez wyboru etapu. Każda partia zaczyna się od początku.'
   if(id==27)note='Co piąta fala to boss. Pokonaj go, żeby odzyskać życie.'
+  if(id==45)note='Masz 90 sekund. Połykaj coraz większe przedmioty.'
+  if(id==46)note='Hodowla zapisuje się sama. Możesz do niej wrócić w każdej chwili.'
   if(id==21)note='Ustaw kolonię i obserwuj ją bez limitu pokoleń.'
   var x=vertical?384:512,y=vertical?686:485
   txt(line,x,y,32,gold)
@@ -188,7 +198,7 @@ function key(i,d,l){
   return (i==25&&save.english?'en':'')+(i==8?'slide30':i==9||i==11?'v32':[6,14,20].indexOf(i)>=0?'v22':i==27?'v21':'')+'s'+i+'-'+d+'-'+l
 }
 function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
-function difficultyCount(i){return i==11?1:i==14?4:3}
+function difficultyCount(i){return singleLevel.indexOf(i)>=0?1:i==14?4:3}
 function total(i){
   var t=0;
   for(var d=0;d<difficultyCount(i);d++)for(var l=0;l<10;l++)t+=save[key(i,d,l)]||0;
@@ -211,8 +221,9 @@ function go(m){
   buttons=[]
 }
 function choose(i){
-  inkModeFor=-1
   id=i;
+  inkModeFor=boardModes[i]&&boardMode()=='online'?i:-1
+  rememberGame(i)
   D=limit(save['d'+id]||0,0,difficultyCount(id)-1);
   L=save['l'+id+D]||0;
   if(id==11&&!procaOpen(L))L=0
@@ -239,9 +250,9 @@ function select(){
   txt(s,628,y,21)
   ;
   if(id==18)return loadChessMenu(false)
-  if(inkModeFor==id)return inkSelect(false,inkGameNames[id],411)
-  if(inkGameNames[id])btn(193,23,200,55,'Online InkDeck',selectInkMode,mint)
-  difficultyButtons(false)
+  if(inkModeFor==id){boardModeButtons(false);return inkSelect(false,inkGameNames[id],411)}
+  boardModeButtons(false)
+  if(!pairMode())difficultyButtons(false)
   if(modeControls(false))return
   seq(10,function(k){
     var x=89+85*k;
@@ -265,7 +276,7 @@ function start(){
 }
 function startRound(){
   go('play');
-  if(id==11)D=0
+  if(difficultyCount(id)==1)D=0
   if(classic(id))L=0
   seed=1111+id*251+D*103+L*17;
   tick=hints=0;
@@ -274,10 +285,17 @@ function startRound(){
   g={score:0,lives:3-D,time:0,draw:function(){},step:function(){},input:function(){},hint:function(){
     say(desc[id])
   }};
+  if(pairMode())g.local=true
   games[id](g,L+10*D)
 }
 function end(won){
   if(mode!='play')return;
+  sound(won?'win':'lose')
+  if(g.local){
+    g.result=g.result||'Koniec partii'
+    g.summary='Partia we dwoje'
+    return go('won')
+  }
   if(classic(id)){
     var k=bestKey()
     if(isEndless()){
@@ -309,6 +327,7 @@ function say(s){
   dirty=true
 }
 function burst(x,y){
+  sound('point')
   for(var i=0;i<12;i++)particles.push([x,y,cos(i*2.4)*(2+i%4),sin(i*2.4)*6,18])
 }
 function paintOld(){
@@ -317,7 +336,14 @@ function paintOld(){
   if(mode=='home')return home()
   if(mode=='select')return select()
   backdrop();
-  g.draw();
+  if(ownScene.indexOf(id)>=0){
+    c.save()
+    c.beginPath()
+    c.rect(0,72,1024,696)
+    c.clip()
+    g.draw()
+    c.restore()
+  }else g.draw();
   particles.forEach(function(p){
     dot(p[0],p[1],p[4]/3,gold)
   })
@@ -348,7 +374,7 @@ function paintOld(){
     box(218,151,588,476,navy,30,'#8894bb');
     var win=mode=='won',pause=mode=='pause'
     txt(pause?'Pauza':g.result?g.result:win?'Etap ukończony!':'Spróbuj ponownie',512,226,42,gold)
-    if(!pause&&classic(id))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
+    if(!pause&&(classic(id)||g.local))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
       sprite(14,512+(i-(stars-1)/2)*90,314,79)
     })
     else txt(pause?names[id]:g.answer?'Hasło '+g.answer:'Etap '+(L+1),512,302,28)
@@ -374,6 +400,7 @@ function oldInput(t,x,y,k){
     for(var j=buttons.length-1;j>=0;j--){
       var b=buttons[j];
       if(x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]){
+        sound('tap');
         b[4]();
         dirty=true;
         return
@@ -390,7 +417,8 @@ function oldInput(t,x,y,k){
 ;
 ['touchstart','touchmove','touchend','touchcancel','mousedown','mousemove','mouseup'].forEach(function(n,i){
   window.addEventListener(n,function(e){
-    if(orbitaDialog)return
+    if(typeof searchBox=='undefined'||orbitaDialog||searchBox.contains(e.target))return
+    if(n=='touchend'||n=='mouseup')wakeSound()
     if(e.cancelable!==false)e.preventDefault();
     if(n=='touchcancel')hacketTitleTouch=null;
     var a=e.changedTouches||[e],bounds=cv.getBoundingClientRect();

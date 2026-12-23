@@ -6,11 +6,6 @@ var inkRoomPending=false
 var inkGameNames={15:'checkers',16:'ttt',18:'chess'}
 var inkModeFor=-1
 
-function selectInkMode(){
-  inkModeFor=id
-  dirty=true
-}
-
 function inkSelect(vertical,gameType,y){
   var x=vertical?34:88,w=vertical?700:848
   var session=readInkRoom(gameType)
@@ -25,7 +20,6 @@ function inkSelect(vertical,gameType,y){
   if(!session)btn(x+w/2,y+43,w/2-9,64,'Dołącz kodem',function(){
     askOrbita('Wpisz kod pokoju InkDeck','code',function(code){openInkGame(gameType,'join',code)})
   })
-  if(gameType!='chess')btn(x,y+130,w-9,58,'Wróć do trybu lokalnego',function(){inkModeFor=-1;dirty=true})
 }
 
 function inkRoomStorage(gameType){
@@ -215,6 +209,12 @@ function openInkGame(gameType,action,code){
       if(!ready)messageText='Czekam na drugiego gracza'
       else if(state.over)messageText=state.winner==null?'Remis':state.winner==snapshot.side?'Wygrana':'Przegrana'
       else messageText=state.turn==snapshot.side?'Twój ruch':'Ruch drugiego gracza'
+    }
+    if(snapshot&&!ready){
+      box(222,300,580,190,navy,24,mint)
+      txt('Podaj ten kod drugiej osobie',512,342,24)
+      txt(snapshot.code.split('').join(' '),512,398,50,gold,'center',540)
+      txt('Niech wybierze Online, a potem Dołącz kodem.',512,455,20,white,'center',540)
     }
     if(portrait)game.footer=messageText
     else txt(messageText,512,752,19,white,'center',700)

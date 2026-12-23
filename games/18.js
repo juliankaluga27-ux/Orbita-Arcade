@@ -1,5 +1,6 @@
 games[18]=function(o){
   var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],delay=0,promo=null,local=!!save.localChess
+  o.local=local
   o.freeChessHints=!!save.chessHintNext
   if(o.freeChessHints){delete save.chessHintNext;persist()}
   function index(s){
@@ -101,7 +102,7 @@ games[18]=function(o){
       })
       btn(837,340,175,55,local?'Tryb z botem':'Graj we dwoje',function(){
         if(!hist.length){
-          local=save.localChess=!local;
+          local=o.local=save.localChess=!local;
           save.chessMode=local?'local':'bot';
           persist()
         }else say('Wybierz tryb przed pierwszym ruchem.')

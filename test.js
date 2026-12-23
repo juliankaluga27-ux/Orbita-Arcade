@@ -35,13 +35,13 @@ async function run() {
     await page.goto(base)
     await page.waitForFunction(() => window.loaded === 1 && window.buttons.length > 10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length), 0)
-    assert.equal(await page.evaluate(() => publicGames.length), 31)
+    assert.equal(await page.evaluate(() => publicGames.length), 44)
     assert(!requested.some(f => f.startsWith('games/') || f.includes('world')))
     await page.touchscreen.tap(835, 48)
     await page.waitForFunction(() => mode === 'tour' && buttons.length===2)
-    for(let i=0;i<4;i++) {
+    for(let i=0;i<5;i++) {
       await page.touchscreen.tap(637, 626)
-      await page.waitForFunction(step => step<4 ? tourPage === step : mode === 'home',i+1)
+      await page.waitForFunction(step => step<5 ? tourPage === step : mode === 'home',i+1)
       await page.waitForTimeout(100)
     }
     await page.waitForFunction(() => mode === 'home')
@@ -120,11 +120,63 @@ async function run() {
     await page.screenshot({path:'unblock-review.png'})
     await page.evaluate(() => go('home'))
     assert(await page.evaluate(() => !g.draw && !background))
-    for(let i=0;i<34;i++){
+    for(let i=0;i<47;i++){
       await page.evaluate(game => {choose(game);start()},i)
       await page.waitForFunction(game => mode === 'play' && id === game,i)
       await page.evaluate(() => paint())
     }
+    // Search: diacritics, several words, no match, clearing, and opening the only result by touch.
+    await page.evaluate(() => go('home'))
+    const field=page.locator('#game-search input')
+    await page.waitForFunction(() => !dirty)
+    const query=async text=>{await field.fill(text);await page.waitForFunction(() => !dirty);return page.evaluate(() => listedGames().map(i => names[i]))}
+    assert.equal((await query('')).length,44)
+    assert.deepEqual(await query('wąż'),await query('WAZ'))
+    assert.equal((await query('waz'))[0],'Wąż liczb')
+    assert((await query('szach')).includes('Szachy'))
+    assert.deepEqual(await query('xyzq'),[])
+    await page.screenshot({path:'search-none-review.png'})
+    assert.deepEqual(await query('łazik'),['Szalony łazik'])
+    await page.screenshot({path:'search-review.png'})
+    await page.touchscreen.tap(180,215)
+    await page.waitForFunction(() => mode==='select' && id===39)
+    await field.waitFor({state:'hidden'})
+    await page.evaluate(() => go('home'))
+    await page.locator('#game-search button').click()
+    assert.equal(await page.evaluate(() => searchText+listedGames().length),'44')
+    assert.equal(await page.evaluate(() => save.recent[0]),39)
+    await page.evaluate(() => {category=4;paint()})
+    assert.equal(await page.evaluate(() => listedGames()[0]),39)
+    await page.evaluate(() => {category=0})
+    // Two people on one device: both sides are moved by input and nobody answers for them.
+    const pairs = await page.evaluate(() => {
+      const wait=()=>{for(let i=0;i<60;i++){tick++;g.step()}},wins=save[`best21-16-0`]||0
+      const out=[]
+      for(const game of [15,16,33])save['boardMode'+game]='local'
+      choose(16);paint();startRound()
+      const t=board(3,3,200,212,117)
+      for(const i of [0,3,1,4,2]){g.input(0,t.x(i),t.y(i));wait()}
+      out.push(mode,g.result)
+      if((save['best21-16-0']||0)!==wins)throw Error('A shared game counted as a win over the bot')
+      paint()
+      choose(33);startRound()
+      for(const col of [0,1,0,1,0,1,0]){g.input(0,171+94*col+40,300);wait()}
+      out.push(mode,g.result)
+      choose(15);startRound()
+      const k=board(8,8,79,196,102)
+      for(const i of [40,33,17,26]){g.input(0,k.x(i),k.y(i))}
+      wait()
+      paint();out.push(g.info)
+      g.input(0,k.x(33),k.y(33));g.input(0,k.x(19),k.y(19))
+      paint();out.push(g.info)
+      for(const game of [15,16,33])delete save['boardMode'+game]
+      return out
+    })
+    assert.deepEqual(pairs.slice(0,4),['won','Wygrywa kółko!','won','Wygrywa zielony!'])
+    assert(pairs[4].includes('jasne')||pairs[4].includes('Kontynuuj'))
+    console.log('Search, recent games and two people on one device OK',pairs.slice(4).join(' | '))
+    for(const mode2 of ['bot','local','online'])await page.evaluate(m => {save.boardMode15=m;choose(15);paint()},mode2),await page.screenshot({path:'mode-'+mode2+'-review.png'})
+    await page.evaluate(() => {delete save.boardMode15;go('home')})
     const vials = await page.evaluate(() => {
       const report=[]
       for(let level=0;level<30;level++){
@@ -284,7 +336,7 @@ async function run() {
     }
     await phone.waitForFunction(() => !dirty)
     await phone.screenshot({path:'iphone-menu-review.png'})
-    await touch(180,212)
+    await touch(180,290)
     await phone.waitForFunction(() => mode==='select' && buttons.length>=7)
     await touch(384,885+await phone.evaluate(() => phoneGameInset))
     await phone.waitForFunction(() => mode==='play' && id===0 && buttons.length>0)
@@ -312,7 +364,7 @@ async function run() {
     await phone.screenshot({path:'iphone-landscape-review.png'})
     console.log('iPhone portrait safe area, real touches and landscape rotation OK')
     assert.deepEqual(errors,[])
-    console.log('Startup, 34 game modules, Hacket, tour, animation and standalone HTML OK')
+    console.log('Startup, 47 game modules, Hacket, tour, animation and standalone HTML OK')
   } finally { await browser.close() }
 }
 run().catch(error => { console.error(error);process.exitCode=1 }).finally(() => server.close())

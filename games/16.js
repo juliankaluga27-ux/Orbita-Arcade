@@ -7,6 +7,7 @@ games[16]=function(o){
     }
     return a.indexOf(0)<0?2:0
   }
+  var turn=1
   function ai(p,d){
     var v=res();
     if(v||!d)return [v==2?0:v*p*(10+d)];
@@ -31,8 +32,12 @@ games[16]=function(o){
     var v=res();
     if(v==2){
       o.penalty=2;
+      if(o.local)o.result='Remis'
       end(true)
-    }else if(v)end(v==1);else if(p==1)delay=13
+    }else if(v){
+      if(o.local)o.result=v==1?'Wygrywa kółko!':'Wygrywa krzyżyk!'
+      end(v==1)
+    }else if(o.local)turn=-turn;else if(p==1)delay=13
   }
   o.step=function(){
     if(delay&&!--delay){
@@ -47,13 +52,13 @@ games[16]=function(o){
   }
   o.input=function(t,x,y){
     var i=b.at(x,y);
-    if(!delay&&!t&&i>=0&&!a[i])move(i,1)
+    if(!delay&&!t&&i>=0&&!a[i])move(i,turn)
   }
   o.hint=function(){
-    if(!delay)tip=ai(1,9)[1]
+    if(!delay)tip=ai(turn,9)[1]
   }
   o.draw=function(){
-    o.info=delay?'Ruch rywala':'Remis = 1 ★';
+    o.info=o.local?(turn==1?'Ruch: kółko':'Ruch: krzyżyk'):delay?'Ruch rywala':'Remis = 1 ★';
     b.base();
     a.forEach(function(v,i){
       b.tile(i,i==tip?gold:'#25365d');

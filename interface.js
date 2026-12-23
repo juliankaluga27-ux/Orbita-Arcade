@@ -13,7 +13,7 @@ desc=desc.concat([
 ])
 var portrait=false,phoneLayout=false,phoneGameInset=0,scale=1,ox=0,oy=0,collect=false,side=[],pan=0,maxPan=0,speedY=0,gesture=null,category=0,boardScale=1,boardX=0,boardY=0,
 groups=[1,1,1,1,1,1,1,2,2,2,1,1,2,2,2,3,3,1,3,2,2,2,2,3,3,2,1,1,2],
-labels=['Wszystkie','Arcade','Logiczne','Planszowe'],
+labels=['Wszystkie','Arcade','Logiczne','Planszowe','Ostatnie'],
 signs=['','●','', 'S','', '▧','', '10','▦','','','','?','', '9','●','OX','▤','♞','2ⁿ','✦','+','萬','⚄','⚽','Aa','»','▲','▟'],
 square={8:512,9:512,13:512,14:428,15:512,16:512,18:512,19:512,20:512,21:512,23:512,24:512,28:512},
 palette=['#3c82c6','#197b79','#a25836','#674c9d','#9e425f','#2b6883']
@@ -51,6 +51,7 @@ window.addEventListener('orientationchange',function(){
   setTimeout(resize,300)
 })
 function backdrop(){
+  if(ownScene.indexOf(id)>=0)return
   if([0,4,6,10,11,27].indexOf(id)>=0)scene(id==11?4:id==27?1:bg[id],0,0,1024,768);else box(0,0,1024,768,grad(0,768,'#182f49','#0d192d'))
 }
 function badge(i,x,y,s){
@@ -120,6 +121,7 @@ function badge(i,x,y,s){
     box(-40,-40,80,80,'#2a5296',10)
     for(var e=0;e<9;e++)dot(-25+e%3*25,-25+F(e/3)*25,10,[navy,navy,mint,navy,mint,red,mint,red,red][e])
   }
+  else if(badges[i])badges[i]()
   else if(i==22){
     box(-28,-35,56,75,mint,7);
     box(-28,-40,56,73,white,7);
@@ -143,9 +145,7 @@ window.addEventListener('wheel',function(e){
   }
 })
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=publicGames.filter(function(i){
-    return !category||groups[i]==category
-  }),cw=(W-52)/cols,dy=121,top=160
+  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=listedGames(),cw=(W-52)/cols,dy=121,top=portrait?226:160
   maxPan=M.max(0,M.ceil(list.length/cols)*dy+top-H+16);
   pan=limit(pan,0,maxPan)
   box(0,0,W,H,'#0c1729');
@@ -172,15 +172,17 @@ function home(){
   txt('Orbita Arcade',27,46,36,white,'left');
   hit(18,16,295,58,hitOrbita);
   btn(W-245,22,125,48,'Pomoc',openTour);
-  txt(list.length+(list.length>=2&&list.length<=4?' gry':' gier'),W-32,46,22,mint,'right')
+  btn(W-108,22,82,48,save.mute?'Cisza':'Dźwięk',toggleSound);
   labels.forEach(function(q,k){
-    var w=(W-46)/4;
-    btn(25+k*w,88,w-10,49,q,function(){
+    var w=(W-46)/5;
+    btn(25+k*w,portrait?154:88,w-10,49,q,function(){
       category=k;
+      clearSearch()
       pan=speedY=0;
       dirty=true
-    },k==category?mint:null)
+    },k==category&&!searchText?mint:null)
   })
+  if(!list.length)txt(searchText?'Nie ma gry „'+searchText+'”.':'Tu pojawią się gry, w które grasz.',W/2,top+90,26,white,'center',W-60)
   if(maxPan){
     var h=(H-top)*(H-top)/(H-top+maxPan);
     box(W-14,top+(H-top-h)*pan/maxPan,6,h,'#7193ad',3)
@@ -205,9 +207,9 @@ function portraitSelect(){
   txt(s,384,y,22)
   ;
   if(id==18)return loadChessMenu(true)
-  if(inkModeFor==id)return inkSelect(true,inkGameNames[id],560)
-  if(inkGameNames[id])btn(211,22,200,55,'Online InkDeck',selectInkMode,mint)
-  difficultyButtons(true)
+  if(inkModeFor==id){boardModeButtons(true);return inkSelect(true,inkGameNames[id],650)}
+  boardModeButtons(true)
+  if(!pairMode())difficultyButtons(true)
   if(modeControls(true))return
   if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
   if(!hasModes(id))txt(total(id)+' / '+(30*difficultyCount(id)),724,568,21,gold,'right')
@@ -244,7 +246,9 @@ function portraitHUD(){
       btn(22+w*(j%cols),sy+12+F(j/cols)*67,w-8,55,b[4],b[5],b[6])
     })
   }
-  if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27,29,30].indexOf(id)>=0){
+  if(touchPanel[id]){
+    paintTouchPanel(touchPanel[id])
+  }else if(!square[id]&&[0,1,2,3,4,5,6,10,11,17,26,27,29,30].indexOf(id)>=0){
     if(id==4&&g.drawStick){
       g.drawStick(384,754+phoneGameInset,60)
     }else if(id==10||id==6||id==29){
@@ -300,6 +304,11 @@ function paint(){
   paintOld();
   collect=false
 }
+var paintScreen=paint
+paint=function(){
+  paintScreen()
+  placeSearch()
+}
 var hacketTitleTouch=null
 function input(t,x,y,k){
   if(mode=='hacket'){
@@ -314,13 +323,14 @@ function input(t,x,y,k){
   }
   if(mode=='home'){
     if(!t){
+      searchField.blur()
       gesture=[x,y,pan,y,false];
       speedY=0;
       return
     }
     if(!gesture)return
     if(A(y-gesture[1])>9||A(x-gesture[0])>13)gesture[4]=true
-    if(gesture[4]&&gesture[1]>=155){
+    if(gesture[4]&&gesture[1]>=(portrait?222:155)){
       if(t==1)speedY=limit(gesture[3]-y,-65,65);
       gesture[3]=y;
       pan=limit(gesture[2]+gesture[1]-y,0,maxPan);
@@ -340,6 +350,7 @@ function input(t,x,y,k){
     for(var j=buttons.length-1;j>=0;j--){
       var b=buttons[j];
       if(x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]){
+        sound('tap');
         b[4]();
         dirty=true;
         return
@@ -355,6 +366,7 @@ function input(t,x,y,k){
   }
   if(portrait&&y>=674+phoneGameInset&&!square[id]){
     if(id==10||id==6||id==29)X=x<264?87:x<510?214:890
+    if(touchPanel[id])X=panelX(touchPanel[id],x)
     if(id==1||id==27)Y=limit((y-680-phoneGameInset)*4+80,82,750)
     if(id==11&&!g.flying&&!active[k])return
   }
@@ -369,7 +381,7 @@ function input(t,x,y,k){
 resize()
 
 function difficultyButtons(vertical){
-  if(id==11){
+  if(difficultyCount(id)==1){
     txt('Wybierz planszę',vertical?384:512,vertical?475:395,25,gold)
     return
   }
