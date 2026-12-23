@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { chromium } = require('playwright')
 
+const version = /^version = '([^']+)'/m.exec(fs.readFileSync('package.py', 'utf8'))[1]
 const requested = []
 const server = http.createServer((request, response) => {
   const relative = new URL(request.url, 'http://127.0.0.1').pathname.slice(1) || 'index.html'
@@ -34,7 +35,7 @@ async function run() {
     await page.goto(base)
     await page.waitForFunction(() => window.loaded === 1 && window.buttons.length > 10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length), 0)
-    assert.equal(await page.evaluate(() => publicGameCount), 29)
+    assert.equal(await page.evaluate(() => publicGames.length), 31)
     assert(!requested.some(f => f.startsWith('games/') || f.includes('world')))
     await page.touchscreen.tap(835, 48)
     await page.waitForFunction(() => mode === 'tour' && buttons.length===2)
@@ -119,13 +120,59 @@ async function run() {
     await page.screenshot({path:'unblock-review.png'})
     await page.evaluate(() => go('home'))
     assert(await page.evaluate(() => !g.draw && !background))
-    for(let i=0;i<32;i++){
+    for(let i=0;i<34;i++){
       await page.evaluate(game => {choose(game);start()},i)
       await page.waitForFunction(game => mode === 'play' && id === game,i)
       await page.evaluate(() => paint())
     }
+    const vials = await page.evaluate(() => {
+      const report=[]
+      for(let level=0;level<30;level++){
+        id=32;D=Math.floor(level/10);L=level%10
+        const began=performance.now()
+        startRound()
+        const setup=performance.now()-began, path=g.solution()
+        if(!path)throw Error('Unsolvable vials '+level)
+        path.forEach(move=>{if(!g.pour(move[0],move[1]))throw Error('Illegal pour '+level)})
+        if(mode!=='won'||stars!==3)throw Error('Vials not finished '+level)
+        report.push(path.length+'/'+setup.toFixed(1)+'ms')
+      }
+      return report
+    })
+    console.log('Vials, moves and setup time:',vials.join(' '))
+    const four = await page.evaluate(() => {
+      const results={won:0,lost:0,draw:0}
+      let slowest=0
+      for(let level=0;level<30;level++){
+        id=33;D=Math.floor(level/10);L=level%10;save.stages33=true
+        startRound()
+        for(let i=0;i<9000&&mode==='play';i++){
+          g.play(g.best(1,3))
+          const began=performance.now()
+          g.step()
+          slowest=Math.max(slowest,performance.now()-began)
+          const sum=g.cells().reduce((a,b)=>a+b,0)
+          if(Math.abs(sum)>1)throw Error('Turn order broken')
+          if(i%25===0)paint()
+        }
+        if(mode==='play')throw Error('Four in a row did not finish')
+        results[g.penalty===2?'draw':mode]++
+      }
+      delete save.stages33
+      return {results,slowest}
+    })
+    console.log('Four in a row, 30 stages:',JSON.stringify(four))
+    for(const [game,file] of [[32,'vials'],[33,'four']]){
+      await page.evaluate(game=>{D=2;L=6;id=game;startRound();if(game===33)for(let i=0;i<900&&mode==='play'&&g.cells().filter(Boolean).length<18;i++){g.play(g.best(1,2));g.step()};gameHelp();paint()},game)
+      await page.screenshot({path:file+'-review.png'})
+      await page.evaluate(()=>go('home'))
+    }
     await page.setViewportSize({width:768,height:1024})
     await page.waitForFunction(() => portrait)
+    for(const [game,file] of [[32,'vials'],[33,'four']]){
+      await page.evaluate(game=>{D=1;L=6;id=game;startRound();paint()},game)
+      await page.screenshot({path:file+'-portrait-review.png'})
+    }
     await page.evaluate(() => {choose(18);save.chessMode='online';paint()})
     await page.evaluate(() => {
       const b=buttons.find(b=>b[0]>370&&b[1]===608)
@@ -207,7 +254,7 @@ async function run() {
     assert.equal(await page.evaluate(()=>save[key(9,2,4)]),3)
     console.log('Online moves, separate rooms, offline Hacket, one-round hints and saved levels OK')
     await page.setViewportSize({width:1024,height:768})
-    await page.goto('file://'+path.resolve('Orbita-3.3.1.html'))
+    await page.goto('file://'+path.resolve('Orbita-'+version+'.html'))
     await page.waitForFunction(() => window.loaded===1 && window.buttons.length>10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length),0)
     await page.evaluate(() => {choose(0);start()})
@@ -265,7 +312,7 @@ async function run() {
     await phone.screenshot({path:'iphone-landscape-review.png'})
     console.log('iPhone portrait safe area, real touches and landscape rotation OK')
     assert.deepEqual(errors,[])
-    console.log('Startup, 32 game modules, Hacket, tour, animation and standalone HTML OK')
+    console.log('Startup, 34 game modules, Hacket, tour, animation and standalone HTML OK')
   } finally { await browser.close() }
 }
 run().catch(error => { console.error(error);process.exitCode=1 }).finally(() => server.close())

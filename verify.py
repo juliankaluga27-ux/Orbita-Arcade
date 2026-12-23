@@ -2,7 +2,7 @@ from pathlib import Path
 import zipfile,struct,hashlib,subprocess,tarfile,io,plistlib
 z=zipfile.ZipFile(next(Path('.').glob('Orbita*-Legacy-ARMv7.ipa')))
 assert not z.testzip()
-tar=tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['dpkg-deb','--fsys-tarfile',str(next(Path('.').glob('Orbita*.deb')))])))
+tar=tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['dpkg-deb','--fsys-tarfile',str(next(Path('.').glob('Orbita*-Legacy-ARMv7.deb')))])))
 for n in z.namelist():
  f=tar.getmember(n.replace('Payload','./Applications'))
  assert tar.extractfile(f).read()==z.read(n)
@@ -74,8 +74,9 @@ print('Signature hashes, archives, metadata OK')
 with zipfile.ZipFile(next(Path('.').glob('Orbita*-Modern-ARM64-unsigned.ipa'))) as modern:
  assert modern.testzip() is None
  modern_info=plistlib.loads(modern.read(p+'Info.plist'))
- assert modern_info['MinimumOSVersion']=='15.0' and modern_info['UIDeviceFamily']==[1,2]
+ assert modern_info['MinimumOSVersion']=='11.0' and modern_info['UIDeviceFamily']==[1,2]
  assert all(p+f'Icon-Phone@{density}x.png' in modern.namelist() for density in [2,3])
+ modern_files={n:modern.read(n) for n in modern.namelist()}
  binary=modern.read(p+'Orbita')
  assert struct.unpack_from('<III',binary)==(0xfeedfacf,0x100000c,0)
  assert b'WKWebView' in binary and b'loadFileURL:allowingReadAccessToURL:' in binary and b'OrbtDelegate' in binary
@@ -83,3 +84,49 @@ with zipfile.ZipFile(next(Path('.').glob('Orbita*-Modern-ARM64-unsigned.ipa'))) 
   if path not in [p+'Info.plist',p+'Orbita']:
    assert modern.read(path)==z.read(path)
  print('Modern ARM64 executable and assets OK')
+
+# Run the ARM64 launcher with stand-in system calls that destroy volatile registers, as Apple's libraries may.
+import unicorn as uc, unicorn.arm64_const as reg
+import sign
+assert b'\x25\0\0\0\x10\0\0\0\0\0\x0b\0' in binary, 'minimum iOS 11'
+vm=uc.Uc(uc.UC_ARCH_ARM64,0)
+vm.mem_map(0x100000,0x50000);vm.mem_write(0x100000,binary);vm.reg_write(reg.UC_ARM64_REG_SP,0x14f000)
+for i in range(7):vm.mem_write(0x108000+8*i,struct.pack('<Q',0x120000+4*i))
+def text(address):return bytes(vm.mem_read(address,120)).split(b'\0')[0].decode()
+methods={};calls=[];started=[]
+def system(vm,address,size,data):
+ i=(address-0x120000)//4
+ arg=[vm.reg_read(reg.UC_ARM64_REG_X0+n) for n in range(4)]
+ if i==2:calls.append(text(arg[1]))
+ if i==4:methods[text(arg[1])]=arg[2]
+ if i==6:started.append(1);vm.emu_stop();return
+ for n in range(1,19):vm.reg_write(getattr(reg,f'UC_ARM64_REG_X{n}'),0xdead0000)
+ vm.reg_write(reg.UC_ARM64_REG_X0,arg[0] if i==1 else 0x130000)
+ vm.reg_write(reg.UC_ARM64_REG_PC,vm.reg_read(reg.UC_ARM64_REG_LR))
+vm.hook_add(uc.UC_HOOK_CODE,system,begin=0x120000,end=0x12001b)
+vm.emu_start(0x104000,0x140000,count=10000)
+assert started and set(methods)=={'application:didFinishLaunchingWithOptions:','window','setWindow:'}
+vm.reg_write(reg.UC_ARM64_REG_LR,0x140000)
+vm.emu_start(methods['application:didFinishLaunchingWithOptions:'],0x140000,count=10000)
+assert vm.reg_read(reg.UC_ARM64_REG_PC)==0x140000 and vm.reg_read(reg.UC_ARM64_REG_X0)==1
+assert calls[-1]=='loadFileURL:allowingReadAccessToURL:' and 'makeKeyAndVisible' in calls
+print('ARM64 launch with mocked runtime OK',calls)
+
+# Every signed ARM64 package holds the files of the unsigned IPA and one valid ad hoc signature.
+def check_signed(label,files):
+ assert set(files)==set(modern_files),label
+ assert all(files[n]==modern_files[n] for n in files if n!=p+'Orbita'),label
+ print(label,'CDHash',sign.check(files[p+'Orbita'],files[p+'Info.plist']))
+with zipfile.ZipFile(next(Path('.').glob('Orbita*-TrollStore.tipa'))) as tipa:
+ check_signed('TrollStore',{n:tipa.read(n) for n in tipa.namelist()})
+def control(deb,key):return subprocess.check_output(['dpkg-deb','-f',str(deb),key],text=True).strip()
+versions={control(d,'Version') for d in Path('.').glob('Orbita*.deb')}
+assert versions=={modern_info['CFBundleShortVersionString']+'~beta1'},versions
+for label,arch,root in [('Modern-rootful','iphoneos-arm','./Applications/'),('Modern-rootless','iphoneos-arm64','./var/jb/Applications/')]:
+ deb=next(Path('.').glob(f'Orbita*-{label}.deb'))
+ assert control(deb,'Architecture')==arch and control(deb,'Package')=='pl.orbita.arcade.modern'
+ tar=tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['dpkg-deb','--fsys-tarfile',str(deb)])))
+ members=[m for m in tar.getmembers() if m.isfile()]
+ assert all(m.name.startswith(root) and m.uid==0 for m in members)
+ assert next(m for m in members if m.name.endswith('/Orbita')).mode&0o111
+ check_signed(label,{'Payload/'+m.name[len(root):]:tar.extractfile(m).read() for m in members})

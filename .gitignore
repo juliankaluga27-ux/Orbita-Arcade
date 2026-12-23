@@ -1,0 +1,6 @@
+Orbita-*
+Payload/
+debroot/
+__pycache__/
+node_modules/
+*-review.png

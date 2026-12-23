@@ -352,17 +352,17 @@ function paintOld(){
       sprite(14,512+(i-(stars-1)/2)*90,314,79)
     })
     else txt(pause?names[id]:g.answer?'Hasło '+g.answer:'Etap '+(L+1),512,302,28)
-    btn(274,375,476,62,pause?'Wznów':win&&id<publicGameCount&&!classic(id)&&L<9?'Następny etap':'Zagraj ponownie',function(){
+    btn(274,375,476,62,pause?'Wznów':win&&isPublic(id)&&!classic(id)&&L<9?'Następny etap':'Zagraj ponownie',function(){
       if(pause){
         go('play');
         g.drag=false
       }else{
-        if(win&&id<publicGameCount&&!classic(id)&&L<9)L++;
+        if(win&&isPublic(id)&&!classic(id)&&L<9)L++;
         start()
       }
     },gold)
-    btn(274,458,476,55,id>=publicGameCount?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':'Wybór etapów',function(){
-      go(id>=publicGameCount?'hacket':'select')
+    btn(274,458,476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':'Wybór etapów',function(){
+      go(!isPublic(id)?'hacket':'select')
     });
     btn(274,532,476,55,'Wszystkie gry',function(){
       go('home')

@@ -1,20 +1,22 @@
 from pathlib import Path
 from native import make
+import sign
 import base64
 import plistlib
 import shutil
 import subprocess
+import tempfile
 import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '3.3.1'
-build = '9'
+version = '3.4'
+build = '10'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
 core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'boot.js']
-lazy_scripts = ['stories.js'] + [f'games/{i}.js' for i in range(32)]
+lazy_scripts = ['stories.js'] + [f'games/{i}.js' for i in range(34)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 resources = core + lazy_scripts + images + ['Icon.png', 'Icon@2x.png']
 
@@ -58,35 +60,101 @@ Version: {version}~beta1
 Architecture: iphoneos-arm
 Maintainer: Orbita Arcade
 Section: Games
-Depends: firmware (>= 9.0)
-Description: Arcade games for iPad (ARMv7, Polish).
-''')
+Depends: firmware (>= 9.0), firmware (<< 11.0)
+Conflicts: pl.orbita.arcade.modern
+Description: 31 gier arcade, logicznych i planszowych po polsku. Wersja ARMv7 dla iPada.
+''', encoding='utf-8')
 for script in ['postinst', 'postrm']:
     path = control / script
     path.write_text('#!/bin/sh\nif command -v uicache >/dev/null 2>&1; then\n  su mobile -c uicache >/dev/null 2>&1 || uicache >/dev/null 2>&1 || true\nfi\nexit 0\n')
     path.chmod(0o755)
 subprocess.run(['dpkg-deb', '--root-owner-group', '-Zgzip', '-z9', '--build', str(root), base + '.deb'], check=True)
 
+# iOS 11-13 ignores UILaunchScreen. Without launch images it would letterbox the app on newer screens.
+launch = [(320, 568, [2]), (375, 667, [2]), (414, 736, [3]), (375, 812, [3]), (414, 896, [2, 3]),
+          (768, 1024, [1, 2]), (834, 1112, [2]), (834, 1194, [2]), (1024, 1366, [2])]
 modern_info = dict(
-    info, MinimumOSVersion='15.0', UIRequiredDeviceCapabilities=['arm64'],
+    info, MinimumOSVersion='11.0', UIRequiredDeviceCapabilities=['arm64'],
     UIDeviceFamily=[1, 2], UILaunchScreen={},
+    UILaunchImages=[dict(
+        UILaunchImageName=f'Launch-{w}x{h}', UILaunchImageSize=f'{{{w}, {h}}}',
+        UILaunchImageOrientation=side, UILaunchImageMinimumOSVersion='11.0')
+        for w, h, _ in launch for side in ('Portrait', 'Landscape')],
     UISupportedInterfaceOrientations=[orientations[0], orientations[2], orientations[3]],
-    CFBundleIconFiles=['Icon-Phone'],
+    CFBundleIconFiles=['Icon-Phone', 'Icon-Pad'],
     CFBundleIcons={'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['Icon-Phone']}},
 )
-with zipfile.ZipFile(modern + '.ipa', 'w', 8) as archive:
-    for rel in resources:
-        archive.write(app / rel)
-    with Image.open('Icon@2x.png') as icon:
-        for density in [2, 3]:
-            png = BytesIO()
-            icon.resize((60 * density, 60 * density), Image.Resampling.LANCZOS).save(png, 'PNG')
-            archive.writestr(str(app / f'Icon-Phone@{density}x.png'), png.getvalue())
-    archive.writestr(str(app / 'Info.plist'), plistlib.dumps(modern_info))
-    entry = zipfile.ZipInfo(str(app / 'Orbita'))
-    entry.external_attr = 0o100755 << 16
-    entry.compress_type = zipfile.ZIP_DEFLATED
-    archive.writestr(entry, Path('modern-arm64.macho').read_bytes())
+modern_info['CFBundleIcons~ipad'] = {'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['Icon-Pad']}}
+
+
+def png(image):
+    data = BytesIO()
+    image.save(data, 'PNG')
+    return data.getvalue()
+
+
+modern_files = {rel: Path(rel).read_bytes() for rel in resources}
+with Image.open('Icon@2x.png') as icon:
+    for name, size in [('Icon-Phone@2x', 120), ('Icon-Phone@3x', 180), ('Icon-Pad', 76), ('Icon-Pad@2x', 152)]:
+        modern_files[name + '.png'] = png(icon.resize((size, size), Image.Resampling.LANCZOS))
+for w, h, scales in launch:
+    for k in scales:
+        suffix = f'@{k}x' if k > 1 else ''
+        modern_files[f'Launch-{w}x{h}{suffix}.png'] = png(Image.new('RGB', (w * k, h * k), '#0c1729'))
+modern_files['Info.plist'] = plistlib.dumps(modern_info)
+modern_files['Orbita'] = Path('modern-arm64.macho').read_bytes()
+# Jailbreaks and TrollStore take an ad hoc signature. Feather and similar tools sign the plain IPA themselves.
+signed_files = dict(modern_files, Orbita=sign.adhoc(modern_files['Orbita'], modern_files['Info.plist'], bundle))
+
+
+def write_ipa(path, files):
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for rel, content in files.items():
+            entry = zipfile.ZipInfo(str(app / rel))
+            entry.external_attr = (0o100755 if rel == 'Orbita' else 0o100644) << 16
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(entry, content)
+
+
+def write_modern_deb(label, architecture, directory, minimum):
+    location = f'/{directory}/Orbita.app'
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        for rel, content in signed_files.items():
+            dest = root / directory / 'Orbita.app' / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(content)
+            dest.chmod(0o755 if rel == 'Orbita' else 0o644)
+        control = root / 'DEBIAN'
+        control.mkdir()
+        (control / 'control').write_text(f'''Package: {bundle}.modern
+Name: Orbita Arcade
+Version: {version}~beta1
+Architecture: {architecture}
+Maintainer: Orbita Arcade
+Section: Games
+Depends: firmware (>= {minimum})
+Conflicts: {bundle}
+Replaces: {bundle}
+Installed-Size: {sum(map(len, signed_files.values())) // 1024 + 1}
+Description: 31 gier arcade, logicznych i planszowych po polsku. Wersja ARM64 na iPhone'a i iPada.
+''', encoding='utf-8')
+        (control / 'postinst').write_text(
+            f'#!/bin/sh\nuicache -p {location} >/dev/null 2>&1 || uicache -a >/dev/null 2>&1 || uicache >/dev/null 2>&1 || true\nexit 0\n')
+        (control / 'postrm').write_text(
+            f'#!/bin/sh\ncase "$1" in\n  remove|purge) uicache -u {location} >/dev/null 2>&1 || uicache -a >/dev/null 2>&1 || uicache >/dev/null 2>&1 || true;;\nesac\nexit 0\n')
+        for path in root.rglob('*'):
+            if path.is_dir() or path.name in ('postinst', 'postrm'):
+                path.chmod(0o755)
+        root.chmod(0o755)
+        subprocess.run(['dpkg-deb', '--root-owner-group', '-Zgzip', '-z9', '--build', str(root),
+                        f'Orbita-{version}-{label}.deb'], check=True)
+
+
+write_ipa(modern + '.ipa', modern_files)
+write_ipa(f'Orbita-{version}-TrollStore.tipa', signed_files)
+write_modern_deb('Modern-rootful', 'iphoneos-arm', 'Applications', '11.0')
+write_modern_deb('Modern-rootless', 'iphoneos-arm64', 'var/jb/Applications', '15.0')
 
 html = Path('index.html').read_text()
 for script in core[1:]:
@@ -104,5 +172,5 @@ for path in lazy_scripts + images:
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'package.py', 'test.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

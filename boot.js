@@ -1,4 +1,3 @@
-var publicGameCount=29
 var background=null,backgroundIndex=-1,backgroundReady=false
 var scriptLoads={}
 var requestedRound=0
@@ -96,7 +95,7 @@ function paintLoading(){
   txt(loadFailed?'Nie udało się otworzyć gry.':'Wczytuję…',cv.width/2,cv.height*.52,22,mint)
   btn(cv.width/2-110,cv.height*.64,220,60,'Wróć',function(){
     requestedRound++
-    go(id<0||id>=publicGameCount?'hacket':'home')
+    go(id<0||!isPublic(id)?'hacket':'home')
   })
 }
 

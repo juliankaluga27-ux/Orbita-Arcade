@@ -7,6 +7,17 @@ desc.push('Przytrzymaj kierunek i skacz. Sprężyny wybijają wysoko. Znajdź fl
   'Dotknij ekranu, kiedy biała kreska znajdzie się w zielonym polu.')
 scoreGames.push(30,31)
 
+// Numbers 29-31 belong to Hacket. New public games follow them, so saved results keep their keys.
+var publicGames=seq(29,function(i){return i}).concat([32,33])
+function isPublic(i){return publicGames.indexOf(i)>=0}
+names.push('Kolorowe fiolki','Cztery w rzędzie')
+desc.push('Przelewaj kolory między fiolkami. Zbierz w każdej fiolce tylko jeden kolor.',
+  'Wrzucaj żetony do kolumn. Ułóż cztery w linii poziomo, pionowo lub na skos, zanim zrobi to rywal.')
+groups[32]=2
+groups[33]=3
+square[32]=square[33]=512
+roundGames.push(33)
+
 function hitOrbita(){
   var now=Date.now()
   if(now-lastTitleTap>2200)titleTaps=0

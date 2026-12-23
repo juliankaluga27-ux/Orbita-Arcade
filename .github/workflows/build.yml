@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: python -m pip install Pillow==11.3.0
+      - run: python -m pip install Pillow==11.3.0 unicorn==2.1.4
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node check_proca.cjs
@@ -39,6 +39,7 @@ jobs:
           path: |
             Orbita-*.deb
             Orbita-*.ipa
+            Orbita-*.tipa
             Orbita-*.html
             Orbita-*-zrodla.zip
           if-no-files-found: error
@@ -60,7 +61,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          assets=(Orbita-*.deb Orbita-*.ipa Orbita-*.html Orbita-*-zrodla.zip)
+          assets=(Orbita-*.deb Orbita-*.ipa Orbita-*.tipa Orbita-*.html Orbita-*-zrodla.zip)
           modern=(Orbita-*-Modern-ARM64-unsigned.ipa)
           version="${modern[0]#Orbita-}"
           version="${version%-Modern-ARM64-unsigned.ipa}"
@@ -71,6 +72,19 @@ jobs:
             exit 1
           fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          printf '%s\n' \
+            'Legacy-ARMv7.deb: iOS 9-10, jailbreak rootful (iPad mini 1).' \
+            'Modern-rootful.deb: iOS 11+, jailbreak rootful (unc0ver, checkra1n, Taurine, palera1n -f).' \
+            'Modern-rootless.deb: iOS 15+, jailbreak rootless (Dopamine, palera1n).' \
+            'TrollStore.tipa: TrollStore 2.' \
+            'Modern-ARM64-unsigned.ipa: iOS 11+, Feather, KSign, ESign, AltStore, SideStore.' \
+            '' \
+            "Cydia: https://$owner.github.io/cydia-repo/rootful/" \
+            "Sileo, Zebra (rootless): https://$owner.github.io/cydia-repo/rootless/" \
+            "Feather, KSign, AltStore: https://$owner.github.io/iosign-repo/modern.json" \
+            '' \
+            'Package and browser tests only. Not tested on physical devices.' > notes.txt
           gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
             --target "$COMMIT_SHA" --prerelease --title "Orbita $version beta" \
-            --notes "ARMv7 rootful DEB for compatible legacy iPads and unsigned ARM64 IPA for iOS/iPadOS 15+. Package and browser smoke tests only. No signing credentials included."
+            --notes-file notes.txt

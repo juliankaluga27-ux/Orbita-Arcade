@@ -110,6 +110,16 @@ function badge(i,x,y,s){
     dot(20,-20,7,navy);
     dot(-20,20,7,navy)
   }
+  else if(i==32){
+    [[mint,red,gold],[gold,mint],[red]].forEach(function(t,j){
+      box(-40+j*29,-36,23,74,'rgba(255,255,255,.2)',9,white)
+      t.forEach(function(q,k){box(-37+j*29,16-k*20,17,20,q,k?2:6)})
+    })
+  }
+  else if(i==33){
+    box(-40,-40,80,80,'#2a5296',10)
+    for(var e=0;e<9;e++)dot(-25+e%3*25,-25+F(e/3)*25,10,[navy,navy,mint,navy,mint,red,mint,red,red][e])
+  }
   else if(i==22){
     box(-28,-35,56,75,mint,7);
     box(-28,-40,56,73,white,7);
@@ -133,9 +143,7 @@ window.addEventListener('wheel',function(e){
   }
 })
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=seq(publicGameCount,function(i){
-    return i
-  }).filter(function(i){
+  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=publicGames.filter(function(i){
     return !category||groups[i]==category
   }),cw=(W-52)/cols,dy=121,top=160
   maxPan=M.max(0,M.ceil(list.length/cols)*dy+top-H+16);

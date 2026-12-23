@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 3.4 beta – gry Kolorowe fiolki i Cztery w rzędzie, pakiety ARM64 dla jailbreaków rootful i rootless, plik dla TrollStore, wersja Modern od iOS 11.
 - 3.3.1 beta – pole kodów Hacket otwiera się po puszczeniu czwartego dotknięcia. Większy obszar tytułu, dłuższa przerwa między stuknięciami i potwierdzenie kodu.
 - 3.3 beta – warcaby i kółko i krzyżyk przez InkDeck, kontrastowe figury szachowe i tryb Hacket do rozgrywek lokalnych. Zachowane identyfikatory zapisanych etapów.
 - 3.2 beta – nowe trudne plansze Unblock, armaty i przebudowa kampanii Proca, joystick w Arenie węży.

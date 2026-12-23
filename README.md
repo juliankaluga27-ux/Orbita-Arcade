@@ -1,13 +1,27 @@
-# Orbita Arcade 3.3.1 beta
+# Orbita Arcade 3.4 beta
 
-Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia czterostronicowe oprowadzanie.
+Polski zestaw 31 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia czterostronicowe oprowadzanie.
 
 ## Wybór wersji
 
-- Legacy ARMv7 DEB jest przeznaczony dla iPada mini 1 z iOS 9.3.5 i jailbreakiem typu rootful. Zaktualizuj aplikację tym samym pakietem Cydii, aby zachować ustawienia i wyniki.
-- Legacy ARMv7 IPA ma podpis ad hoc. Użyj instalatora obsługującego ten podpis na urządzeniu z jailbreakiem.
-- Modern ARM64 IPA używa WKWebView. Obsługuje iPhone’a i iPada z iOS lub iPadOS 15 lub nowszym. Wymaga podpisania przed instalacją. Ta paczka ma ten sam identyfikator aplikacji co wydanie Legacy.
+| Urządzenie | Plik | Skąd pobrać |
+| --- | --- | --- |
+| iPad z iOS 9–10 i jailbreakiem rootful, np. iPad mini 1 | Legacy-ARMv7.deb | Cydia: `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` |
+| iOS 11 lub nowszy, jailbreak rootful (unc0ver, checkra1n, Taurine, palera1n -f) | Modern-rootful.deb | Cydia, Sileo lub Zebra: ten sam adres |
+| iOS 15 lub nowszy, jailbreak rootless (Dopamine, palera1n) | Modern-rootless.deb | Sileo lub Zebra: `https://juliankaluga27-ux.github.io/cydia-repo/rootless/` |
+| iOS 11 lub nowszy bez jailbreaku | Modern-ARM64-unsigned.ipa | Feather, KSign, ESign, AltStore, SideStore: `https://juliankaluga27-ux.github.io/iosign-repo/modern.json` |
+| Urządzenie z TrollStore 2 | TrollStore.tipa | [Wydania na GitHubie](https://github.com/juliankaluga27-ux/Orbita-Arcade/releases) |
+
+- Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
+- Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 3.4
+
+- Kolorowe fiolki: przelewanie kolorów, 30 etapów z podpowiedziami i cofaniem. Każdy kolor ma też własny znak.
+- Cztery w rzędzie: partia z botem na trzech poziomach trudności albo 30 etapów.
+- Pakiety dla jailbreaków rootful i rootless na ARM64 oraz plik dla TrollStore.
+- Wersja Modern działa od iOS 11. Wcześniej wymagała iOS 15.
 
 ## Zmiany w 3.3
 
@@ -37,4 +51,4 @@ Polski zestaw 29 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Uruchom python3 verify.py, aby sprawdzić strukturę paczek i identyczność zasobów. Automatyczny test interfejsu w test.js wymaga Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js wymaga Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
