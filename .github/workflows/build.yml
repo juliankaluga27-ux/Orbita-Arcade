@@ -29,6 +29,7 @@ jobs:
       - run: python -m pip install Pillow==11.3.0 unicorn==2.1.4
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
       - run: node check_proca.cjs
       - run: python package.py
       - run: python verify.py
@@ -42,6 +43,7 @@ jobs:
             Orbita-*.tipa
             Orbita-*.html
             Orbita-*-zrodla.zip
+            CHANGELOG.md
           if-no-files-found: error
 
   publish:
@@ -73,7 +75,9 @@ jobs:
           fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          printf '%s\n' \
+          # The app sources show this text as "what's new", so the changelog entry comes first.
+          news="$(grep -F -- "- $version beta – " CHANGELOG.md | sed 's/^[^–]*– //')"
+          printf '%s\n' "Nowości: $news" '' \
             'Legacy-ARMv7.deb: iOS 9-10, jailbreak rootful (iPad mini 1).' \
             'Modern-rootful.deb: iOS 11+, jailbreak rootful (unc0ver, checkra1n, Taurine, palera1n -f).' \
             'Modern-rootless.deb: iOS 15+, jailbreak rootless (Dopamine, palera1n).' \
