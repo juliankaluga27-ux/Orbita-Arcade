@@ -34,6 +34,7 @@ jobs:
       - run: python package.py
       - run: python verify.py
       - run: node test.js & a=$!; node test_games.js & b=$!; wait $a && wait $b
+      - run: node test_engine.js
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

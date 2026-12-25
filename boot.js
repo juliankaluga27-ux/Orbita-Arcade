@@ -58,7 +58,10 @@ function loadScript(path,done){
 
 function loadGame(i,done){
   if(games[i])return done(true)
-  loadScript('games/'+i+'.js',function(ok){done(ok&&typeof games[i]=='function')})
+  function game(){loadScript('games/'+i+'.js',function(ok){done(ok&&typeof games[i]=='function')})}
+  // Chess and draughts share the engine; it loads only for them.
+  if((i==15||i==18)&&typeof orbitaEngine!='function')loadScript('engine.js',function(ok){if(ok)game();else done(false)})
+  else game()
 }
 
 function loadRound(chessMenu){

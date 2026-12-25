@@ -16,7 +16,7 @@ desc=[
 'Odkrywaj po dwie karty. Znajdź wszystkie pary w limicie prób.',
 'Odsłoń bezpieczne pola. Liczba wskazuje miny wokół. Użyj trybu flagi.',
 'Wybierz pole i cyfrę. W każdym rzędzie, kolumnie i bloku umieść cyfry 1–9.',
-'Graj jasnymi. Bicie jest obowiązkowe. Damki poruszają się o jedno pole.',
+'Graj jasnymi. Bicie jest obowiązkowe.',
 'Ustaw trzy swoje znaki w linii. Graj kółkami przeciwko botowi.',
 'Prowadź paletkę palcem. Rozbij cegły i łap gwiazdy, by ją wydłużyć.'
 ],bg=[0,1,2,3,7,4,6,5,7,5,3,8,6,2,5,7,1,1],art=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,7,1,14,12],
@@ -216,6 +216,7 @@ function go(m){
     hacketTitleTouch=null;
     hacketTaps=0
   }
+  if(typeof stopEngine=='function'&&(m=='home'||m=='hacket'||m=='select'||m=='loading'))stopEngine()
   mode=m;
   if(m=='home'||m=='hacket'||m=='select'){
     g={}
@@ -260,6 +261,7 @@ function select(){
   if(id==18)return loadChessMenu(false)
   if(inkModeFor==id){boardModeButtons(false);return inkSelect(false,inkGameNames[id],411)}
   boardModeButtons(false)
+  if(id==15)rulesButton(408,312,440,48)
   if(!pairMode())difficultyButtons(false)
   if(modeControls(false))return
   seq(10,function(k){
@@ -588,51 +590,3 @@ function adjacent(i,n){
   for(var j=0;j<n*n;j++)if(j!=i&&A(i%n-j%n)<=1&&A(F(i/n)-F(j/n))<=1)a.push(j);
   return a
 }
-
-
-
-function checkMoves(a,side,only){
-  var jumps=[],steps=[]
-  a.forEach(function(p,i){
-    if(side*p<=0||only!=null&&only!=i)return
-    ;
-    [-1,1].forEach(function(x){
-      [-1,1].forEach(function(y){
-        var j=i+x+y*8,k=j+x+y*8;
-        if(i%8+x<0||i%8+x>7||j<0||j>=64)return
-        if(!a[j]&&(y==-side||A(p)==2))steps.push([i,j])
-        if(side*a[j]<0&&i%8+x*2>=0&&i%8+x*2<=7&&k>=0&&k<64&&!a[k])jumps.push([i,k,j])
-      })
-    })
-  })
-  return jumps.length||only!=null?jumps:steps
-}
-function checkPlay(a,m){
-  var t=a.slice(),p=t[m[0]];
-  t[m[0]]=0;
-  t[m[1]]=m[1]<8&&p>0||m[1]>55&&p<0?p*2/A(p):p;
-  if(m.length==3)t[m[2]]=0;
-  return t
-}
-function checkAI(a,side,depth,only,alpha,beta){
-  var list=checkMoves(a,side,only),top=-9999,best=null
-  if(!list.length)return [-500-depth,null]
-  if(!depth)return [side*a.reduce(function(v,p,i){
-    return v+p*10+(p==1?(7-F(i/8))*.24:p==-1?-F(i/8)*.24:0)
-  },0),null]
-  for(var i=0;i<list.length;i++){
-    var m=list[i],t=checkPlay(a,m),more=m.length==3&&checkMoves(t,side,m[1]).length
-    var z=more?checkAI(t,side,depth-1,m[1],alpha,beta)[0]:-checkAI(t,-side,depth-1,null,-beta,-alpha)[0]
-    if(z>top){
-      top=z;
-      best=m
-    }
-    alpha=M.max(alpha,z);
-    if(alpha>=beta)break
-  }
-  return [top,best]
-}
-
-
-
-

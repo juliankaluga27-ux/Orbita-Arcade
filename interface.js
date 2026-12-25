@@ -1,5 +1,5 @@
 desc=desc.concat([
-'Graj białymi. Dotknij figury i pola docelowego. Daj mata królowi rywala.',
+'Graj białymi z silnikiem szachowym. Dotknij figury i pola docelowego. Daj mata królowi rywala.',
 'Przesuń palcem. Łącz równe liczby, aż uzyskasz wartość docelową.',
 'Dotykaj pól. Każdy ruch przełącza pole i jego sąsiadów po bokach. Zgaś wszystkie.',
 'Zmieniaj komórki i uruchom symulację. Utrzymaj kolonię przez podaną liczbę pokoleń.',
@@ -209,6 +209,7 @@ function portraitSelect(){
   if(id==18)return loadChessMenu(true)
   if(inkModeFor==id){boardModeButtons(true);return inkSelect(true,inkGameNames[id],650)}
   boardModeButtons(true)
+  if(id==15)rulesButton(154,376,460,54)
   if(!pairMode())difficultyButtons(true)
   if(modeControls(true))return
   if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');

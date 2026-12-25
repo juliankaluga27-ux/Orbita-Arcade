@@ -127,6 +127,20 @@ var boardModes={
   16:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
   33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']]
 }
+// Draughts rules: long kings fly along the whole diagonal, most makes the largest capture obligatory.
+var draughtsVariants=[
+  {name:'Polskie 8×8',size:8,long:true,most:true,king:'dama lata'},
+  {name:'Polskie 10×10',size:10,long:true,most:true,king:'dama lata'},
+  {name:'Proste 8×8',size:8,long:false,most:false,king:'dama o 1 pole'}
+]
+function draughtsRules(){return draughtsVariants[save.draughts||0]||draughtsVariants[0]}
+function rulesButton(x,y,w,h){
+  btn(x,y,w,h,'Zasady: '+draughtsRules().name+', '+draughtsRules().king,function(){
+    save.draughts=((save.draughts||0)+1)%draughtsVariants.length
+    persist()
+    dirty=true
+  })
+}
 function boardMode(){
   return save['boardMode'+id]||(save['stages'+id]?'stages':'bot')
 }

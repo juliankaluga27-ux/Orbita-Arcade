@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 3.7 beta – prawdziwy silnik szachowy i warcabowy liczący w tle, z automatycznym limitem na słabszych urządzeniach. Warcaby domyślnie na zasadach polskich z latającą damą, do wyboru także plansza 10×10.
 - 3.6 beta – 13 nowych gier ma tylko poziom normalny. Więcej etapów w Zdradliwych komnatach, Szalonym łaziku i Podchwytliwych pytaniach. Bonusy, przeszkody i nowe światy w pozostałych.
 - 3.5 beta – pasek szukania, 13 nowych gier, tryb 2 osoby w warcabach, kółku i krzyżyku oraz Czterech w rzędzie, wygodniejsze Online z kodem pokoju, dźwięki i zakładka Ostatnie.
 - 3.4 beta – gry Kolorowe fiolki i Cztery w rzędzie, pakiety ARM64 dla jailbreaków rootful i rootless, plik dla TrollStore, wersja Modern od iOS 11.

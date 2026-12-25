@@ -10,13 +10,13 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '3.6'
-build = '12'
+version = '3.7'
+build = '13'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
 core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'boot.js']
-lazy_scripts = ['stories.js'] + [f'games/{i}.js' for i in range(47)]
+lazy_scripts = ['stories.js', 'engine.js'] + [f'games/{i}.js' for i in range(47)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 resources = core + lazy_scripts + images + ['Icon.png', 'Icon@2x.png']
 
@@ -172,5 +172,5 @@ for path in lazy_scripts + images:
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

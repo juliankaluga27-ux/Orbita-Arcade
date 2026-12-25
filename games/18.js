@@ -1,5 +1,5 @@
 games[18]=function(o){
-  var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],delay=0,promo=null,local=!!save.localChess
+  var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess
   o.local=local
   o.freeChessHints=!!save.chessHintNext
   if(o.freeChessHints){delete save.chessHintNext;persist()}
@@ -22,8 +22,10 @@ games[18]=function(o){
       z={a:tiles,turn:-z.turn,castle:0,ep:-1,half:0}
     }else z=chessNext(z,m);
     sel=tip=-1;
+    last=m
     promo=null;
     dirty=true;
+    sound('point')
     if(kingCaptured){o.result='Koniec partii';return end(z.turn<0||local)}
     legal=chessMoves(z)
     if(!legal.length&&checked(z)){
@@ -42,11 +44,27 @@ games[18]=function(o){
     }
     if(z.turn<0&&!local)delay=12
   }
+  // Positions since the last capture or pawn move, for spotting repetitions.
+  function line50(){return z.half?hist.slice(-z.half):[]}
+  o.probe=function(){return {z:z,legal:legal,thinking:thinking}}
+  o.play=play
   o.step=function(){
-    if(delay&&!--delay)play(D==0&&rand(3)==0?legal[rand(legal.length)]:chessBest(z,D+1))
+    if(reply){
+      var answer=reply
+      reply=null
+      thinking=false
+      info=engineNote(answer)
+      play(answer.move)
+    }else if(delay&&!--delay){
+      thinking=true
+      dirty=true
+      if(D==0&&rand(4)==0){reply={move:legal[rand(legal.length)]};return}
+      var limits=engineLimits(D)
+      askEngine({game:'chess',position:z,past:line50(),depth:limits.depth,ms:limits.ms},function(answer){if(g===o)reply=answer||{move:legal[0]}})
+    }
   }
   o.input=function(t,x,y){
-    if(t||delay||promo)return;
+    if(t||delay||thinking||promo)return;
     var i=b.at(x,y); if(i<0)return
     var m=legal.filter(function(v){
       return v[0]==sel&&v[1]==i
@@ -64,16 +82,16 @@ games[18]=function(o){
     tip=-1
   }
   o.hint=function(){
-    if(delay||promo)return;
-    var m=chessBest(z,2);
+    if(delay||thinking||promo)return;
+    var m=chessBest(z,line50(),400);
     if(m){sel=m[0];tip=m[1]}
   }
   o.draw=function(){
-    o.info=(z.turn==1?'Białe':local?'Czarne':'Komputer')+(checked(z)?'  •  Szach':'');
+    o.info=(z.turn==1?'Białe':local?'Czarne':'Komputer myśli…')+(checked(z)?'  •  Szach':'');
     b.base()
     z.a.forEach(function(p,i){
       var x=b.x(i),y=b.y(i),light=(i+F(i/8))%2==0
-      box(x-39.5,y-39.5,79,79,i==sel?gold:i==tip?mint:light?'#f0dbb7':'#aa805d')
+      box(x-39.5,y-39.5,79,79,i==sel?gold:i==tip?mint:last&&(last[0]==i||last[1]==i)?light?'#e3cf7c':'#b89a4a':light?'#f0dbb7':'#aa805d')
       if(p)drawChessFigure(p,x,y)
       if(i>=56)txt('abcdefgh'[i-56],x+30,y+30,12,navy);
       if(i%8==0)txt(8-F(i/8),x-30,y-29,12,navy)
@@ -81,8 +99,8 @@ games[18]=function(o){
     legal.forEach(function(m){
       if(m[0]==sel)dot(b.x(m[1]),b.y(m[1])+(z.a[m[1]]?26:0),m[1]==tip?13:9,m[1]==tip?red:'#198276')
     })
-    if(o.freeChessHints&&sel<0&&!delay&&mode=='play'){
-      if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,2)}
+    if(o.freeChessHints&&sel<0&&!delay&&!thinking&&mode=='play'){
+      if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,line50(),150)}
       if(o.coachMove)dot(b.x(o.coachMove[0]),b.y(o.coachMove[0])+25,7,mint)
     }
     if(promo)promo.forEach(function(m,i){
@@ -91,8 +109,12 @@ games[18]=function(o){
       })
     })
     else{
+      if(info&&!local&&!portrait)txt(info,925,226,18,white,'center',180)
       btn(837,260,175,55,'Cofnij',function(){
         if(hist.length){
+          stopEngine()
+          reply=last=null
+          thinking=false
           z=hist.pop();
           if(!local&&z.turn<0&&hist.length)z=hist.pop();
           delay=0;
@@ -209,38 +231,11 @@ function chessMoves(z){
 function checked(z){
   return attacked(z.a,z.a.indexOf(z.turn*6),-z.turn)
 }
-function chessBest(z,depth){
-  var nodes=0,values=[0,100,320,330,500,900,20000],limitNodes=depth>=3?3600:1200
-  function score(z){
-    var val=0
-    for(var i=0;i<64;i++){
-      var p=z.a[i];
-      if(!p)continue;
-      var s=p>0?1:-1,center=7-A(i%8-3.5)-A(F(i/8)-3.5)
-      val+=s*(values[A(p)]+(A(p)==1?(s>0?6-F(i/8):F(i/8)-1)*6:0)+center*(A(p)==6?-3:3))
-    }
-    return val*z.turn
-  }
-  function search(t,d,lo,hi){
-    nodes++;
-    if(!d||nodes>limitNodes)return [score(t)]
-    var list=chessMoves(t),result=[-1e7]
-    if(!list.length)return [checked(t)?-100000-d:0]
-    list.sort(function(x,y){
-      return values[A(t.a[y[1]])]-values[A(t.a[x[1]])]+(y[2]-x[2])*100
-    })
-    for(var j=0;j<list.length;j++){
-      var m=list[j],child=chessNext(t,m),v=-search(child,d-1,-hi,-lo)[0]
-      if(v>result[0])result=[v,m];
-      lo=M.max(lo,v);
-      if(lo>=hi||nodes>limitNodes)break
-    }
-    return result
-  }
-  return search(z,depth,-1e7,1e7)[1]
+// A quick answer on the main thread, for hints only.
+function chessBest(z,past,ms){
+  var answer=localEngine.think({game:'chess',position:z,past:past||[],depth:12,ms:engineSpeed&&engineSpeed<12?M.min(ms,250):ms})
+  return answer&&answer.move
 }
-
-
 
 function chessSelect(vertical){
   var x=vertical?34:88,w=vertical?700:848,y=vertical?445:374
