@@ -47,10 +47,10 @@ games[15]=function(o){
     if(!myTurn())delay=8
   }
   function think(){
-    var limits=engineLimits(D)
+    var limits=engineLimits(D,15)
     thinking=true
     if(!D&&rand(4)==0){reply={move:legal[rand(legal.length)]};return}
-    askEngine({game:'draughts',position:a,side:side,rules:rules,past:past.slice(-40),depth:limits.depth,ms:limits.ms},function(answer){if(g===o)reply=answer||{move:legal[0]}})
+    askEngine({game:'draughts',position:a,side:side,rules:rules,past:past.slice(-40),depth:limits.depth,ms:limits.ms,elo:limits.elo},function(answer){if(g===o)reply=answer||{move:legal[0]}})
   }
   o.probe=function(){return {a:a,side:side,legal:legal,rules:rules,thinking:thinking,board:b}}
   o.step=function(){
@@ -116,7 +116,7 @@ games[15]=function(o){
     if(tip)tip.p.forEach(function(q,i){if(i){line(b.x(tip.p[i-1]),b.y(tip.p[i-1]),b.x(q),b.y(q),gold,6);dot(b.x(q),b.y(q),S*.17,gold)}})
     if(!portrait){
       txt(rules.name,925,250,19,mint,'center',180)
-      if(info&&!o.local)txt(info,925,284,18,white,'center',180)
+      if(!o.local&&(info||D==3))txt(D==3?'Bot: Elo '+eloOf(15):info,925,284,18,white,'center',180)
     }
     btn(849,364,151,55,'Cofnij',function(){
       if(!hist.length)return

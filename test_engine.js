@@ -24,6 +24,14 @@ const rules=(size,long=true,most=true)=>({size,long,most})
     const x=E.think({game:'draughts',position:q,side,rules:rules(N),past:past.slice(-20),depth:side===strong?40:1,ms:side===strong?60:50});past.push([q,side]);q=E.draughts.play(q,x.move,rules(N));side=-side}
     return Math.sign(q.reduce((s,v)=>s+(Math.abs(v)===2?3*Math.sign(v):v),0))}
   for(const [strong,N] of [[1,8],[-1,8],[1,10]])assert.equal(draughts(strong,N),strong,'strong side '+strong+' on '+N)
+  // A chosen rating: legal moves, less work than the full engine, and a higher rating beats a lower one.
+  const from=start(8,3);for(const elo of [400,1000,1600,2200]){const x=E.think({game:'draughts',position:from,side:1,rules:rules(8),past:[],depth:40,ms:400,elo});assert(E.draughts.moves(from,1,rules(8)).some(m=>m.p.join()===x.move.p.join()))
+    const y=E.think({game:'chess',position:fen(positions[0][0]),past:[],depth:40,ms:400,elo});assert(y.move.length===3&&(elo>1000||y.nodes<8000))}
+  let points=0;for(let n=0;n<12;n++){let q=start(8,3),side=1,won=0;const strong=n%2?1:-1;for(let i=0;i<120;i++){const list=E.draughts.moves(q,side,rules(8));if(!list.length){won=-side;break}
+    q=E.draughts.play(q,E.think({game:'draughts',position:q,side,rules:rules(8),past:[],depth:40,ms:500,elo:side===strong?1100:400}).move,rules(8));side=-side}
+    points+=won===strong?1:won?0:.5}
+  assert(points>=8,'Elo 1100 against 400: '+points+' of 12')
+  console.log('Elo 1100 against 400: '+points+' of 12')
   console.log('Rules, mate in one and draughts strength OK')
 
   const browser=await chromium.launch({args:['--no-sandbox']}),errors=[]
@@ -53,6 +61,12 @@ const rules=(size,long=true,most=true)=>({size,long,most})
       await page.evaluate(()=>{save.draughts=0;choose(15);paint()});await page.screenshot({path:'draughts-select-review.png'})
       await page.setViewportSize({width:768,height:1024});await page.waitForTimeout(400)
       await page.evaluate(()=>{choose(15);paint()});await page.screenshot({path:'draughts-select-portrait-review.png'})
+      for(const [size,name] of [[[768,1024],'portrait'],[[1024,768],'landscape']]){
+        await page.setViewportSize({width:size[0],height:size[1]});await page.waitForTimeout(400)
+        for(const game of [15,18]){await page.evaluate(game=>{save.chessMode='bot';choose(game);D=3;save['d'+game]=3;paint()},game);await page.waitForFunction(()=>mode==='select');await page.evaluate(()=>paint());await page.screenshot({path:'elo'+game+'-'+name+'-review.png'})}
+      }
+      const rating=await page.evaluate(()=>{setElo(1437);const a=eloOf(18);setElo(9999);const b=eloOf(18);setElo(700);choose(18);return [a,b,D,engineLimits(3,18).elo]});assert.deepEqual(rating,[1450,2200,3,700])
+      await open(18,3);const custom=await reply('g.play([52,36,0])','g.probe().z.turn>0&&!g.probe().thinking');assert(custom.back)
       // Leaving during the search must cancel it.
       await open(18,2);await page.evaluate(()=>{g.play([52,36,0]);for(let i=0;i<20;i++)g.step();go('home')});await page.waitForTimeout(2600);assert.equal(await page.evaluate(()=>mode),'home')
     }

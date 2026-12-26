@@ -387,6 +387,7 @@ function difficultyButtons(vertical){
     return
   }
   var options=stagePacks[id]?seq(stagePacks[id],function(d){return [d,'Etapy '+(d*10+1)+'–'+(d*10+10)]}):id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
+  if(hasElo(id))options.push([3,'Własne Elo'])
   var width=(vertical?700:840)/options.length
   options.forEach(function(option,i){
     btn((vertical?34:90)+width*i,vertical?449:371,width-10,vertical?64:54,option[1],function(){

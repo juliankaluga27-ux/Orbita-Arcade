@@ -159,6 +159,7 @@ function hasNextStage(){return L<9||stagePacks[id]&&D<stagePacks[id]-1}
 function bestKey(){return 'best21-'+id+'-'+D}
 function chooseMode(stage){
   save['stages'+id]=stage
+  if(D==3&&id==15)D=2
   L=stage?(save['l'+id+D]||0):0
   persist()
   go('select')
@@ -189,8 +190,13 @@ function modeControls(vertical){
   if(id==46)note='Hodowla zapisuje się sama. Możesz do niej wrócić w każdej chwili.'
   if(id==21)note='Ustaw kolonię i obserwuj ją bez limitu pokoleń.'
   var x=vertical?384:512,y=vertical?686:485
-  txt(line,x,y,32,gold)
-  txt(note,x,y+54,22,white,'center',vertical?710:820)
+  if(customElo()){
+    txt(line,x,y-20,30,gold)
+    eloRow(x-210,y+(vertical?30:17),52)
+  }else{
+    txt(line,x,y,32,gold)
+    txt(note,x,y+54,22,white,'center',vertical?710:820)
+  }
   if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
   else btn(369,586,286,72,'GRAJ',start,gold)
   return true
@@ -203,6 +209,7 @@ function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
 function levelPacks(i){
   if(normalOnly.indexOf(i)>=0)return [1]
   if(singleLevel.indexOf(i)>=0)return [0]
+  if(hasElo(i))return [0,1,2,3]
   return seq(stagePacks[i]||(i==14?4:3),function(d){return d})
 }
 function difficultyCount(i){return levelPacks(i).length}
@@ -382,14 +389,14 @@ function paintOld(){
     buttons=[];
     box(0,0,1024,768,'rgba(3,8,26,.7)');
     box(218,151,588,476,navy,30,'#8894bb');
-    var win=mode=='won',pause=mode=='pause'
-    txt(pause?'Pauza':g.result?g.result:win?'Etap ukończony!':'Spróbuj ponownie',512,226,42,gold)
-    if(!pause&&(classic(id)||g.local))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
+    var win=mode=='won',paused=mode=='pause'
+    txt(paused?'Pauza':g.result?g.result:win?'Etap ukończony!':'Spróbuj ponownie',512,226,42,gold)
+    if(!paused&&(classic(id)||g.local))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
       sprite(14,512+(i-(stars-1)/2)*90,314,79)
     })
-    else txt(pause?names[id]:g.answer?'Hasło '+g.answer:stageLabel(),512,302,28)
-    btn(274,375,476,62,pause?'Wznów':win&&isPublic(id)&&!classic(id)&&hasNextStage()?'Następny etap':'Zagraj ponownie',function(){
-      if(pause){
+    else txt(paused?names[id]:g.answer?'Hasło '+g.answer:stageLabel(),512,302,28)
+    btn(274,375,476,62,paused?'Wznów':win&&isPublic(id)&&!classic(id)&&hasNextStage()?'Następny etap':'Zagraj ponownie',function(){
+      if(paused){
         go('play');
         g.drag=false
       }else{

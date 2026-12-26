@@ -1,8 +1,37 @@
 // Chess and draughts engine written for Orbita. It runs in a background worker when the browser
 // allows one, and otherwise on the main thread with a short time limit.
 function orbitaEngine(){
-  var stop=false,deadline=0,nodes=0
-  function clock(){if((++nodes&63)==0&&Date.now()>deadline)stop=true}
+  var stop=false,deadline=0,nodes=0,cap=0
+  function clock(){if((++nodes&63)==0&&(Date.now()>deadline||cap&&nodes>cap))stop=true}
+  // Approximate rating: fewer positions examined, and a less certain judgement of each move.
+  function weaken(q){
+    cap=0
+    if(!q.elo)return 0
+    var s=SCALE[q.game]
+    if(q.elo>=2200)return 0
+    cap=Math.round(300*Math.pow(2,(q.elo-400)/s[1]))
+    return s[0]*Math.pow(Math.max(0,1-(q.elo-400)/s[2]),s[3])
+  }
+  // Uncertainty in points, rating per doubled search, rating without uncertainty, curve. Tuned with matches between levels.
+  var SCALE={chess:[260,240,1800,1.2],draughts:[120,150,1500,1.5]}
+  // Scores every legal move with a shared depth, then picks the best one after adding the uncertainty.
+  function hesitant(count,spread,depth,score){
+    var kept=null,reached=0
+    for(var d=1;d<=depth&&!stop;d++){
+      var row=[]
+      for(var i=0;i<count&&!stop;i++)row.push(Math.max(-1500,Math.min(1500,score(i,d))))
+      if(stop&&kept)break
+      if(stop)row.pop()
+      kept=row
+      reached=d
+    }
+    var best=0,top=-1e9
+    kept.forEach(function(v,i){
+      v+=spread*(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.73
+      if(v>top){top=v;best=i}
+    })
+    return {index:best,depth:reached,score:Math.round(kept[best]||0)}
+  }
   var seed=20261225
   function random(){
     // xorshift, 32 bits
@@ -367,6 +396,16 @@ function orbitaEngine(){
         var list=legal(),best=list[0],reached=0,score=0
         if(!list.length)return null
         if(list.length==1)return {move:plain(best),depth:0,score:0}
+        var spread=weaken(q)
+        if(spread){
+          var guess=hesitant(list.length,spread,q.depth,function(i,d){
+            make(list[i])
+            var v=-search(d-1,-31000,31000,1,true)
+            unmake()
+            return v
+          })
+          return {move:plain(list[guess.index]),depth:guess.depth,score:guess.score}
+        }
         for(var d=1;d<=q.depth;d++){
           rootMove=0
           // A narrow window around the last score; a miss repeats the depth with the full one.
@@ -565,6 +604,18 @@ function orbitaEngine(){
         var list=moves(side),best=0,reached=0,score=0
         if(!list.length)return null
         if(list.length==1)return {move:list[0],depth:0,score:0}
+        var spread=weaken(q)
+        if(spread){
+          var guess=hesitant(list.length,spread,q.depth,function(i,d){
+            var kept=play(list[i])
+            side=-side
+            var v=-search(d-1,-31000,31000,1)
+            side=-side
+            back(list[i],kept)
+            return v
+          })
+          return {move:list[guess.index],depth:guess.depth,score:guess.score}
+        }
         for(var d=1;d<=q.depth;d++){
           rootIndex=0
           var v=search(d,-31000,31000,0)
@@ -636,5 +687,8 @@ function askEngine(question,done){
   try{engineWorker.postMessage(question)}catch(ignore){here()}
 }
 // Three strengths: a shallow look with occasional slips, a short search, and the full engine.
-function engineLimits(level){return [{depth:1,ms:200},{depth:4,ms:600},{depth:40,ms:2200}][level]}
+function engineLimits(level,game){
+  if(level==3)return {depth:40,ms:2200,elo:eloOf(game)}
+  return [{depth:1,ms:200},{depth:4,ms:600},{depth:40,ms:2200}][level]
+}
 function engineNote(answer){return answer&&answer.depth?'Głębokość '+answer.depth:''}

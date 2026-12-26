@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 3.8 beta – naprawiony przycisk II, który w poziomie nie otwierał pauzy i nie pozwalał wyjść z gry. Własne Elo bota w szachach i warcabach (400–2200). Prostszy etap 6 w Zdradliwych komnatach.
 - 3.7 beta – prawdziwy silnik szachowy i warcabowy liczący w tle, z automatycznym limitem na słabszych urządzeniach. Warcaby domyślnie na zasadach polskich z latającą damą, do wyboru także plansza 10×10.
 - 3.6 beta – 13 nowych gier ma tylko poziom normalny. Więcej etapów w Zdradliwych komnatach, Szalonym łaziku i Podchwytliwych pytaniach. Bonusy, przeszkody i nowe światy w pozostałych.
 - 3.5 beta – pasek szukania, 13 nowych gier, tryb 2 osoby w warcabach, kółku i krzyżyku oraz Czterech w rzędzie, wygodniejsze Online z kodem pokoju, dźwięki i zakładka Ostatnie.

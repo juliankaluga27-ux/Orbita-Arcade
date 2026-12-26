@@ -59,8 +59,8 @@ games[18]=function(o){
       thinking=true
       dirty=true
       if(D==0&&rand(4)==0){reply={move:legal[rand(legal.length)]};return}
-      var limits=engineLimits(D)
-      askEngine({game:'chess',position:z,past:line50(),depth:limits.depth,ms:limits.ms},function(answer){if(g===o)reply=answer||{move:legal[0]}})
+      var limits=engineLimits(D,18)
+      askEngine({game:'chess',position:z,past:line50(),depth:limits.depth,ms:limits.ms,elo:limits.elo},function(answer){if(g===o)reply=answer||{move:legal[0]}})
     }
   }
   o.input=function(t,x,y){
@@ -109,7 +109,7 @@ games[18]=function(o){
       })
     })
     else{
-      if(info&&!local&&!portrait)txt(info,925,226,18,white,'center',180)
+      if((info||D==3)&&!local&&!portrait)txt(D==3?'Bot: Elo '+eloOf(18):info,925,226,18,white,'center',180)
       btn(837,260,175,55,'Cofnij',function(){
         if(hist.length){
           stopEngine()
@@ -251,8 +251,8 @@ function chessSelect(vertical){
   })
   if(choice=='online')return inkSelect(vertical,'chess',y+120)
   if(choice=='bot'){
-    ;['Łatwy','Normalny','Trudny'].forEach(function(label,i){
-      btn(x+i*w/3,y+80,w/3-9,56,label,function(){
+    ;['Łatwy','Normalny','Trudny','Własne Elo'].forEach(function(label,i){
+      btn(x+i*w/4,y+80,w/4-9,56,label,function(){
         D=i
         save.d18=i
         persist()
@@ -260,7 +260,9 @@ function chessSelect(vertical){
       },D==i?mint:null)
     })
   }
-  btn(vertical?126:369,y+171,vertical?516:286,72,'GRAJ',function(){
+  var custom=choice=='bot'&&D==3
+  if(custom)eloRow(vertical?174:302,y+148,52)
+  btn(vertical?126:369,y+(custom?212:171),vertical?516:286,72,'GRAJ',function(){
     save.stages18=false
     save.localChess=choice=='local'
     start()

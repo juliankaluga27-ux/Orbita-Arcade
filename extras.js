@@ -141,6 +141,23 @@ function rulesButton(x,y,w,h){
     dirty=true
   })
 }
+// The engine games offer a fourth strength, chosen as an approximate Elo rating.
+var eloLow=400,eloHigh=2200
+function hasElo(i){return i==18||i==15&&classic(15)}
+function customElo(){return D==3&&hasElo(id)&&!pairMode()}
+function eloOf(i){return save['elo'+i]||1000}
+function setElo(value){
+  save['elo'+id]=limit(R(value/50)*50,eloLow,eloHigh)
+  persist()
+  dirty=true
+}
+function eloRow(x,y,h){
+  btn(x,y,100,h,'− 100',function(){setElo(eloOf(id)-100)})
+  btn(x+110,y,200,h,'Elo '+eloOf(id),function(){
+    askOrbita('Elo bota ('+eloLow+'–'+eloHigh+')','elo',function(value){if(+value)setElo(+value)})
+  },mint)
+  btn(x+320,y,100,h,'+ 100',function(){setElo(eloOf(id)+100)})
+}
 function boardMode(){
   return save['boardMode'+id]||(save['stages'+id]?'stages':'bot')
 }
@@ -432,17 +449,18 @@ function askOrbita(question,kind,done){
   label.textContent=question
   form.appendChild(label)
   var field=null
-  if(kind=='code'||kind=='secret'){
+  if(kind=='code'||kind=='secret'||kind=='elo'){
     field=document.createElement('input')
     field.type='text'
-    field.maxLength=kind=='code'?8:28
+    field.maxLength=kind=='code'?8:kind=='elo'?4:28
     field.autocapitalize=kind=='code'?'characters':'none'
     field.autocomplete='off'
     field.setAttribute('autocorrect','off')
     field.spellcheck=false
     field.required=true
-    field.setAttribute('aria-label',kind=='code'?'Kod pokoju':'Kod Hacketu')
-    field.placeholder=kind=='code'?'8 znaków':'Kod'
+    field.setAttribute('aria-label',kind=='code'?'Kod pokoju':kind=='elo'?'Elo bota':'Kod Hacketu')
+    field.placeholder=kind=='code'?'8 znaków':kind=='elo'?''+eloOf(id):'Kod'
+    if(kind=='elo'){field.pattern='[0-9]*';field.setAttribute('inputmode','numeric')}
     if(kind=='code')field.pattern='[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz]{8}'
     form.appendChild(field)
   }
@@ -450,7 +468,7 @@ function askOrbita(question,kind,done){
   cancel.type='button'
   cancel.textContent='Anuluj'
   ok.type='submit'
-  ok.textContent=kind=='code'?'Dołącz':kind=='secret'?'OK':'Opuść'
+  ok.textContent=kind=='code'?'Dołącz':kind=='secret'||kind=='elo'?'OK':'Opuść'
   form.appendChild(cancel)
   form.appendChild(ok)
   function close(value){
