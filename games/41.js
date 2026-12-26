@@ -55,8 +55,18 @@ games[41]=function(o){
     cars.forEach(function(q,i){
       var off=dist(q.x-path[q.at][0],q.y-path[q.at][1])>WIDE+6,top=i?q.pace:4.05+D*.33
       if(i){
+        // Plan the lane: pads attract, oil and slower cars are passed on the free side.
+        var lane=q.lane
+        pads.forEach(function(p){if(dist(p[0]-q.x,p[1]-q.y)<150)lane=0})
+        cars.forEach(function(r){if(r!=q&&r.gone>q.gone&&r.gone-q.gone<5&&dist(r.x-q.x,r.y-q.y)<70)lane=r.side>0?-20:20})
+        oils.forEach(function(p){
+          if(dist(p[0]-q.x,p[1]-q.y)>120)return
+          var e=path[(q.at+4)%N],h=M.atan2(e[1]-q.y,e[0]-q.x)
+          lane=-(p[0]-q.x)*sin(h)+(p[1]-q.y)*cos(h)>0?-24:24
+        })
+        q.side=(q.side||q.lane)+limit(lane-(q.side||q.lane),-1.6,1.6)
         var n=path[(q.at+4)%N],m=path[(q.at+5)%N],a=M.atan2(m[1]-n[1],m[0]-n[0])
-        var want=M.atan2(n[1]+cos(a)*q.lane-q.y,n[0]-sin(a)*q.lane-q.x),turn=wrap(want-q.a)
+        var want=M.atan2(n[1]+cos(a)*q.side-q.y,n[0]-sin(a)*q.side-q.x),turn=wrap(want-q.a)
         q.a+=limit(turn,-.085,.085)
         if(A(turn)>.5)top*=.75
       }else q.a+=steer*(weather==2?.058:.066)

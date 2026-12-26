@@ -1,49 +1,129 @@
 games[1]=function(o){
-  var x,y,u,v,p=414,b=414,h=172-21*D,bot=0,delay=0
+  var TOP=98,LOW=739,x,y,u,v,p=414,b=414,oldP=414,oldB=414,score=0,bot=0,delay=0,time=0,rally=0,best=0,serve=-1
+  // Speed, reaction time in frames, misjudgement in points and the share of shots aimed away from the player.
+  var skill=o.local?null:{pace:[5.4,6.4,7,8.3][D]+L*.18,wait:[15,11,8,5][D],miss:[98,95,102,112][D],aim:[0,.2,.3,.58][D]}
+  var half=o.local?[78,78]:[86-5*D,[62,64,66,68][D]],plan=null,bonus=null,grow=[0,0],shield=[0,0],trail=[],saved=0
   function reset(){
-    x=512;
-    y=414;
-    u=-(10+D+L*.4);
-    v=rand(11)-5||4;
-    delay=22
+    x=512
+    y=414
+    u=serve*(10+(o.local?1:D*.6)+L*.35)
+    v=(rand(2)?1:-1)*(2+rand(4))
+    serve=-serve
+    delay=24
+    rally=0
+    plan=null
+    trail=[]
   }
-  reset();
-  o.live=true;
+  reset()
+  o.live=true
+  function size(side){return half[side]*(grow[side]?1.45:1)}
+  // Where the ball will be after reflecting from both walls.
+  function landing(fromY,speedY,frames){
+    var span=LOW-TOP,q=(fromY-TOP+speedY*frames)%(2*span)
+    if(q<0)q+=2*span
+    return TOP+(q>span?2*span-q:q)
+  }
+  function noise(){return (rand(2001)-1000)/1000}
+  function choose(close){
+    var frames=(956-x)/u,hit=landing(y,v,frames),offset=0
+    if(rand(100)<skill.aim*100){
+      var far=-1
+      ;[-54,-32,0,32,54].forEach(function(q){
+        var end=landing(hit,limit(q*.15,-13,13),888/A(u)),gap=A(end-p)
+        if(gap>far){far=gap;offset=q}
+      })
+    }else offset=noise()*30
+    // Fast and steep balls are harder to judge; a second look near the paddle halves the error.
+    return hit-offset+noise()*skill.miss*(.35+A(v)/14)*(A(u)/15)*(close?.5:1)*(1+rally*.03)
+  }
+  function think(){
+    if(u<0||delay>0){plan=null;return 415}
+    if(!plan)plan={wait:skill.wait,at:null,close:false}
+    if(plan.wait-->0)return null
+    if(plan.at===null)plan.at=choose(false)
+    if(!plan.close&&x>720){plan.close=true;plan.at=choose(true)}
+    return plan.at
+  }
+  o.probe=function(){return {x:x,y:y,u:u,v:v,p:p,b:b,bot:bot,land:u<0?landing(y,v,(68-x)/u):415}}
   o.input=function(t,X,Y){
-    o.run=true;
-    p=limit(Y,84+h/2,752-h/2)
+    o.run=true
+    if(o.local&&X>512)b=limit(Y,84+size(1),752-size(1))
+    else p=limit(Y,84+size(0),752-size(0))
+  }
+  function strike(side,at,moved){
+    v=limit((y-at)*.15+limit(moved*.12,-3,3),-14,14)
+    // A flat ball would bounce to and fro forever.
+    if(A(v)<2.5)v=(v<0||!v&&rand(2)?-1:1)*(2.5+rand(3))
+    u=limit(-u*1.06,-24,24)
+    rally++
+    best=M.max(best,rally)
+    plan=null
+    burst(x,y)
+  }
+  function goal(side){
+    // side is the one that let the ball through
+    if(shield[side]){
+      shield[side]=0
+      u=-u
+      x=side?1000:24
+      saved=20
+      return sound('jump')
+    }
+    if(side)o.score=++score;else bot++
+    if(score==5||bot==5){
+      if(o.local)o.result=score==5?'Wygrywa lewy gracz!':'Wygrywa prawy gracz!'
+      return end(score==5)
+    }
+    reset()
   }
   o.step=function(){
-    if(!o.run||delay-->0)return;
-    x+=u;
-    y+=v;
-    if(y<98||y>739){
-      y=limit(y,98,739);
-      v=-v
+    if(!o.run)return
+    if(saved)saved--
+    for(var i=0;i<2;i++)if(grow[i])grow[i]--
+    if(!o.local){
+      var to=think(),pace=skill.pace*(u<0?.6:1)
+      if(to!==null)b=limit(b+limit(to-b,-pace,pace),84+size(1),752-size(1))
     }
-    var speed=4.4+D*1.75+L*.23;
-    b=limit(b+limit((u>0?y:415)-b,-speed,speed),150,684)
-    if((x<68&&u<0&&x>39&&A(p-y)<h/2+13)||(x>956&&x<985&&u>0&&A(b-y)<80)){
-      v=limit((y-(u>0?b:p))*.15,-13,13);
-      u=-limit(u*1.05,-22,22);
-      burst(x,y)
+    if(delay-->0){oldP=p;oldB=b;return}
+    time++
+    trail.unshift([x,y])
+    if(trail.length>7)trail.pop()
+    x+=u
+    y+=v
+    if(y<TOP||y>LOW){y=limit(y,TOP,LOW);v=-v}
+    // The helper from Hacket makes the player's paddle a little more forgiving.
+    var reach=size(0)+13+(quiet()?16:0)
+    if(u<0&&x<68&&x>39&&A(p-y)<reach)strike(0,p,p-oldP)
+    else if(u>0&&x>956&&x<985&&A(b-y)<size(1)+13)strike(1,b,b-oldB)
+    oldP=p
+    oldB=b
+    if(!bonus&&time%210==0)bonus={x:400+rand(225),y:170+rand(480),k:['grow','turbo','shield'][rand(3)]}
+    if(bonus&&dist(bonus.x-x,bonus.y-y)<44&&rally){
+      var owner=u>0?0:1
+      if(bonus.k=='grow')grow[owner]=360
+      if(bonus.k=='shield')shield[owner]=1
+      if(bonus.k=='turbo'){u=limit(u*1.3,-23,23);plan=null}
+      say((o.local?(owner?'Prawy: ':'Lewy: '):owner?'Rywal: ':'Ty: ')+{grow:'dłuższa paletka',shield:'tarcza na jedną piłkę',turbo:'szybka piłka'}[bonus.k])
+      bonus=null
     }
-    if(x<0||x>1024){
-      if(x<0)bot++;else o.score++;
-      reset();
-      if(bot==5||o.score==5)end(bot<5)
-    }
+    if(x<0)goal(0)
+    else if(x>1024)goal(1)
   }
   o.draw=function(){
-    o.info=o.score+'   :   '+bot;
-    box(13,79,998,680,'rgba(8,18,55,.52)',32,mint);
-    for(var i=97;i<756;i+=36)line(512,i,512,i+14,white,3);
-    box(32,p-h/2,19,h,mint,9);
-    box(973,b-67,19,134,red,9);
-    dot(x,y,18,gold);
-    if(!o.run)promptBar('Przeciągnij paletkę po lewej')
+    o.info=score+'   :   '+bot+(rally>3?'     Wymiana '+rally:'')
+    box(13,79,998,680,'rgba(8,18,55,.52)',32,mint)
+    for(var i=97;i<756;i+=36)line(512,i,512,i+14,white,3)
+    if(shield[0])box(18,90,7,658,'#5bc8ff',4)
+    if(shield[1])box(999,90,7,658,'#5bc8ff',4)
+    if(bonus)bonusIcon(bonus.k,bonus.x,bonus.y,25+sin(time*.12)*2)
+    trail.forEach(function(q,i){dot(q[0],q[1],15-i*1.8,'rgba(255,207,80,'+(.3-i*.04)+')')})
+    box(32,p-size(0),19,size(0)*2,mint,9)
+    box(973,b-size(1),19,size(1)*2,red,9)
+    dot(x,y,18,saved?'#5bc8ff':gold)
+    if(quiet()&&u<0)whisper(41,landing(y,v,(68-x)/u))
+    if(!o.run)promptBar(o.local?'Każdy przesuwa palcem po swojej połowie':'Przeciągnij paletkę po lewej')
   }
   o.hint=function(){
-    say('Odbicie końcem paletki daje większy kąt. Celuj w przeciwległy róg.')
+    say('Odbicie końcem paletki daje większy kąt. Ruch paletki podkręca piłkę. Bonus dostaje ten, kto ostatni odbił.')
   }
 }

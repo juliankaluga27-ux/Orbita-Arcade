@@ -36,6 +36,7 @@ jobs:
       - run: node test.js & a=$!; node test_games.js & b=$!; wait $a && wait $b
       - run: node test_engine.js
       - run: node test_exit.js
+      - run: node test_bots.js
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

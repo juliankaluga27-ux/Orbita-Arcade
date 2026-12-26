@@ -4,7 +4,7 @@ games[40]=function(o){
   function centre(s){
     return waves.reduce(function(v,w){return v+sin(w[0]+s*w[1])*w[2]},0)
   }
-  for(var i=0;i<6;i++)riders.push({s:i==0?0:40+i*34,x:i==0?0:(i%2?1:-1)*(35+i*15),v:0,air:0,turbo:0,ink:['#ffcf50','#ff6965','#c583ff','#8ddc5a','#ff9ad0','#fff9ed'][i],pace:8.6+D*.45+L*.05+(i-3)*.18})
+  for(var i=0;i<6;i++)riders.push({s:i==0?0:40+i*34,x:i==0?0:(i%2?1:-1)*(35+i*15),v:0,air:0,turbo:0,ink:['#ffcf50','#ff6965','#c583ff','#8ddc5a','#ff9ad0','#fff9ed'][i],pace:8.35+D*.45+L*.05+(i-3)*.18})
   for(i=0;i<F(length/520);i++)boosts.push([600+i*520+rand(200),rand(220)-110])
   var me=riders[0],buoys=[],worlds=[['#2f9fb8','#9fe3c8','#49c4f0'],['#e39a5a','#ffe1a6','#3fb7c9'],['#241b52','#7a4aa0','#5d7dff'],['#9cc4dc','#f3fbff','#7fd0f5']]
   for(i=0;i<F(length/430);i++)buoys.push([900+i*430+rand(160),rand(240)-120])
@@ -29,7 +29,11 @@ games[40]=function(o){
       q.v+=(speed-q.v)*.06
       q.s+=q.v
       if(i){
-        q.x+=(sin(time*.013+i*1.7)*WIDE*.6-q.x)*.04
+        // Rivals look for arrows and steer around buoys; better ones notice them earlier.
+        var look=170+D*90+i*22,to=sin(time*.013+i*1.7)*WIDE*.6
+        boosts.forEach(function(b){if(b[0]>q.s&&b[0]-q.s<look&&(b[0]*7+i*13)%10<4+D*2)to=b[1]})
+        buoys.forEach(function(b){if(!b[2]&&b[0]>q.s&&b[0]-q.s<look*.7&&A(b[1]-to)<62)to=b[1]+(b[1]>0?-80:80)})
+        q.x+=limit((to-q.x)*.07,-6,6)
       }else if(q.air){
         // In the air the slide moves away underneath; steering still works a little.
         q.x+=limit(target-q.x,-5,5)-(centre(q.s)-centre(q.s-q.v))*.55
@@ -45,7 +49,7 @@ games[40]=function(o){
         if(A(q.x)>WIDE+8){q.air=1;sound('jump')}
       }
       if(!q.air)boosts.forEach(function(b){if(A(b[0]-q.s)<q.v&&A(b[1]-q.x)<48){q.turbo=30;if(!i)sound('point')}})
-      if(!q.air&&!i)buoys.forEach(function(b){if(!b[2]&&A(b[0]-q.s)<q.v*.6+8&&A(b[1]-q.x)<40){b[2]=1;q.v*=.35;q.turbo=0;burst(512,560);sound('lose')}})
+      if(!q.air)buoys.forEach(function(b){if(!b[2]&&A(b[0]-q.s)<q.v*.6+8&&A(b[1]-q.x)<40){b[2]=1;q.v*=.35;q.turbo=0;if(!i){burst(512,560);sound('lose')}}})
       if(q.s>=length)q.done=time
     })
     for(var j=1;j<6;j++){

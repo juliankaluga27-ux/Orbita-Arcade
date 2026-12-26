@@ -1,6 +1,6 @@
 games[15]=function(o){
   var rules=draughtsRules(),N=rules.size,S=632/N,b=board(N,N,S,196,102)
-  var a=draughtsStart(N),side=1,sel=-1,walked=[],hist=[],past=[],calm=0,tip=null,trail=null,reply,thinking=false,delay=0,info=''
+  var a=draughtsStart(N),side=1,sel=-1,walked=[],hist=[],past=[],calm=0,tip=null,trail=null,reply,thinking=false,delay=0,info='',coach=null,coachFor=null
   var legal
   function refresh(){legal=localEngine.draughts.moves(a,side,rules)}
   refresh()
@@ -112,6 +112,10 @@ games[15]=function(o){
     if(myTurn()&&mode=='play'){
       if(sel<0)legal.forEach(function(m){if(m.c.length){c.strokeStyle=mint;c.lineWidth=4;c.beginPath();c.arc(b.x(m.p[0]),b.y(m.p[0]),S*.43,0,TA);c.stroke()}})
       options().forEach(function(m){var q=m.p[walked.length+1];dot(b.x(q),b.y(q),S*.15,mint)})
+    }
+    if(quiet()&&side>0&&!thinking&&legal.length){
+      if(coachFor!==a){coachFor=a;coach=localEngine.think({game:'draughts',position:a,side:1,rules:rules,past:past.slice(-40),depth:14,ms:150})}
+      if(coach)coach.move.p.forEach(function(q){whisper(b.x(q)+S*.4,b.y(q)+S*.4)})
     }
     if(tip)tip.p.forEach(function(q,i){if(i){line(b.x(tip.p[i-1]),b.y(tip.p[i-1]),b.x(q),b.y(q),gold,6);dot(b.x(q),b.y(q),S*.17,gold)}})
     if(!portrait){

@@ -1,4 +1,4 @@
-# Orbita Arcade 3.8 beta
+# Orbita Arcade 3.9 beta
 
 Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
@@ -15,6 +15,13 @@ Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 3.9
+
+- Pong: bot przewiduje odbicia od ścian, myli się przy szybkich piłkach i celuje z dala od paletki gracza. Doszły poziom Bardzo trudny, podkręcanie piłki ruchem paletki oraz bonusy: dłuższa paletka, tarcza i szybka piłka.
+- Piłka na kartce: bot liczy kilka ruchów naprzód razem z odbiciami. Punkty dające dodatkowy ruch mają złotą obwódkę.
+- Pong, Piłka na kartce i Chińczyk mają tryb 2 osoby na jednym urządzeniu.
+- Mądrzejsi rywale w Czterech w rzędzie, kółku i krzyżyku, Chińczyku, Snake – arenie, Paper, Wężu liczb, Wodnej zjeżdżalni i na Torze Orbity.
 
 ## Zmiany w 3.8
 
@@ -53,7 +60,7 @@ Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 - Szachy, warcaby i kółko i krzyżyk obsługują pokoje InkDeck. Z menu gry wybierz Online InkDeck. Utwórz pokój lub dołącz ośmioznakowym kodem. Pokój każdej gry jest zapisywany osobno. Na serwerze warcaby używają reguł polskich.
 - Szachy używają kontrastowych, oprawionych figur w obu kolorach.
-- Kod wpisuje się po czterech szybkich dotknięciach tytułu Hacket. Ułatwienia są dostępne w trybie lokalnym. Potrójne szybkie dotknięcie Podpowiedź w grze oraz ponowne otwarcie aplikacji wyłączają sesyjne ułatwienia.
+- Kod wpisuje się po czterech szybkich dotknięciach tytułu Hacket. Ułatwienia są dostępne w trybie lokalnym. Od wersji 3.9 kod włącza też dyskretne podpowiedzi: małe kropki przy najlepszym ruchu. W pokojach Online ułatwienia nie działają. Potrójne szybkie dotknięcie Podpowiedź w grze oraz ponowne otwarcie aplikacji wyłączają sesyjne ułatwienia.
 - Etapy i rekordy zapisane w wersji 3.2 zachowują te same identyfikatory. Aktualizuj istniejącą aplikację z zachowaniem jej identyfikatora oraz danych.
 
 ## Zmiany w 3.2
@@ -77,4 +84,4 @@ Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.

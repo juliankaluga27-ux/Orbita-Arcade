@@ -81,7 +81,7 @@ if(!save.normal36){
   persist()
 }
 function bonusIcon(kind,x,y,s){
-  var look={shield:['#5bc8ff','O'],magnet:['#ff6965','U'],turbo:[gold,'»'],twice:['#c583ff','×2'],time:['#8ddc5a','+10'],gem:[mint,'◆'],heart:['#ff9ad0','+1']}[kind]
+  var look={shield:['#5bc8ff','O'],magnet:['#ff6965','U'],turbo:[gold,'»'],twice:['#c583ff','×2'],time:['#8ddc5a','+10'],grow:['#ff9ad0','+'],gem:[mint,'◆'],heart:['#ff9ad0','+1']}[kind]
   dot(x,y,s,'rgba(255,255,255,.35)')
   dot(x,y,s*.82,look[0])
   txt(look[1],x,y+1,s*(look[1].length>2?.62:.9),navy)
@@ -123,6 +123,9 @@ function heldKeys(){return Object.keys(active).map(function(k){return active[k][
 
 // Board games share one row: bot, stages, two people on one device, two people over InkDeck.
 var boardModes={
+  1:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
+  23:[['Z botami','bot'],['Etapy','stages'],['2 osoby','local']],
+  24:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
   15:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
   16:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
   33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']]
@@ -286,6 +289,10 @@ function hitOrbita(){
   }
 }
 
+// Help from the Hacket code: tiny marks that only someone who knows about them will notice.
+// It never works in online rooms.
+function quiet(){return hacketAdmin&&!g.online&&mode=='play'}
+function whisper(x,y){dot(x,y,3.5,'rgba(20,40,60,.55)');dot(x,y,2.2,'rgba(255,255,255,.8)')}
 var hacketAdmin=false,hacketTaps=0,lastHacketTap=0
 var helpTaps=0,lastHelpTap=0
 function disableHacket(){
@@ -303,7 +310,7 @@ function hitHacket(){
       save.chessHintNext=true
       persist()
       say('Podpowiedzi w następnej partii lokalnej')
-    }else if(code=='589(&&Admin'){
+    }else if(code=='589(&&Admin'||code=='589&&(Admin'){
       hacketAdmin=true
       say('Kod przyjęty')
     }else say('Nieprawidłowy kod')
@@ -317,7 +324,7 @@ function gameHelp(){
     lastHelpTap=now
     if(++helpTaps==3){disableHacket();dirty=true;return}
   }
-  if(!g.freeChessHints)hints++
+  if(!g.freeChessHints&&!hacketAdmin)hints++
   g.hint()
   dirty=true
 }
@@ -371,7 +378,7 @@ var tour=[
   ['Wybierz grę','Przesuwaj palcem po liście. Na górze możesz wpisać nazwę gry albo wybrać rodzaj. Zakładka Ostatnie pokazuje gry, w które grasz.'],
   ['Rozpocznij rundę','Dotknij gry. Wybierz dostępny tryb lub etap. Po naciśnięciu Graj aplikacja wczyta wybraną grę.'],
   ['Sterowanie i pauza','Sprawdź opis gry przed startem. W platformówkach trzymaj kierunek i naciśnij Skok drugim palcem. II otwiera pauzę.'],
-  ['Graj we dwoje','W szachach, warcabach, kółku i krzyżyku oraz Czterech w rzędzie wybierz 2 osoby. Trzy pierwsze gry mają też tryb Online z kodem pokoju.'],
+  ['Graj we dwoje','W szachach, warcabach, kółku i krzyżyku, Czterech w rzędzie, Pongu, Piłce na kartce i Chińczyku wybierz 2 osoby. Trzy pierwsze gry mają też tryb Online z kodem pokoju.'],
   ['Graj w pionie lub w poziomie','Obróć iPada, żeby zmienić układ. Jeśli gra zapauzuje, stuknij Wznów. Pomoc w menu pozwala wrócić do przewodnika.']
 ]
 function paintTour(){

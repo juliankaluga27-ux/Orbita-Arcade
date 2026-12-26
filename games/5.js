@@ -39,7 +39,16 @@ games[5]=function(o){
       if(tail.length)fill()
     }else tail.push(p)
     en.forEach(function(e){
-      if(rand(9)==0||outside(e[0],e[1]))e[1]=[1,-1,30,-30][rand(4)];
+      // Rivals notice an unfinished trail nearby and head for it.
+      var close=8+D*2,aim=null
+      if(rand(100)<[14,26,38][D])tail.forEach(function(k){
+        var gap=A(k%30-e[0]%30)+A(F(k/30)-F(e[0]/30))
+        if(gap<close){close=gap;aim=k}
+      })
+      if(aim!==null){
+        var across=aim%30-e[0]%30,down=F(aim/30)-F(e[0]/30)
+        e[1]=A(across)>A(down)?(across>0?1:-1):(down>0?30:-30)
+      }else if(rand(9)==0||outside(e[0],e[1]))e[1]=[1,-1,30,-30][rand(4)];
       if(!outside(e[0],e[1]))e[0]+=e[1];
       if(tail.indexOf(e[0])>=0)end(false)
     })

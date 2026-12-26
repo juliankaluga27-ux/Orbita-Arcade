@@ -57,12 +57,20 @@ games[44]=function(o){
         if(--s.think<=0||s.want===undefined){
           s.think=12+rand(14)
           var best=null,top=1e9
-          foods.forEach(function(f){var d=dist(f.x-s.x,f.y-s.y);if(f.v<=s.vals[0]&&d<top){top=d;best=f}})
+          foods.forEach(function(f){var d=dist(f.x-s.x,f.y-s.y);d/=1+M.log(f.v)*.25;if(f.v<=s.vals[0]&&d<top){top=d;best=f}})
           s.want=best?M.atan2(best.y-s.y,best.x-s.x):rand(628)/100
           var gap=dist(me.x-s.x,me.y-s.y)
           if(gap<330+D*50&&!shield){
-            if(s.vals[0]>me.vals[0]&&rand(4)<=D+1)s.want=M.atan2(me.y-s.y,me.x-s.x)
-            if(s.vals[0]<me.vals[0])s.want=M.atan2(s.y-me.y,s.x-me.x)
+            if(s.vals[0]>me.vals[0]&&rand(4)<=D+1){
+              // Meet the player on the way instead of following behind.
+              var lead=gap/6*(.4+D*.3)
+              s.want=M.atan2(me.y+sin(me.a)*5.2*lead-s.y,me.x+cos(me.a)*5.2*lead-s.x)
+            }
+            if(s.vals[0]<me.vals[0]){
+              s.want=M.atan2(s.y-me.y,s.x-me.x)
+              // Do not run into a corner.
+              if(s.x<120||s.x>W-120||s.y<120||s.y>H-120)s.want=M.atan2(H/2-s.y,W/2-s.x)+(s.x<me.x?.7:-.7)
+            }
           }
         }
         want=s.want

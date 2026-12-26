@@ -37,13 +37,36 @@ games[4]=function(o){
     var x=w.x-p[0],y=w.y-p[1]
     return x*x+y*y
   }
+  // Rivals look ahead for walls and bodies, collect crystals and try to cut the player off.
+  function danger(w,i,a){
+    var risk=0
+    for(var s=1;s<4;s++){
+      var q=[w.x+cos(a)*s*32,w.y+sin(a)*s*32]
+      if(q[0]<30||q[0]>994||q[1]<103||q[1]>738)risk+=5-s
+      for(var j=0;j<worms.length;j++){
+        if(j==i)continue
+        for(var k=0;k<worms[j].path.length;k+=6)if(range({x:q[0],y:q[1]},worms[j].path[k])<900){risk+=8-s*2;break}
+      }
+    }
+    return risk
+  }
+  function steer(w,i){
+    var me=worms[0],target=food[0],top=1e9,ahead=70+D*25
+    food.forEach(function(q){var r=range(w,q);if(r<top){top=r;target=q}})
+    var away=range(w,[me.x,me.y])
+    if(i<=D+1&&away<90000&&away>2500&&me.path.length>10)target=[me.x+cos(me.z)*ahead,me.y+sin(me.z)*ahead]
+    var want=M.atan2(target[1]-w.y,target[0]-w.x),best=want,least=1e9
+    ;[0,.5,-.5,1.1,-1.1,1.9,-1.9].forEach(function(q){
+      var r=danger(w,i,want+q)*[.5,.8,1.1][D]+A(q)*.7
+      if(r<least){least=r;best=want+q}
+    })
+    return best
+  }
   o.step=function(){
     if(!o.run)return;
     worms.forEach(function(w,i){
-      var p=i?food.reduce(function(a,b){
-        return range(w,a)<range(w,b)?a:b
-      }):null
-      var d=(i?M.atan2(p[1]-w.y,p[0]-w.x):heading)-w.z;
+      if(i&&(tick+i)%4==0||w.want===undefined)w.want=i?steer(w,i):0
+      var d=(i?w.want:heading)-w.z;
       w.z+=limit(M.atan2(sin(d),cos(d)),-.23,.23)
       var s=i?3.45+D*.68+(isEndless()?M.min(.7,o.score*.02):0):5.5;
       w.x+=cos(w.z)*s;

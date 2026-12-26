@@ -2,7 +2,7 @@ var cv=document.getElementById('screen1'),c=cv.getContext('2d'),icons=new Image(
 names='Flappy – lot|Pong|Rzut nożem|Snake|Snake – arena|Paper – terytorium|Bouncy Ball|Number Match|Piętnastka|Unblock|Platformówka – lis|Proca – rozbij wieże|Memory|Saper|Sudoku|Warcaby|Kółko i krzyżyk|Rozbijanie cegieł|Szachy|2048|Zgaś światła|Gra w życie|Mahjong Connect|Chińczyk|Piłka na kartce|Pięć liter|Bieg przez przeszkody|Galaxy Shooter|Spadające klocki'.split('|'),
 desc=[
 'Dotykaj ekranu, żeby wzlecieć. Przeleć przez wszystkie bramy.',
-'Przesuwaj paletkę po lewej. Zdobądź 5 punktów przed rywalem.',
+'Przesuwaj paletkę po lewej. Zdobądź 5 punktów przed rywalem. Odbijaj piłkę w bonusy.',
 'Dotknij ekranu, żeby rzucić nożem. Trafiaj w tarczę między wbitymi nożami.',
 'Przesuwaj palcem, żeby skręcać. Zbieraj gwiazdy i omijaj ogon.',
 'Steruj joystickiem. Jedz kryształy i omijaj ciała rywali.',
@@ -168,8 +168,8 @@ function modeControls(vertical){
   if(!hasModes(id))return false
   var main=classic(id)
   if(pairMode()){
-    txt('Gracie na jednym urządzeniu, na zmianę.',vertical?384:512,vertical?670:440,26,gold,'center',vertical?710:820)
-    txt('Po ruchu podajcie sobie urządzenie.',vertical?384:512,vertical?716:488,22)
+    txt(id==1?'Lewa połowa ekranu to lewa paletka, prawa to prawa.':id==23?'Gracie czerwonymi i niebieskimi. Resztą kierują boty.':'Gracie na jednym urządzeniu, na zmianę.',vertical?384:512,vertical?670:440,26,gold,'center',vertical?710:820)
+    txt(id==1?'Wygrywa ten, kto pierwszy zdobędzie 5 punktów.':'Po ruchu podajcie sobie urządzenie.',vertical?384:512,vertical?716:488,22)
     if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
     else btn(369,586,286,72,'GRAJ',start,gold)
     return true
@@ -209,7 +209,7 @@ function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
 function levelPacks(i){
   if(normalOnly.indexOf(i)>=0)return [1]
   if(singleLevel.indexOf(i)>=0)return [0]
-  if(hasElo(i))return [0,1,2,3]
+  if(i==1||hasElo(i))return [0,1,2,3]
   return seq(stagePacks[i]||(i==14?4:3),function(d){return d})
 }
 function difficultyCount(i){return levelPacks(i).length}

@@ -99,6 +99,10 @@ games[18]=function(o){
     legal.forEach(function(m){
       if(m[0]==sel)dot(b.x(m[1]),b.y(m[1])+(z.a[m[1]]?26:0),m[1]==tip?13:9,m[1]==tip?red:'#198276')
     })
+    if(quiet()&&z.turn>0&&!delay&&!thinking&&!promo){
+      if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,line50(),180)}
+      if(o.coachMove)[0,1].forEach(function(k){whisper(b.x(o.coachMove[k])+33,b.y(o.coachMove[k])-33)})
+    }
     if(o.freeChessHints&&sel<0&&!delay&&!thinking&&mode=='play'){
       if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,line50(),150)}
       if(o.coachMove)dot(b.x(o.coachMove[0]),b.y(o.coachMove[0])+25,7,mint)

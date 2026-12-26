@@ -31,17 +31,19 @@ games[23]=function(o){
     tip=-1;
     dice=0;
     if(!again)turn=(turn+1)%4;
-    delay=turn?13:0;
+    delay=human(turn)?0:13;
     dirty=true
   }
   function roll(){
     if(dice)return;
     dice=rand(6)+1;
+    // The Hacket helper is a little luckier, but only against bots.
+    if(quiet()&&!turn&&!o.local&&dice<6&&rand(5)==0)dice=6
     dirty=true;
     if(!options().length){
       delay=19;
       dice=-dice
-    }else if(turn)delay=16
+    }else if(!human(turn))delay=16
   }
   function play(i){
     var p=pawns[turn];
@@ -54,44 +56,64 @@ games[23]=function(o){
     })
     if(p.every(function(v){
       return v>=40
-    }))return end(turn==0);
+    })){
+      if(o.local)o.result=['Wygrywa czerwony!','Wygrywa zielony bot','Wygrywa niebieski!','Wygrywa żółty bot'][turn]
+      return end(turn==0)
+    }
     advance(dice==6)
   }
+  function human(t){return t==0||o.local&&t==2}
+  // How many rival pawns could capture a pawn standing at progress v of colour t.
+  function hunters(t,v){
+    var n=0
+    if(v<0||v>39)return 0
+    for(var k=0;k<4;k++)if(k!=t)pawns[k].forEach(function(q){
+      if(q<0||q>39)return
+      var gap=(v+10*t-q-10*k+80)%40
+      if(gap>0&&gap<7&&q+gap<40)n++
+    })
+    return n
+  }
   function best(){
-    return options().sort(function(i,j){
-      function rank(k){
-        var p=pawns[turn][k],v=p<0?0:p+dice,r=p<0?35:v;
-        for(var t=0;t<4;t++)if(t!=turn&&v<40&&pawns[t].indexOf((v+10*turn-10*t+40)%40)>=0)r+=70;
-        return r
+    var row=pawns[turn]
+    function rank(k){
+      var p=row[k],v=p<0?0:p+dice,r=p<0?32:dice
+      if(v<40)for(var t=0;t<4;t++)if(t!=turn){
+        var victim=pawns[t].indexOf((v+10*turn-10*t+40)%40)
+        // Sending home a pawn that is nearly there hurts the most.
+        if(victim>=0)r+=45+pawns[t][victim]
       }
-      return rank(j)-rank(i)
-    })[0]
+      if(v>39&&p<40)r+=38
+      if(p>39)r-=12
+      return r+hunters(turn,p)*(8+p*.7)-hunters(turn,v)*(8+v*.7)
+    }
+    return options().sort(function(i,j){return rank(j)-rank(i)||row[j]-row[i]})[0]
   }
   o.step=function(){
     if(delay&&!--delay){
-      if(dice<0)advance(false);else if(!dice)roll();else if(turn){
+      if(dice<0)advance(false);else if(!dice)roll();else if(!human(turn)){
         var a=options();
-        play(rand(3)<=D?best():a[rand(a.length)])
+        play(rand(100)<[45,80,100][o.local?1:D]?best():a[rand(a.length)])
       }
     }
   }
   o.input=function(t,x,y){
-    if(t||turn||dice<=0)return;
+    if(t||!human(turn)||dice<=0)return;
     var k=b.at(x,y);
     options().some(function(i){
-      if(cell(0,i)==k){
+      if(cell(turn,i)==k){
         play(i);
         return true
       }
     })
   }
   o.hint=function(){
-    if(turn||dice<0)return;
+    if(!human(turn)||dice<0)return;
     if(!dice)roll();
     if(dice>0)tip=best()
   }
   o.draw=function(){
-    o.info=['Twój ruch','Zielony','Niebieski','Żółty'][turn]+(dice?'    '+A(dice):'');
+    o.info=(o.local?['Ruch: czerwony','Zielony bot','Ruch: niebieski','Żółty bot']:['Twój ruch','Zielony','Niebieski','Żółty'])[turn]+(dice?'    '+A(dice):'');
     b.base();
     track.forEach(function(k,i){
       b.tile(k,i%10==0?colors[F(i/10)]:white)
@@ -106,11 +128,12 @@ games[23]=function(o){
         dot(b.x(k),b.y(k),25,navy);
         dot(b.x(k),b.y(k),20,colors[t]);
         txt(i+1,b.x(k),b.y(k),21,navy);
-        if(!turn&&!t&&dice>0&&options().indexOf(i)>=0)dot(b.x(k)+15,b.y(k)-16,tip==i?13:7,tip==i?gold:mint)
+        if(quiet()&&!turn&&!t&&dice>0&&best()==i)whisper(b.x(k)-17,b.y(k)+17)
+        if(human(turn)&&t==turn&&dice>0&&options().indexOf(i)>=0)dot(b.x(k)+15,b.y(k)-16,tip==i?13:7,tip==i?gold:mint)
       })
     })
     btn(842,310,156,61,dice?String(A(dice)):'Rzuć',function(){
-      if(!turn&&!dice)roll()
-    },turn?null:gold)
+      if(human(turn)&&!dice)roll()
+    },human(turn)?gold:null)
   }
 }

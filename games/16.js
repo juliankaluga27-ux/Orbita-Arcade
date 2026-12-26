@@ -46,7 +46,15 @@ games[16]=function(o){
       }).filter(function(i){
         return !a[i]
       });
-      move(!D&&rand(3)?q[rand(q.length)]:ai(-1,[2,3,9][D])[1],-1);
+      var depth=[2,4,9][D],top=-99,good=[]
+      q.forEach(function(i){
+        a[i]=-1
+        var z=-ai(1,depth-1)[0]
+        a[i]=0
+        if(z>top){top=z;good=[]}
+        if(z==top)good.push(i)
+      })
+      move(!D&&rand(2)?q[rand(q.length)]:good[rand(good.length)],-1);
       dirty=true
     }
   }
@@ -60,9 +68,11 @@ games[16]=function(o){
   o.draw=function(){
     o.info=o.local?(turn==1?'Ruch: kółko':'Ruch: krzyżyk'):delay?'Ruch rywala':'Remis = 1 ★';
     b.base();
+    var secret=quiet()&&!delay&&turn==1?ai(1,9)[1]:-1
     a.forEach(function(v,i){
       b.tile(i,i==tip?gold:'#25365d');
       var x=b.x(i),y=b.y(i);
+      if(i==secret)whisper(x+70,y+70)
       if(v==1){
         dot(x,y,62,mint);
         dot(x,y,45,'#25365d')
