@@ -1,8 +1,8 @@
 games[1]=function(o){
   var TOP=98,LOW=739,x,y,u,v,p=414,b=414,oldP=414,oldB=414,score=0,bot=0,delay=0,time=0,rally=0,best=0,serve=-1
   // Speed, reaction time in frames, misjudgement in points and the share of shots aimed away from the player.
-  var skill=o.local?null:{pace:[5.4,6.4,7,8.3][D]+L*.18,wait:[15,11,8,5][D],miss:[98,95,102,112][D],aim:[0,.2,.3,.58][D]}
-  var half=o.local?[78,78]:[86-5*D,[62,64,66,68][D]],plan=null,bonus=null,grow=[0,0],shield=[0,0],trail=[],saved=0
+  var skill=o.local?null:{pace:[5.4,6.4,7,8.3,9.6][D]+L*.18,wait:[15,11,8,5,3][D],miss:[98,95,102,112,104][D],aim:[0,.2,.3,.58,.75][D]}
+  var half=o.local?[78,78]:[86-4.5*D,[62,64,66,68,70][D]],plan=null,bonus=null,grow=[0,0],shield=[0,0],trail=[],saved=0
   function reset(){
     x=512
     y=414

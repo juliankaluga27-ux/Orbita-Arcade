@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 4.0 beta – 12 nowych gier i poziom Mistrz w grach z botem oraz w Unblock (10 najtrudniejszych plansz). Bitwa morska, Czarne i białe oraz Cymbergaj także dla dwóch osób.
 - 3.9 beta – nowy Pong z bonusami, mądrzejszym botem i poziomem Bardzo trudny. Tryb 2 osoby w Pongu, Piłce na kartce i Chińczyku. Mądrzejsze boty w grach planszowych, wyścigach i grach z wężami.
 - 3.8 beta – naprawiony przycisk II, który w poziomie nie otwierał pauzy i nie pozwalał wyjść z gry. Własne Elo bota w szachach i warcabach (400–2200). Prostszy etap 6 w Zdradliwych komnatach.
 - 3.7 beta – prawdziwy silnik szachowy i warcabowy liczący w tle, z automatycznym limitem na słabszych urządzeniach. Warcaby domyślnie na zasadach polskich z latającą damą, do wyboru także plansza 10×10.

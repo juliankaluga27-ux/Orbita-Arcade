@@ -661,7 +661,7 @@ function askEngine(question,done){
   stopEngine()
   startEngineWorker()
   var ticket=engineTicket,timer
-  if(engineSpeed&&engineSpeed<12)question.ms=Math.min(question.ms,1100)
+  if(engineSpeed&&engineSpeed<12)question.ms=Math.min(question.ms,question.ms>4000?2400:1100)
   function finish(answer){
     if(ticket!=engineTicket)return
     clearTimeout(timer)
@@ -689,6 +689,6 @@ function askEngine(question,done){
 // Three strengths: a shallow look with occasional slips, a short search, and the full engine.
 function engineLimits(level,game){
   if(level==3)return {depth:40,ms:2200,elo:eloOf(game)}
-  return [{depth:1,ms:200},{depth:4,ms:600},{depth:40,ms:2200}][level]
+  return [{depth:1,ms:200},{depth:4,ms:600},{depth:40,ms:2200},null,{depth:60,ms:5000,master:true}][level]
 }
 function engineNote(answer){return answer&&answer.depth?'Głębokość '+answer.depth:''}

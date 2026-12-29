@@ -1,6 +1,6 @@
-# Orbita Arcade 3.9 beta
+# Orbita Arcade 4.0 beta
 
-Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
+Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -15,6 +15,13 @@ Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.0
+
+- Dwanaście nowych gier: Kosmiczny górnik, Leśny łucznik, Podwodny nurek, Rytm świateł, Magazynier robot, Promień i lustra, Połącz rury, Obrazki z liczb, Bitwa morska, Czarne i białe, Obrona ogrodu i Cymbergaj. Grafika, etapy i melodie są własne.
+- Bitwa morska, Czarne i białe oraz Cymbergaj mają grę z botem i tryb 2 osoby.
+- Poziom Mistrz w Pongu, szachach, warcabach, Czterech w rzędzie, Piłce na kartce i trzech nowych grach z botem. W szachach i warcabach silnik liczy do około 5 sekund na ruch.
+- Unblock ma 10 plansz na poziomie Mistrz. Najkrótsze rozwiązania mają od 36 do 41 ruchów.
 
 ## Zmiany w 3.9
 
@@ -84,4 +91,4 @@ Polski zestaw 44 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js i boty nowych gier w test_new.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.

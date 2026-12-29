@@ -101,7 +101,7 @@ games[33]=function(o){
       var next=order[plan.n++]
       if(landing(next)>=0){
         // A deeper look has a time limit; the finished shallower one stays valid.
-        cut=plan.kept?Date.now()+90:0
+        cut=plan.kept?Date.now()+(D==4?170:90):0
         late=false
         var z=tryColumn(next,-1,plan.depth,plan.z,9999)
         cut=0
@@ -111,7 +111,7 @@ games[33]=function(o){
       if(plan.n<W)return
       // A quick device looks further ahead; a slow one answers with what it has.
       var spent=Date.now()-plan.began
-      if(plan.depth<[1,4,11][D]&&spent<[0,60,110][D]&&A(plan.z)<900){
+      if(plan.depth<[1,4,11,11,20][D]&&spent<[0,60,110,110,700][D]&&A(plan.z)<900){
         order.sort(function(q,r){return (r==plan.col)-(q==plan.col)||A(q-3)-A(r-3)})
         plan={n:0,z:-9999,col:-1,depth:plan.depth+1,began:Date.now(),kept:[plan.col,plan.z]}
         return
@@ -125,7 +125,7 @@ games[33]=function(o){
       }
       drop(col,-1)
       dirty=true
-    }else if(delay&&!--delay)plan={n:0,z:-9999,col:-1,depth:[1,3,5][D],began:Date.now()}
+    }else if(delay&&!--delay)plan={n:0,z:-9999,col:-1,depth:[1,3,5,5,6][D],began:Date.now()}
   }
   o.input=function(t,x,y){
     if(!t&&x>=171&&x<829&&y>84)o.play(F((x-171)/94))

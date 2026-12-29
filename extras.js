@@ -11,7 +11,9 @@ scoreGames.push(30,31)
 var publicGames=seq(29,function(i){return i})
 var badges={},touchPanel={},ownScene=[],singleLevel=[11]
 // The games added in 3.5 have one normal level. Some of them offer more packs of stages instead.
-var normalOnly=[35,36,37,38,40,41,42,44,45,46],stagePacks={34:2,39:2,43:4}
+var normalOnly=[35,36,37,38,40,41,42,44,45,46,47,48,49,50,57],stagePacks={34:2,39:2,43:4,51:3,52:3,53:3,54:3}
+// Games with a rival (and Unblock) offer the Master level, kept as difficulty 4.
+var masterGames=[1,9,15,18,24,33,55,56,58]
 function isPublic(i){return publicGames.indexOf(i)>=0}
 function addGame(i,name,group,text,extra){
   names[i]=name
@@ -69,6 +71,43 @@ addGame(46,'Ewolucja stworków',2,'Przeciągnij stworka na takiego samego, żeby
   dot(0,4,31,'#8ddc5a');dot(-11,-4,9,white);dot(11,-4,9,white);dot(-10,-3,4,navy);dot(12,-3,4,navy);line(-12,-24,-20,-40,'#8ddc5a',6);line(12,-24,20,-40,'#8ddc5a',6)
 }})
 
+addGame(47,'Kosmiczny górnik',1,'Steruj statkiem krótkimi zrywami. Zbierz wszystkie kryształy i wyląduj powoli w bazie. Pilnuj paliwa.',{scene:1,panel:['Lewo','Prawo','Ciąg'],badge:function(){
+  dot(0,-8,20,'#e9eefc');dot(0,-12,10,'#4fb7ff');line(-12,8,-20,26,white,4);line(12,8,20,26,white,4);box(-34,28,68,8,mint,3)
+}})
+addGame(48,'Leśny łucznik',1,'Odciągnij palec jak cięciwę i puść. Trafiaj w środek ruchomej tarczy. Wiatr znosi strzałę, a balon daje dodatkową.',{score:1,scene:1,panel:'Odciągnij palec i puść',badge:function(){
+  dot(8,0,32,'#f5f5f5');dot(8,0,21,'#5b9dff');dot(8,0,10,gold);line(-42,14,6,1,'#8a5a33',5)
+}})
+addGame(49,'Podwodny nurek',1,'Prowadź nurka palcem. Zbieraj skarby, omijaj meduzy i wracaj na łódź, zanim skończy się powietrze.',{scene:1,panel:'Prowadź palcem także tutaj',badge:function(){
+  box(-32,-4,52,24,'#24364f',11);dot(22,6,15,'#ffd3a6');box(16,-2,20,13,'#7fe3ff',4);dot(24,-24,6,'#bdefff');dot(34,-36,4,'#bdefff')
+}})
+addGame(50,'Rytm świateł',1,'Dotykaj torów, gdy kółka wchodzą w obręcze. Każdy etap ma własną melodię. Długa seria mnoży punkty.',{score:1,scene:1,panel:['1','2','3','4'],badge:function(){
+  ;[red,gold,mint,'#a891ff'].forEach(function(q,i){dot(-30+i*20,-20+i%3*20,10,q)});line(-40,34,40,34,white,4)
+}})
+addGame(51,'Magazynier robot',2,'Przesuwaj palcem albo dotykaj pól. Robot pcha skrzynie na zielone znaki, ale nie umie ich ciągnąć.',{square:1,badge:function(){
+  box(-34,-6,34,34,'#d08a45',5,'#7c4a20');box(6,-16,30,44,'#5b7cff',7);dot(15,-4,4,white);dot(27,-4,4,white)
+}})
+addGame(52,'Promień i lustra',2,'Dotykaj luster, żeby je obrócić. Promień musi przejść przez wszystkie kryształy.',{square:1,badge:function(){
+  line(-40,20,6,20,'#ff6b8a',6);line(6,20,6,-38,'#ff6b8a',6);line(-10,36,24,4,'#7fd8ff',8);dot(6,-28,9,gold)
+}})
+addGame(53,'Połącz rury',2,'Dotykaj rur, żeby je obrócić. Doprowadź wodę ze źródła do każdego kwiatka.',{square:1,badge:function(){
+  line(-38,14,0,14,'#55c8ff',14);line(0,14,0,-16,'#55c8ff',14);for(var i=0;i<5;i++)dot(cos(i*TA/5)*12,sin(i*TA/5)*12-24,8,'#ff8fc4');dot(0,-24,7,gold)
+}})
+addGame(54,'Obrazki z liczb',2,'Liczby mówią, ile pól pod rząd zamalować w wierszu i kolumnie. Odkryj ukryty obrazek.',{square:1,badge:function(){
+  for(var i=0;i<16;i++)box(-36+i%4*18,-36+F(i/4)*18,16,16,31582>>i&1?mint:'rgba(255,255,255,.25)',3)
+}})
+addGame(55,'Bitwa morska',3,'Ustaw flotę i zatop statki rywala. Po trafieniu strzelasz jeszcze raz. Statki nie stykają się ze sobą.',{square:1,round:1,badge:function(){
+  box(-36,4,72,20,'#8ea3bd',9);box(-12,-14,24,18,'#e6eef8',4);line(0,-14,0,-34,white,4);line(-40,32,40,32,'#4fb7ff',6)
+}})
+addGame(56,'Czarne i białe',3,'Zamknij pionki rywala między swoimi, a zmienią kolor. Wygrywa ten, kto ma ich na końcu więcej.',{square:1,round:1,badge:function(){
+  box(-38,-38,76,76,'#1f6d58',9);dot(-17,-17,15,white);dot(17,-17,15,navy);dot(-17,17,15,navy);dot(17,17,15,white)
+}})
+addGame(57,'Obrona ogrodu',3,'Sadź rośliny przy ścieżce i ulepszaj je. Nie wpuść szkodników do domu. Fale stają się coraz silniejsze.',{square:1,score:1,badge:function(){
+  box(-40,18,80,14,'#d9b483',4);box(-22,-26,20,42,'#3f9e54',9);dot(18,10,12,'#b05a7a');dot(22,6,3,white)
+}})
+addGame(58,'Cymbergaj',1,'Przesuwaj tłuk po swojej połowie i wbij krążek do bramki rywala. Gra się do pięciu punktów.',{scene:1,round:1,panel:'Przesuwaj palcem także tutaj',badge:function(){
+  box(-42,-30,84,60,'#e9f4fb',10);line(0,-30,0,30,red,3);dot(-24,6,13,'#21b89a');dot(26,-6,13,red);dot(4,8,8,navy)
+}})
+
 // Best results from the former easy, normal and hard levels move to the only level that is left.
 if(!save.normal36){
   normalOnly.forEach(function(i){
@@ -105,6 +144,7 @@ function paintTouchPanel(panel){
 function panelX(panel,x){
   if(typeof panel=='string')return (x-96)/.5625
   if(panel.length==3)return x<264?87:x<510?214:890
+  if(panel.length==4)return 287+limit(F((x-14)/185),0,3)*150
   return x<384?200:824
 }
 // Landscape buttons drawn over the picture, in the same places as input reads them.
@@ -128,7 +168,10 @@ var boardModes={
   24:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
   15:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
   16:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
-  33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']]
+  33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
+  55:[['Z botem','bot'],['2 osoby','local']],
+  56:[['Z botem','bot'],['2 osoby','local']],
+  58:[['Z botem','bot'],['2 osoby','local']]
 }
 // Draughts rules: long kings fly along the whole diagonal, most makes the largest capture obligatory.
 var draughtsVariants=[
@@ -274,6 +317,21 @@ function sound(kind){
     })
   }catch(ignore){}
 }
+// One note of a melody.
+function playNote(pitch,length,volume,shape){
+  if(save.mute||!audio)return
+  try{
+    var tone=audio.createOscillator(),level=audio.createGain(),at=audio.currentTime
+    tone.type=shape
+    tone.frequency.value=pitch
+    level.gain.setValueAtTime(volume,at)
+    level.gain.exponentialRampToValueAtTime(.001,at+length)
+    tone.connect(level)
+    level.connect(audio.destination)
+    tone.start(at)
+    tone.stop(at+length+.02)
+  }catch(ignore){}
+}
 function toggleSound(){
   save.mute=!save.mute
   persist()
@@ -378,7 +436,7 @@ var tour=[
   ['Wybierz grę','Przesuwaj palcem po liście. Na górze możesz wpisać nazwę gry albo wybrać rodzaj. Zakładka Ostatnie pokazuje gry, w które grasz.'],
   ['Rozpocznij rundę','Dotknij gry. Wybierz dostępny tryb lub etap. Po naciśnięciu Graj aplikacja wczyta wybraną grę.'],
   ['Sterowanie i pauza','Sprawdź opis gry przed startem. W platformówkach trzymaj kierunek i naciśnij Skok drugim palcem. II otwiera pauzę.'],
-  ['Graj we dwoje','W szachach, warcabach, kółku i krzyżyku, Czterech w rzędzie, Pongu, Piłce na kartce i Chińczyku wybierz 2 osoby. Trzy pierwsze gry mają też tryb Online z kodem pokoju.'],
+  ['Graj we dwoje','W szachach, warcabach, kółku i krzyżyku, Czterech w rzędzie, Pongu, Cymbergaju, Bitwie morskiej i kilku innych wybierz 2 osoby. Trzy pierwsze gry mają też tryb Online z kodem pokoju.'],
   ['Graj w pionie lub w poziomie','Obróć iPada, żeby zmienić układ. Jeśli gra zapauzuje, stuknij Wznów. Pomoc w menu pozwala wrócić do przewodnika.']
 ]
 function paintTour(){

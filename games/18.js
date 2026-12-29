@@ -255,8 +255,9 @@ function chessSelect(vertical){
   })
   if(choice=='online')return inkSelect(vertical,'chess',y+120)
   if(choice=='bot'){
-    ;['Łatwy','Normalny','Trudny','Własne Elo'].forEach(function(label,i){
-      btn(x+i*w/4,y+80,w/4-9,56,label,function(){
+    ;[['Łatwy',0],['Normalny',1],['Trudny',2],['Mistrz',4],['Własne Elo',3]].forEach(function(row,n){
+      var label=row[0],i=row[1]
+      btn(x+n*w/5,y+80,w/5-9,56,label,function(){
         D=i
         save.d18=i
         persist()

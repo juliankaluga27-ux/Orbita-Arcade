@@ -135,7 +135,7 @@ games[24]=function(o){
       plan=null
       if(!D&&rand(4)==0)j=free[rand(free.length)]
       play(j)
-    }else if(delay&&!--delay)plan=newPlan(1,[2,6,30][D],[200,500,1300][D])
+    }else if(delay&&!--delay)plan=newPlan(1,[2,6,30,30,60][D],[200,500,1300,1300,3200][D])
   }
   o.input=function(t,X,Y){
     if(!t&&(!turn||o.local))opts(p).some(function(i){

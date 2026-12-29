@@ -9,15 +9,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const [pong,ball,rest]=await Promise.all([open(),open(),open()])
   await Promise.all([(async()=>{
     // A model of a decent player: limited speed, late reaction and misjudged landings.
-    const wins=await pong.evaluate(()=>[0,1,2,3].map(level=>{let won=0,length=0;const games=60
+    const wins=await pong.evaluate(()=>[0,1,2,3,4].map(level=>{let won=0,length=0;const games=60
       for(let n=0;n<games;n++){save.boardMode1='bot';save.stages1=false;id=1;D=level;startRound();seed+=n*7919;let want=414,wait=0,last=0
         for(let t=0;t<40000&&mode==='play';t++){tick++;const q=g.probe();if(q.u<0&&last>=0){wait=8;want=null}last=q.u
           if(q.u<0&&wait-->0);else if(q.u<0&&want===null)want=q.land+(Math.random()-.5)*2*(45+Math.abs(q.v)*3+Math.abs(q.u)*2)+(Math.random()-.5)*60;else if(q.u>0)want=414
           const to=want===null?q.p:q.p+Math.max(-13,Math.min(13,want-q.p));g.input(1,60,to);g.step();length++}
         if(mode==='play')throw Error('Endless pong');won+=mode==='won'}
       return [Math.round(won/games*100),Math.round(length/games/30)]}))
-    console.log('Pong, player wins % and seconds per match, easy to very hard:',JSON.stringify(wins))
-    assert(wins[0][0]>wins[1][0]&&wins[1][0]>wins[2][0]&&wins[2][0]>wins[3][0]&&wins[3][0]>0&&wins[3][0]<40)
+    console.log('Pong, player wins % and seconds per match, easy to master:',JSON.stringify(wins))
+    assert(wins[0][0]>wins[1][0]&&wins[1][0]>wins[2][0]&&wins[2][0]>wins[3][0]&&wins[3][0]>wins[4][0]&&wins[4][0]>0&&wins[3][0]<40)
     await pong.evaluate(()=>{save.boardMode1='local';id=1;D=1;startRound();g.input(0,60,200);g.input(0,900,600);if(g.probe().p!==200||g.probe().b!==600)throw Error('Two paddles');for(let i=0;i<90;i++)g.step();paint()})
     await pong.screenshot({path:'pong-review.png'})
     const ends=await pong.evaluate(()=>{for(let t=0;t<40000&&mode==='play';t++)g.step();return g.result});assert(/Wygrywa/.test(ends))

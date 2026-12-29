@@ -10,13 +10,13 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '3.9'
-build = '15'
+version = '4.0'
+build = '16'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
 core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'boot.js']
-lazy_scripts = ['stories.js', 'engine.js'] + [f'games/{i}.js' for i in range(47)]
+lazy_scripts = ['stories.js', 'engine.js'] + [f'games/{i}.js' for i in range(59)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 resources = core + lazy_scripts + images + ['Icon.png', 'Icon@2x.png']
 
@@ -62,7 +62,7 @@ Maintainer: Orbita Arcade
 Section: Games
 Depends: firmware (>= 9.0), firmware (<< 11.0)
 Conflicts: pl.orbita.arcade.modern
-Description: 44 gry arcade, logiczne i planszowe po polsku. Wersja ARMv7 dla iPada.
+Description: 56 gier arcade, logiczne i planszowe po polsku. Wersja ARMv7 dla iPada.
 ''', encoding='utf-8')
 for script in ['postinst', 'postrm']:
     path = control / script
@@ -137,7 +137,7 @@ Depends: firmware (>= {minimum})
 Conflicts: {bundle}
 Replaces: {bundle}
 Installed-Size: {sum(map(len, signed_files.values())) // 1024 + 1}
-Description: 44 gry arcade, logiczne i planszowe po polsku. Wersja ARM64 na iPhone'a i iPada.
+Description: 56 gier arcade, logiczne i planszowe po polsku. Wersja ARM64 na iPhone'a i iPada.
 ''', encoding='utf-8')
         (control / 'postinst').write_text(
             f'#!/bin/sh\nuicache -p {location} >/dev/null 2>&1 || uicache -a >/dev/null 2>&1 || uicache >/dev/null 2>&1 || true\nexit 0\n')
@@ -172,5 +172,5 @@ for path in lazy_scripts + images:
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

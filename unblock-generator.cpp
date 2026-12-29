@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <iostream>
+#include <string>
 #include <queue>
 #include <random>
 #include <unordered_map>
@@ -17,6 +18,9 @@ struct Puzzle {
     std::vector<Block> blocks;
     int optimum = 0;
 };
+
+// Shortest accepted solution: 22 moves for Hard, 32 for Master.
+int minimum = 22;
 
 Puzzle findPuzzle(std::mt19937& random) {
     std::vector<Block> blocks{{4,2,0,2}};
@@ -86,7 +90,7 @@ Puzzle findPuzzle(std::mt19937& random) {
     auto full=distance(false), noRetreat=distance(true);
     int best=-1;
     for(std::size_t i=0;i<states.size();i++){
-        if(noRetreat[i]!=-1 || full[i]<22 || (best>=0 && full[best]>=full[i]))continue;
+        if(noRetreat[i]!=-1 || full[i]<minimum || (best>=0 && full[best]>=full[i]))continue;
         best=i;
     }
     if(best<0)return {};
@@ -98,11 +102,14 @@ Puzzle findPuzzle(std::mt19937& random) {
     return {blocks,full[best]};
 }
 
-int main(){
-    std::mt19937 random(1382137);
+int main(int argc,char** argv){
+    // Usage: unblock-generator [seed] [minimum moves] [count]
+    std::mt19937 random(argc>1?std::stoi(argv[1]):1382137);
+    if(argc>2)minimum=std::stoi(argv[2]);
+    unsigned wanted=argc>3?std::stoi(argv[3]):12;
     std::vector<Puzzle> pool;
     std::unordered_set<std::string> geometry;
-    for(int i=0;pool.size()<12;i++){
+    for(int i=0;pool.size()<wanted;i++){
         auto p=findPuzzle(random);
         if(!p.optimum)continue;
         std::vector<std::string> profiles;
@@ -117,8 +124,8 @@ int main(){
     }
     std::sort(pool.begin(),pool.end(),[](auto& a,auto& b){return a.optimum<b.optimum;});
     std::cout<<"[";
-    for(unsigned i=2;i<pool.size();i++){
-        if(i>2)std::cout<<",";
+    for(unsigned i=argc>1?0:2;i<pool.size();i++){
+        if(i>(argc>1?0:2))std::cout<<",";
         std::cout<<"[";
         for(unsigned j=0;j<pool[i].blocks.size();j++){
             if(j)std::cout<<",";

@@ -168,8 +168,8 @@ function modeControls(vertical){
   if(!hasModes(id))return false
   var main=classic(id)
   if(pairMode()){
-    txt(id==1?'Lewa połowa ekranu to lewa paletka, prawa to prawa.':id==23?'Gracie czerwonymi i niebieskimi. Resztą kierują boty.':'Gracie na jednym urządzeniu, na zmianę.',vertical?384:512,vertical?670:440,26,gold,'center',vertical?710:820)
-    txt(id==1?'Wygrywa ten, kto pierwszy zdobędzie 5 punktów.':'Po ruchu podajcie sobie urządzenie.',vertical?384:512,vertical?716:488,22)
+    txt(id==1?'Lewa połowa ekranu to lewa paletka, prawa to prawa.':id==58?'Lewa połowa ekranu to zielony tłuk, prawa to czerwony.':id==23?'Gracie czerwonymi i niebieskimi. Resztą kierują boty.':'Gracie na jednym urządzeniu, na zmianę.',vertical?384:512,vertical?670:440,26,gold,'center',vertical?710:820)
+    txt(id==1?'Wygrywa ten, kto pierwszy zdobędzie 5 punktów.':id==58?'Wygrywa ten, kto pierwszy zdobędzie 5 punktów.':'Po ruchu podajcie sobie urządzenie.',vertical?384:512,vertical?716:488,22)
     if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
     else btn(369,586,286,72,'GRAJ',start,gold)
     return true
@@ -187,6 +187,7 @@ function modeControls(vertical){
   var note=isEndless()?'Graj do utraty żyć. Wynik zapisuje się po zakończeniu.':'Bez wyboru etapu. Każda partia zaczyna się od początku.'
   if(id==27)note='Co piąta fala to boss. Pokonaj go, żeby odzyskać życie.'
   if(id==45)note='Masz 90 sekund. Połykaj coraz większe przedmioty.'
+  if(id==57)note='Ogród ma 10 serc. Sprawdź, ile fal wytrzyma.'
   if(id==46)note='Hodowla zapisuje się sama. Możesz do niej wrócić w każdej chwili.'
   if(id==21)note='Ustaw kolonię i obserwuj ją bez limitu pokoleń.'
   var x=vertical?384:512,y=vertical?686:485
@@ -209,8 +210,8 @@ function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
 function levelPacks(i){
   if(normalOnly.indexOf(i)>=0)return [1]
   if(singleLevel.indexOf(i)>=0)return [0]
-  if(i==1||hasElo(i))return [0,1,2,3]
-  return seq(stagePacks[i]||(i==14?4:3),function(d){return d})
+  var packs=seq(stagePacks[i]||(i==14||i==1||hasElo(i)?4:3),function(d){return d})
+  return masterGames.indexOf(i)>=0?packs.concat(4):packs
 }
 function difficultyCount(i){return levelPacks(i).length}
 function total(i){
