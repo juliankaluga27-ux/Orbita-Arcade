@@ -108,6 +108,10 @@ addGame(58,'Cymbergaj',1,'Przesuwaj tłuk po swojej połowie i wbij krążek do 
   box(-42,-30,84,60,'#e9f4fb',10);line(0,-30,0,30,red,3);dot(-24,6,13,'#21b89a');dot(26,-6,13,red);dot(4,8,8,navy)
 }})
 
+// Sudoku keeps its stages and adds random boards without end.
+roundGames.push(14)
+if(save.stages14===undefined)save.stages14=true
+
 // Best results from the former easy, normal and hard levels move to the only level that is left.
 if(!save.normal36){
   normalOnly.forEach(function(i){
@@ -191,16 +195,18 @@ function rulesButton(x,y,w,h){
 var eloLow=400,eloHigh=2200
 function hasElo(i){return i==18||i==15&&classic(15)}
 function customElo(){return D==3&&hasElo(id)&&!pairMode()}
+// Stockfish reaches further than the Orbita engine.
+function eloTop(){return id==18&&typeof stockfishUsable=='function'&&stockfishUsable()?3150:eloHigh}
 function eloOf(i){return save['elo'+i]||1000}
 function setElo(value){
-  save['elo'+id]=limit(R(value/50)*50,eloLow,eloHigh)
+  save['elo'+id]=limit(R(value/50)*50,eloLow,eloTop())
   persist()
   dirty=true
 }
 function eloRow(x,y,h){
   btn(x,y,100,h,'− 100',function(){setElo(eloOf(id)-100)})
   btn(x+110,y,200,h,'Elo '+eloOf(id),function(){
-    askOrbita('Elo bota ('+eloLow+'–'+eloHigh+')','elo',function(value){if(+value)setElo(+value)})
+    askOrbita('Elo bota ('+eloLow+'–'+eloTop()+')','elo',function(value){if(+value)setElo(+value)})
   },mint)
   btn(x+320,y,100,h,'+ 100',function(){setElo(eloOf(id)+100)})
 }

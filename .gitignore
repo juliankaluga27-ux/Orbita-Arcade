@@ -4,3 +4,4 @@ debroot/
 __pycache__/
 node_modules/
 *-review.png
+stockfish/data.js

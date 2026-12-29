@@ -1,4 +1,4 @@
-# Orbita Arcade 4.0 beta
+# Orbita Arcade 4.1 beta
 
 Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
@@ -15,6 +15,12 @@ Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.1
+
+- Szachy: na urządzeniach z iOS 16.4 i nowszym na poziomach Trudny i Mistrz gra Stockfish 19 w lekkiej wersji. Trudny jest ograniczony do około 2200 Elo, a Mistrz gra pełną siłą. Własne Elo sięga 3150. Gdy Stockfish jest niedostępny, gra silnik Orbity.
+- Stockfish jest dołączony bez zmian na licencji GNU GPL 3. Tekst licencji, autorzy i adres kodu źródłowego są w katalogu `stockfish`. Pakiety ARMv7 go nie zawierają.
+- Sudoku: tryb Losowa plansza na poziomach Bardzo prosty, Łatwy, Normalny i Trudny. Każda plansza ma jedno rozwiązanie. Dotychczasowe etapy i gwiazdki zostają.
 
 ## Zmiany w 4.0
 
@@ -91,4 +97,4 @@ Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js i boty nowych gier w test_new.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js boty nowych gier w test_new.js i test Stockfisha w test_stockfish.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.

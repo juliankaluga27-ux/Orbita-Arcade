@@ -153,7 +153,7 @@ var scoreGames=[0,3,4,26,27,28],roundGames=[1,15,16,18,19,21,23,24]
 function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
 function classic(i){return hasModes(i)&&!save['stages'+i]}
 function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
-function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':'Partia'}
+function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':i==14?'Losowa plansza':'Partia'}
 function stageLabel(){return classic(id)?modeName(id):'Etap '+(L+1+(stagePacks[id]?D*10:0))}
 function hasNextStage(){return L<9||stagePacks[id]&&D<stagePacks[id]-1}
 function bestKey(){return 'best21-'+id+'-'+D}
@@ -187,6 +187,7 @@ function modeControls(vertical){
   var note=isEndless()?'Graj do utraty żyć. Wynik zapisuje się po zakończeniu.':'Bez wyboru etapu. Każda partia zaczyna się od początku.'
   if(id==27)note='Co piąta fala to boss. Pokonaj go, żeby odzyskać życie.'
   if(id==45)note='Masz 90 sekund. Połykaj coraz większe przedmioty.'
+  if(id==14)note='Za każdym razem nowa plansza z jednym rozwiązaniem.'
   if(id==57)note='Ogród ma 10 serc. Sprawdź, ile fal wytrzyma.'
   if(id==46)note='Hodowla zapisuje się sama. Możesz do niej wrócić w każdej chwili.'
   if(id==21)note='Ustaw kolonię i obserwuj ją bez limitu pokoleń.'

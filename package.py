@@ -2,6 +2,7 @@ from pathlib import Path
 from native import make
 import sign
 import base64
+import json
 import plistlib
 import shutil
 import subprocess
@@ -10,14 +11,22 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '4.0'
-build = '16'
+version = '4.1'
+build = '17'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
 core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'boot.js']
-lazy_scripts = ['stories.js', 'engine.js'] + [f'games/{i}.js' for i in range(59)]
+lazy_scripts = ['stories.js', 'engine.js', 'stockfish.js'] + [f'games/{i}.js' for i in range(59)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
+# Stockfish stays unchanged in its own folder. One script carries both files, because pages opened from disk cannot fetch.
+stockfish = Path('stockfish')
+(stockfish / 'data.js').write_text('var stockfishFiles=' + json.dumps({
+    'js': (stockfish / 'stockfish-19-lite-single.js').read_text(encoding='utf-8'),
+    'wasm': base64.b64encode((stockfish / 'stockfish-19-lite-single.wasm').read_bytes()).decode('ascii'),
+}, ensure_ascii=False).replace('</', '<\\/') + '\n', encoding='utf-8')
+# Only for 64-bit devices; the ARMv7 packages keep the Orbita engine alone.
+modern_only = ['stockfish/data.js', 'stockfish/Copying.txt', 'stockfish/README.md']
 resources = core + lazy_scripts + images + ['Icon.png', 'Icon@2x.png']
 
 orientations = [
@@ -93,7 +102,7 @@ def png(image):
     return data.getvalue()
 
 
-modern_files = {rel: Path(rel).read_bytes() for rel in resources}
+modern_files = {rel: Path(rel).read_bytes() for rel in resources + modern_only}
 with Image.open('Icon@2x.png') as icon:
     for name, size in [('Icon-Phone@2x', 120), ('Icon-Phone@3x', 180), ('Icon-Pad', 76), ('Icon-Pad@2x', 152)]:
         modern_files[name + '.png'] = png(icon.resize((size, size), Image.Resampling.LANCZOS))
@@ -161,7 +170,7 @@ for script in core[1:]:
     html = html.replace(f'<script src="{script}"></script>',
                         '<script>' + Path(script).read_text() + '</script>')
 payload = []
-for path in lazy_scripts + images:
+for path in lazy_scripts + ['stockfish/data.js'] + images:
     if path.endswith('.js'):
         content = Path(path).read_text()
         assert '</script' not in content.lower()
@@ -172,5 +181,5 @@ for path in lazy_scripts + images:
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + ['native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

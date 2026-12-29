@@ -1,5 +1,5 @@
 games[18]=function(o){
-  var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess
+  var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess
   o.local=local
   o.freeChessHints=!!save.chessHintNext
   if(o.freeChessHints){delete save.chessHintNext;persist()}
@@ -11,9 +11,11 @@ games[18]=function(o){
     z=chessNext(z,[index(q),index(q.slice(2))])
   })
   var legal=chessMoves(z)
+  if(!local&&stockfishLevel(D))wakeStockfish(function(){})
   function play(m,freeMove){
     var kingCaptured=A(z.a[m[1]])==6
     hist.push(z);
+    played.push(m)
     if(freeMove){
       var tiles=z.a.slice()
       var piece=tiles[m[0]]
@@ -45,7 +47,7 @@ games[18]=function(o){
     if(z.turn<0&&!local)delay=12
   }
   // Positions since the last capture or pawn move, for spotting repetitions.
-  function line50(){return z.half?hist.slice(-z.half):[]}
+  function line50(steps){return z.half?(steps?played:hist).slice(-z.half):[]}
   o.probe=function(){return {z:z,legal:legal,thinking:thinking}}
   o.play=play
   o.step=function(){
@@ -59,8 +61,10 @@ games[18]=function(o){
       thinking=true
       dirty=true
       if(D==0&&rand(4)==0){reply={move:legal[rand(legal.length)]};return}
-      var limits=engineLimits(D,18)
-      askEngine({game:'chess',position:z,past:line50(),depth:limits.depth,ms:limits.ms,elo:limits.elo},function(answer){if(g===o)reply=answer||{move:legal[0]}})
+      var limits=engineLimits(D,18),strength=stockfishLevel(D)
+      // After a free Hacket move the other king may stand in check, which only the Orbita engine accepts.
+      if(attacked(z.a,z.a.indexOf(-z.turn*6),z.turn))strength=null
+      askChess({game:'chess',position:z,past:line50(),line:line50(true),depth:limits.depth,ms:limits.ms,elo:limits.elo},strength,function(answer){if(g===o)reply=answer||{move:legal[0]}})
     }
   }
   o.input=function(t,x,y){
@@ -83,6 +87,16 @@ games[18]=function(o){
   }
   o.hint=function(){
     if(delay||thinking||promo)return;
+    if(stockfishReady()&&!attacked(z.a,z.a.indexOf(-z.turn*6),z.turn)){
+      var at=z
+      say('Stockfish szuka ruchu…')
+      return askChess({game:'chess',position:z,past:line50(),line:line50(true),depth:12,ms:400},{elo:0,ms:500},function(answer){
+        if(g!==o||z!==at||!answer)return
+        sel=answer.move[0];tip=answer.move[1]
+        notice=''
+        dirty=true
+      })
+    }
     var m=chessBest(z,line50(),400);
     if(m){sel=m[0];tip=m[1]}
   }
@@ -120,7 +134,8 @@ games[18]=function(o){
           reply=last=null
           thinking=false
           z=hist.pop();
-          if(!local&&z.turn<0&&hist.length)z=hist.pop();
+          played.pop()
+          if(!local&&z.turn<0&&hist.length){z=hist.pop();played.pop()}
           delay=0;
           sel=tip=-1;
           legal=chessMoves(z)
@@ -272,5 +287,6 @@ function chessSelect(vertical){
     save.localChess=choice=='local'
     start()
   },gold)
+  if(choice=='bot')txt('Silnik: '+(stockfishLevel(D)?'Stockfish 19 (licencja GPL)':'Orbita'),vertical?384:512,y+(custom?310:270),17,'#afc3dc')
 }
 

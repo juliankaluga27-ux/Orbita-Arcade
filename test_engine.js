@@ -40,7 +40,7 @@ const rules=(size,long=true,most=true)=>({size,long,most})
     if(noWorker)await page.addInitScript(()=>{window.Worker=function(){throw Error('no workers')}})
     const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]
     await page.goto('file://'+path.resolve('Orbita-'+version+'.html'));await page.waitForFunction(()=>window.loaded===1)
-    const open=async(game,level,extra)=>{await page.evaluate(([game,level,extra])=>{Object.assign(save,extra);choose(game);D=level;start()},[game,level,extra||{}]);await page.waitForFunction(i=>mode==='play'&&id===i&&g.probe,game)}
+    const open=async(game,level,extra)=>{await page.evaluate(([game,level,extra])=>{Object.assign(save,extra);choose(game);D=level;start()},[game,level,extra||{}]);await page.waitForFunction(i=>mode==='play'&&id===i&&g.probe,game);await page.evaluate(()=>{stockfishFits=false})}
     // While the engine thinks, frames must keep coming.
     const reply=(play,turn)=>page.evaluate(([play,turn])=>new Promise(done=>{
       const back=new Function('return '+turn);new Function(play)()
