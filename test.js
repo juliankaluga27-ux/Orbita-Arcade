@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const { chromium } = require('playwright')
+const { chromium } = require('./test_setup')
 
 const version = /^version = '([^']+)'/m.exec(fs.readFileSync('package.py', 'utf8'))[1]
 const requested = []
@@ -38,6 +38,9 @@ async function run() {
     assert.equal(await page.evaluate(() => publicGames.length), 69)
     assert(!requested.some(f => f.startsWith('games/') || f.includes('world')))
     await page.touchscreen.tap(835, 48)
+    await page.waitForFunction(() => mode === 'settings')
+    await page.waitForTimeout(100)
+    await page.touchscreen.tap(740, 433)
     await page.waitForFunction(() => mode === 'tour' && buttons.length===2)
     for(let i=0;i<5;i++) {
       await page.touchscreen.tap(637, 626)

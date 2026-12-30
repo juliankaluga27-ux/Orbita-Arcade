@@ -1,5 +1,5 @@
 // Stockfish inside the packaged page: real moves, strength, hints, cancelling and every fallback. Also random Sudoku boards.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]
 ;(async()=>{
   const browser=await chromium.launch({args:['--no-sandbox']}),errors=[]
@@ -37,7 +37,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
   })(),(async()=>{
     // Files opened from disk without a server, the way the application does it. This folder is the ARMv7 build, so Stockfish is absent.
     const page=await open(folder);await chess(page,2);await page.evaluate(()=>g.play([52,36,0]));await answer(page)
-    assert.equal(await page.evaluate(()=>stockfishState),3);await page.close()
+    assert.deepEqual(await page.evaluate(()=>[stockfishPick(),eloTop()]),[0,2200]);await page.close()
   })(),(async()=>{
     const page=await open(html,()=>{delete window.WebAssembly});await chess(page,4);await page.evaluate(()=>g.play([52,36,0]));await answer(page)
     assert.deepEqual(await page.evaluate(()=>[stockfishFits,stockfishState,eloTop()]),[false,0,2200]);await page.close()

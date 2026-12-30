@@ -159,13 +159,7 @@ function home(){
   list.forEach(function(i,k){
     var x=26+cw*(k%cols),y=top+strip+F(k/cols)*dy-pan,w=cw-12;
     if(y>H||y<top-112)return
-    box(x,y,w,108,'#1b2b42',16);
-    box(x+11,y+12,84,84,palette[i%6],14);
-    badge(i,x+53,y+54,77)
-    txt(names[i],x+109,y+36,phoneLayout&&portrait?31:21,white,'left',w-117);
-    var t=total(i);
-    txt(labels[groups[i]],x+109,y+70,phoneLayout&&portrait?22:15,'#afc3dc','left');
-    if(classic(i))txt(modeName(i),x+w-12,y+70,15,gold,'right');else{sprite(14,x+w-66,y+69,20);txt(t,x+w-39,y+70,16,gold)}
+    gameCard(i,x,y,w)
     hit(x,y,w,108,function(){
       choose(i)
     })
@@ -174,7 +168,8 @@ function home(){
   box(0,0,W,top,'#0c1729');
   txt('Orbita Arcade',27,46,36,white,'left');
   hit(18,16,295,58,hitOrbita);
-  btn(W-245,22,125,48,'Pomoc',openTour);
+  txt('Wersja '+appVersion,29,74,13,'#8fa6c2','left');
+  btn(W-245,22,125,48,'Ustawienia',function(){go('settings')});
   btn(W-108,22,82,48,save.mute?'Cisza':'Dźwięk',toggleSound);
   labels.forEach(function(q,k){
     var w=(W-46)/5;
@@ -190,6 +185,31 @@ function home(){
     var h=(H-top)*(H-top)/(H-top+maxPan);
     box(W-14,top+(H-top-h)*pan/maxPan,6,h,'#7193ad',3)
   }
+}
+// Cards are drawn once and then copied, so scrolling stays smooth on old devices.
+var cardCache={},cardCount=0
+function gameCard(i,x,y,w){
+  var big=phoneLayout&&portrait,note=classic(i)?modeName(i):total(i),k=[i,R(w),big,note].join('|'),kept=cardCache[k]
+  if(!kept){
+    kept=document.createElement('canvas')
+    kept.width=R(w)
+    kept.height=108
+    var screenC=c
+    c=kept.getContext('2d')
+    box(0,0,w,108,'#1b2b42',16)
+    box(11,12,84,84,palette[i%6],14)
+    badge(i,53,54,77)
+    txt(names[i],109,36,big?31:21,white,'left',w-117)
+    txt(labels[groups[i]],109,70,big?22:15,'#afc3dc','left')
+    if(classic(i))txt(note,w-12,70,15,gold,'right');else{sprite(14,w-66,69,20);txt(note,w-39,70,16,gold)}
+    c=screenC
+    // Icons still loading: draw again next time.
+    if(loaded){
+      if(++cardCount>90){cardCache={};cardCount=1}
+      cardCache[k]=kept
+    }
+  }
+  c.drawImage(kept,x,y)
 }
 function kidStrip(x,y,w,h){
   var sky=c.createLinearGradient(x,0,x+w,0),tall=portrait
@@ -211,7 +231,7 @@ function portraitSelect(){
   badge(id,384,156,145);
   txt(names[id],384,276,43,white,'center',700)
   var s='',y=345;
-  desc[id].split(' ').forEach(function(q){
+  tr(desc[id]).split(' ').forEach(function(q){
     if((s+q).length>47){
       txt(s,384,y,22);
       s='';
@@ -224,7 +244,7 @@ function portraitSelect(){
   if(id==18)return loadChessMenu(true)
   if(inkModeFor==id){boardModeButtons(true);return id==71?kidSelect(true):inkSelect(true,inkGameNames[id],650)}
   boardModeButtons(true)
-  if(id==15)rulesButton(154,376,460,54)
+  if(id==15){rulesButton(154,376,460,54);labButton(true)}
   if(!pairMode())difficultyButtons(true)
   if(modeControls(true))return
   if(!hasModes(id))txt('Wybierz etap',39,568,24,white,'left');
@@ -281,7 +301,7 @@ function portraitHUD(){
   var s='',y=(side.length?925:886)+phoneGameInset;
   if(side.length>6)y=sy+164
   ;
-  (notice||g.footer||desc[id]).split(' ').forEach(function(q){
+  tr(notice||g.footer||desc[id]).split(' ').forEach(function(q){
     if((s+q).length>55){
       txt(s,384,y,21,notice?gold:white);
       s='';
@@ -301,6 +321,10 @@ function paint(){
   if(mode=='tour')return paintTour()
   if(mode=='episode')return paintEpisode()
   if(mode=='loading')return paintLoading()
+  if(mode=='settings')return paintSettings()
+  if(mode=='lab')return paintLab()
+  if(mode=='review')return paintReview()
+  if(mode=='language')return paintLanguage()
   if(portrait&&mode=='select'){
     box(0,0,cv.width,cv.height,'#101f35')
     transform(1,0,phoneGameInset)
@@ -324,6 +348,7 @@ var paintScreen=paint
 paint=function(){
   paintScreen()
   placeSearch()
+  offerUpdate()
 }
 var hacketTitleTouch=null
 function input(t,x,y,k){

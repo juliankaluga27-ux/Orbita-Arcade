@@ -1,5 +1,5 @@
 // Strength of the arcade and board bots, two people on one device, and the discreet Hacket helper.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 ;(async()=>{
   const browser=await chromium.launch({args:['--no-sandbox']}),errors=[]
   const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]

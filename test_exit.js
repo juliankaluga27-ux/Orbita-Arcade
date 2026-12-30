@@ -1,5 +1,5 @@
 // Real taps on four screen sizes: every game must open, pause and return to the list, also after a win or a loss.
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const file=path.resolve('Orbita-'+/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]+'.html');let failed=0
+const {chromium}=require('./test_setup'),fs=require('fs'),path=require('path');const file=path.resolve('Orbita-'+/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]+'.html');let failed=0
 ;(async()=>{const b=await chromium.launch({args:['--no-sandbox']})
 const sizes=[[1024,768],[768,1024],[390,844],[844,390]]
 await Promise.all(sizes.map(async([w,h])=>{

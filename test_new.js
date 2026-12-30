@@ -1,6 +1,6 @@
 // Bots finish every stage of the games added in 4.0, and duels measure the levels of their rivals.
 // Usage: node test_new.js [game ids]
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 const wanted=process.argv.slice(2).map(Number),version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]
 const bots={
   47:`(()=>{const p=g.probe(),m=p.me,near=(a,b)=>Math.abs(a[0]-m.x)-Math.abs(b[0]-m.x)

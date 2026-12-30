@@ -60,10 +60,12 @@ function loadGame(i,done){
   if(games[i])return done(true)
   function game(){loadScript('games/'+i+'.js',function(ok){done(ok&&typeof games[i]=='function')})}
   // Chess and draughts share the engine; it loads only for them.
+  function prepared(){if(i==15)loadEndgames(game);else game()}
   if((i==15||i==18)&&typeof orbitaEngine!='function')loadScript('engine.js',function(ok){
     if(!ok)return done(false)
-    loadScript('stockfish.js',function(ok){if(ok)game();else done(false)})
+    loadScript('stockfish.js',function(ok){if(ok)prepared();else done(false)})
   })
+  else if(i==15)prepared()
   else game()
 }
 
@@ -122,4 +124,7 @@ function loadIcons(done){
   icons.src=bundled('assets/icons.png')||'assets/icons.png'
 }
 loadIcons(function(){})
+searchField.placeholder='Szukaj wśród '+publicGames.length+' gier'
+firstLanguage()
+setTimeout(function(){checkUpdate(false)},2500)
 frame()

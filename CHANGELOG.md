@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 4.6 beta – wersja angielska, Ustawienia i informacja o nowej wersji. Stockfish także na iOS 11–16.3, analiza partii w szachach i warcabach, mocniejszy silnik warcabów z bazą końcówek. Tryb oszczędny i płynniejsze menu.
 - 4.5 beta – MultiplicatingKid ma własne logo i pasek na górze menu. Gra się na rekord albo online, bez etapów.
 - 4.4 beta – MultiplicatingKid: klasy (tabela, uczniowie, dołączanie kodem i zakładanie własnej) oraz rekordy zgodne z działającym serwerem.
 - 4.3 beta – MultiplicatingKid online: konto, gra liczona przez serwer, pokoje z kodem i z losowymi graczami, rekordy i serie dni. Wyniki z gry bez internetu trafiają na konto po połączeniu. Tryb włącza się sam, gdy serwer gry udostępnia API.

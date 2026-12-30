@@ -2,6 +2,8 @@
 // allows one, and otherwise on the main thread with a short time limit.
 function orbitaEngine(){
   var stop=false,deadline=0,nodes=0,cap=0
+  // Playing style: 0 calm, 1 normal, 2 aggressive.
+  var style=1
   function clock(){if((++nodes&63)==0&&(Date.now()>deadline||cap&&nodes>cap))stop=true}
   // Approximate rating: fewer positions examined, and a less certain judgement of each move.
   function weaken(q){
@@ -216,6 +218,20 @@ function orbitaEngine(){
       lo=h1;hi=h2
     }
     var files=new Int8Array(20)
+    // Aggressive style: pieces near the enemy king are worth more.
+    function storm(){
+      var sum=0,sq,p,s,k,at
+      for(sq=0;sq<120;sq++){
+        if(sq&136){sq+=7;continue}
+        p=B[sq]
+        if(!p)continue
+        s=p>0?1:-1;k=p*s
+        if(k<2||k==6)continue
+        at=kings[s>0?1:0]
+        sum+=s*(7-Math.max(Math.abs((sq&7)-(at&7)),Math.abs((sq>>4)-(at>>4))))*(k==5?5:3)
+      }
+      return sum
+    }
     function evaluate(){
       var sq,p,i,t,score,bw=0,bb=0,mobile=0,bonus=0,late=0
       for(i=0;i<20;i++)files[i]=0
@@ -249,14 +265,14 @@ function orbitaEngine(){
           for(i=0;i<8;i++){t=sq+STEPS[2][i];if(!(t&136)&&B[t]*s<=0)mobile+=s}
         }else if(k==6&&phase>9){
           // Own pawns in front of the king.
-          for(i=-1;i<2;i++){t=sq-s*16+i;if(!(t&136)&&B[t]==s)bonus+=s*9}
+          for(i=-1;i<2;i++){t=sq-s*16+i;if(!(t&136)&&B[t]==s)bonus+=s*(style==0?14:style==2?6:9)}
           if(!files[own+f])bonus-=s*18
         }
       }
       if(bw>1)bonus+=32
       if(bb>1)bonus-=32
       i=Math.min(24,phase)
-      score=((mid+bonus)*i+(end+bonus+late)*(24-i))/24+mobile*3.2
+      score=((mid+bonus)*i+(end+bonus+late)*(24-i))/24+mobile*(style==2?4.6:style==0?2.6:3.2)+(style==2?storm()*Math.min(24,phase)/24:0)
       return Math.round(score*side)+8
     }
     function order(list,best,ply){
@@ -384,6 +400,7 @@ function orbitaEngine(){
     }
     return {
       perft:function(z,d){load(z);return perft(d)},
+      forget:function(){if(tt)wipe(tt)},
       think:function(q){
         if(!tt)tt=table(16)
         killers=[]
@@ -395,7 +412,7 @@ function orbitaEngine(){
         keys=past
         var list=legal(),best=list[0],reached=0,score=0
         if(!list.length)return null
-        if(list.length==1)return {move:plain(best),depth:0,score:0}
+        if(list.length==1&&!q.judge)return {move:plain(best),depth:0,score:0}
         var spread=weaken(q)
         if(spread){
           var guess=hesitant(list.length,spread,q.depth,function(i,d){
@@ -423,46 +440,107 @@ function orbitaEngine(){
 
   // ---- Draughts. Rules: size 8 or 10, long (flying) kings, most (the longest capture is obligatory) ----
   var draughts=(function(){
-    var a,N,rules,rays,rows,side=1,tt=null,Z=null,path=[],R=[[-1,-1],[1,-1],[-1,1],[1,1]]
-    var cache={}
+    var a,N,rules,rays,dark,near,side=1,tt=null,Z=null,path=[],R=[[-1,-1],[1,-1],[-1,1],[1,1]]
+    var cache={},lo=0,hi=0,total=0,history=new Int32Array(10000),killers=[],book=null,rootCount=99
     function setup(q){
       rules=q
       N=q.size
       if(!cache[N]){
-        rays=[]
-        for(var i=0;i<N*N;i++)rays.push(R.map(function(d){
-          var out=[],x=i%N+d[0],y=Math.floor(i/N)+d[1]
-          while(x>=0&&y>=0&&x<N&&y<N){out.push(y*N+x);x+=d[0];y+=d[1]}
-          return out
-        }))
-        cache[N]=rays
+        var all=[],squares=[],close=[]
+        for(var i=0;i<N*N;i++){
+          all.push(R.map(function(d){
+            var out=[],x=i%N+d[0],y=Math.floor(i/N)+d[1]
+            while(x>=0&&y>=0&&x<N&&y<N){out.push(y*N+x);x+=d[0];y+=d[1]}
+            return out
+          }))
+          if((i%N+Math.floor(i/N))%2)squares.push(i)
+          // Next field and the one behind it in each direction, or -1.
+          for(var d=0;d<4;d++){close.push(all[i][d].length?all[i][d][0]:-1,all[i][d].length>1?all[i][d][1]:-1)}
+        }
+        cache[N]={rays:all,dark:squares,near:close}
       }
-      rays=cache[N]
+      rays=cache[N].rays
+      dark=cache[N].dark
+      near=cache[N].near
+    }
+    // Endgame table: two bits for every position with up to four pieces, made by draughts-endgames.cpp.
+    var PAIRS=1770,TRIPLES=34220,FIRST=[0,3600,109800,216000,2269200,4322400]
+    function pack(p){
+      if(p.length==1)return p[0]
+      p.sort(function(x,y){return x-y})
+      var low=p[1]*(p[1]-1)/2+p[0]
+      return p.length==2?low:p[2]*(p[2]-1)*(p[2]-2)/6+low
+    }
+    function covered(){return book&&total<5&&N==8&&rules.long&&rules.most}
+    // 0 draw, 1 win, 2 loss for the side to move; -1 when a side has no pieces.
+    function probe(){
+      var own=[],other=[]
+      for(var n=0;n<32;n++){
+        var i=dark[n],v=a[i]*side
+        if(!v)continue
+        var at=(v>0)==(side>0)?n:31-n,king=v==2||v==-2
+        ;(v>0?own:other).push(king?28+at:at-4)
+      }
+      if(!own.length||!other.length)return -1
+      var k=own.length,m=other.length,group=k==1?m==1?0:m==2?2:4:k==2?m==1?1:5:3
+      var at=FIRST[group]+pack(own)*(m==1?60:m==2?PAIRS:TRIPLES)+pack(other)
+      return book[at>>2]>>at%4*2&3
+    }
+    // Three kings against one with the stronger side to move: moves left to the win (halved), otherwise 0.
+    function chase(){
+      if(total!=4)return 0
+      var own=[],other=-1
+      for(var n=0;n<32;n++){
+        var v=a[dark[n]]*side
+        if(v==2)own.push(side>0?n:31-n)
+        else if(v==-2&&other<0)other=side>0?31-n:n
+        else if(v)return 0
+      }
+      if(own.length!=3)return 0
+      own.sort(function(x,y){return x-y})
+      var slot=(own[2]*(own[2]-1)*(own[2]-2)/6+own[1]*(own[1]-1)/2+own[0])*32+other
+      return book[1863825+(slot>>1)]>>slot%2*4&15
     }
     function captures(side){
-      var out=[],most=0
+      var out=[],most=0,flying=rules.long,strict=rules.most
       function follow(at,king,way,caught){
         var found=false
         for(var d=0;d<4;d++){
-          var ray=rays[at][d],k=0
-          if(king&&rules.long)while(k<ray.length&&!a[ray[k]])k++
-          if(k+1>=ray.length||a[ray[k]]*side>=0||caught.indexOf(ray[k])>=0)continue
-          var victim=ray[k]
-          for(k++;k<ray.length&&!a[ray[k]];k++){
+          var victim,k,ray
+          if(king&&flying){
+            ray=rays[at][d];k=0
+            while(k<ray.length&&!a[ray[k]])k++
+            if(k+1>=ray.length)continue
+            victim=ray[k]
+            if(a[victim]*side>=0||a[ray[k+1]]||caught.indexOf(victim)>=0)continue
+            for(k++;k<ray.length&&!a[ray[k]];k++){
+              found=true
+              follow(ray[k],king,way.concat(ray[k]),caught.concat(victim))
+            }
+          }else{
+            var t=near[at*8+d*2+1]
+            if(t<0||a[t])continue
+            victim=near[at*8+d*2]
+            if(a[victim]*side>=0||caught.indexOf(victim)>=0)continue
             found=true
-            follow(ray[k],king,way.concat(ray[k]),caught.concat(victim))
-            if(!king||!rules.long)break
+            follow(t,king,way.concat(t),caught.concat(victim))
           }
         }
         if(!found&&caught.length){
-          if(rules.most&&caught.length<most)return
-          if(rules.most&&caught.length>most){most=caught.length;out=[]}
+          if(strict&&caught.length<most)return
+          if(strict&&caught.length>most){most=caught.length;out=[]}
           out.push({p:way,c:caught})
         }
       }
-      for(var i=0;i<N*N;i++){
-        var v=a[i]
+      for(var n=0;n<dark.length;n++){
+        var i=dark[n],v=a[i]
         if(v*side<=0)continue
+        if(v*side==1||!flying){
+          // Most men have nothing to take, so look before building lists.
+          var j=i*8,able=false
+          for(var d=0;d<8&&!able;d+=2)able=near[j+d+1]>=0&&!a[near[j+d+1]]&&a[near[j+d]]*side<0
+          if(!able)continue
+        }
         // The moving piece leaves its square; captured ones stay until the end and block the way.
         a[i]=0
         follow(i,v*side==2,[i],[])
@@ -473,90 +551,132 @@ function orbitaEngine(){
     function moves(side){
       var out=captures(side)
       if(out.length)return out
-      for(var i=0;i<N*N;i++){
-        var v=a[i]*side
+      for(var n=0;n<dark.length;n++){
+        var i=dark[n],v=a[i]*side
         if(v<=0)continue
         for(var d=0;d<4;d++){
           if(v==1&&R[d][1]!=-side)continue
-          var ray=rays[i][d]
-          for(var k=0;k<ray.length&&!a[ray[k]];k++){
-            out.push({p:[i,ray[k]],c:[]})
-            if(v==1||!rules.long)break
+          if(v==1||!rules.long){
+            var t=near[i*8+d*2]
+            if(t>=0&&!a[t])out.push({p:[i,t],c:[]})
+            continue
           }
+          var ray=rays[i][d]
+          for(var k=0;k<ray.length&&!a[ray[k]];k++)out.push({p:[i,ray[k]],c:[]})
         }
       }
       return out
     }
     function crowned(v,to){return v==1&&to<N?2:v==-1&&to>=N*N-N?-2:v}
+    function flip(i,v){
+      var k=i*4+(v>0?v-1:1-v)
+      lo^=Z[k];hi^=Z[500+k]
+    }
     function play(m){
-      var from=m.p[0],to=m.p[m.p.length-1],v=a[from],old=[v]
+      var from=m.p[0],to=m.p[m.p.length-1],v=a[from],old=[v,lo,hi],w=crowned(v,to)
       a[from]=0
-      for(var i=0;i<m.c.length;i++){old.push(a[m.c[i]]);a[m.c[i]]=0}
-      a[to]=crowned(v,to)
+      for(var i=0;i<m.c.length;i++){old.push(a[m.c[i]]);if(Z)flip(m.c[i],a[m.c[i]]);a[m.c[i]]=0}
+      a[to]=w
+      if(Z){flip(from,v);flip(to,w);lo^=Z[499];hi^=Z[999]}
+      total-=m.c.length
       return old
     }
     function back(m,old){
       a[m.p[m.p.length-1]]=0
       a[m.p[0]]=old[0]
-      for(var i=0;i<m.c.length;i++)a[m.c[i]]=old[i+1]
+      lo=old[1];hi=old[2]
+      for(var i=0;i<m.c.length;i++)a[m.c[i]]=old[i+3]
+      total+=m.c.length
     }
     function key(){
-      var h=side>0?0:Z[499],g=side>0?0:Z[999]
-      for(var i=0;i<N*N;i++)if(a[i]){var k=i*4+(a[i]>0?a[i]-1:1-a[i]);h^=Z[k];g^=Z[500+k]}
-      return [h,g]
+      lo=side>0?0:Z[499];hi=side>0?0:Z[999];total=0
+      for(var i=0;i<N*N;i++)if(a[i]){flip(i,a[i]);total++}
     }
     function evaluate(){
-      var men=0,kings=0,place=0,total=0
-      for(var i=0;i<N*N;i++){
-        var v=a[i]
+      var men=0,kings=0,place=0,push=style==2?5:style==0?2:3,ours=0,theirs=0,white=0,black=0
+      for(var n=0;n<dark.length;n++){
+        var i=dark[n],v=a[i]
         if(!v)continue
-        total++
-        var s=v>0?1:-1,y=Math.floor(i/N),x=i%N,up=v>0?N-1-y:y
+        var s=v>0?1:-1,y=(i/N)|0,x=i-y*N,up=v>0?N-1-y:y
         if(v==s){
           men+=s
-          place+=s*(up*3+(up==0?9:0)-(x==0||x==N-1?3:0)+(x>1&&x<N-2?2:0))
+          if(s>0)white+=x;else black+=x
+          place+=s*(up*push+(up==0?9:0)-(x==0||x==N-1?3:0)+(x>1&&x<N-2&&up>1&&up<N-2?4:0))
           // A man with a friend behind it is hard to capture.
-          if(y+s>=0&&y+s<N&&(x>0&&a[i+s*N-1]*s>0||x<N-1&&a[i+s*N+1]*s>0))place+=s*3
+          var b1=near[i*8+(s>0?4:0)],b2=near[i*8+(s>0?6:2)]
+          if(b1>=0&&a[b1]*s>0||b2>=0&&a[b2]*s>0)place+=s*3
+          // Free fields in front; a man that cannot move is a burden.
+          var f1=near[i*8+(s>0?0:4)],f2=near[i*8+(s>0?2:6)],open=(f1>=0&&!a[f1]?1:0)+(f2>=0&&!a[f2]?1:0)
+          if(s>0)ours+=open;else theirs+=open
+          // A clear road to the last row.
+          if(up>=N-4){
+            var clear=true,left=x,right=x
+            for(var r=y-s;clear&&r>=0&&r<N;r-=s){
+              left=Math.max(0,left-1);right=Math.min(N-1,right+1)
+              for(var q=left;q<=right;q++)if(a[r*N+q]){clear=false;break}
+            }
+            if(clear)place+=s*(26-(N-1-up)*6+(rules.long?30:8))
+          }
         }else{
           kings+=s
-          place+=s*(rules.long&&(x==N-1-y)?12:0)
+          place+=s*(rules.long&&(x==N-1-y)?14:0)
+          if(rules.long&&N==8)for(var d=0;d<4;d++){var t=near[i*8+d*2];if(t>=0&&!a[t])place+=s*2}
         }
       }
-      var value=men*100+kings*(rules.long?310:165)+place
+      var value=men*100+kings*(rules.long?290:165)+place+(ours-theirs)*3
       // With an advantage, exchanges are welcome.
-      value+=(men+kings*2.5)*Math.max(0,24-total)*1.5
-      return Math.round(value*side)
+      value+=(men+kings*2.5)*Math.max(0,24-total)*(style==2?2.5:style==0?1:1.5)
+      return Math.round(value*side)+3
     }
     var rootIndex=0
     function search(depth,alpha,beta,ply){
       clock()
       if(stop)return 0
-      var k=key(),i
-      if(ply)for(i=path.length-2;i>=0;i-=2)if(path[i]==k[0]&&path[i+1]==k[1])return 0
-      var list=moves(side)
-      if(!list.length)return -30000+ply
-      if(depth<=0&&!list[0].c.length||ply>70)return evaluate()
-      if(list.length==1&&ply)depth++
-      var slot=k[0]&tt.mask,hint=-1,old=alpha,top=-31000,choice=0
-      if(tt.flag[slot]&&tt.key[slot]==k[1]){
-        hint=tt.move[slot]
-        if(ply&&tt.depth[slot]>=depth){
-          var known=tt.score[slot],flag=tt.flag[slot]
-          if(known>29000)known-=ply
-          if(known<-29000)known+=ply
-          if(flag==1||flag==2&&known>=beta||flag==3&&known<=alpha)return known
+      var h1=lo,h2=hi,i,lean=0
+      if(ply)for(i=path.length-2;i>=0;i-=2)if(path[i]==h1&&path[i+1]==h2)return 0
+      if(ply&&covered()){
+        var known=probe()
+        if(known==0)return 0
+        if(known>0){
+          // The table names the winner. Inside the same material keep looking for the way there.
+          if(total<rootCount)return known==1?20000-ply*20:-20000+ply*20
+          var steps=known==1?chase():0
+          if(steps)return 18000-steps*200-ply*20
+          lean=known==1?12000:-12000
         }
       }
-      path.push(k[0],k[1])
-      for(i=-1;i<list.length;i++){
-        // Remembered best move first, then the rest in order.
-        var n=i<0?hint:i
-        if(n<0||n>=list.length||i==hint&&i>=0)continue
+      var list=moves(side)
+      if(!list.length)return -30000+ply
+      if(depth<=0&&!list[0].c.length||ply>70)return evaluate()+lean
+      if(list.length==1&&ply)depth++
+      var slot=h1&tt.mask,hint=-1,old=alpha,top=-31000,choice=0
+      if(tt.flag[slot]&&tt.key[slot]==h2){
+        hint=tt.move[slot]
+        if(ply&&tt.depth[slot]>=depth){
+          var score=tt.score[slot],flag=tt.flag[slot]
+          if(score>29000)score-=ply
+          if(score<-29000)score+=ply
+          if(flag==1||flag==2&&score>=beta||flag==3&&score<=alpha)return score
+        }
+      }
+      var marks=[],calm=!list[0].c.length,count=0
+      for(i=0;i<list.length;i++){
+        var p=list[i].p,id=p[0]*100+p[p.length-1]
+        marks.push(i==hint?1e9:calm?(killers[ply]==id?1e8:0)+history[id]:list[i].c.length*100+i)
+      }
+      path.push(h1,h2)
+      for(var left=list.length;left--;){
+        var n=0
+        for(i=1;i<list.length;i++)if(marks[i]>marks[n])n=i
+        marks[n]=-1
         var m=list[n],kept=play(m),v
         side=-side
-        if(top==-31000)v=-search(depth-1,-beta,-alpha,ply+1)
+        count++
+        if(count==1)v=-search(depth-1,-beta,-alpha,ply+1)
         else{
-          v=-search(depth-1,-alpha-1,-alpha,ply+1)
+          var less=calm&&depth>2&&count>3?(count>7&&depth>5?2:1):0
+          v=-search(depth-1-less,-alpha-1,-alpha,ply+1)
+          if(!stop&&less&&v>alpha)v=-search(depth-1,-alpha-1,-alpha,ply+1)
           if(!stop&&v>alpha&&v<beta)v=-search(depth-1,-beta,-alpha,ply+1)
         }
         side=-side
@@ -564,11 +684,18 @@ function orbitaEngine(){
         if(stop)break
         if(v>top){top=v;choice=n;if(!ply)rootIndex=n}
         if(v>alpha)alpha=v
-        if(alpha>=beta)break
+        if(alpha>=beta){
+          if(calm){
+            i=m.p[0]*100+m.p[m.p.length-1]
+            killers[ply]=i
+            history[i]+=depth*depth
+          }
+          break
+        }
       }
       path.length-=2
       if(stop)return 0
-      tt.key[slot]=k[1]
+      tt.key[slot]=h2
       tt.move[slot]=choice
       tt.score[slot]=top>29000?top+ply:top<-29000?top-ply:top
       tt.depth[slot]=Math.min(100,depth)
@@ -591,19 +718,30 @@ function orbitaEngine(){
       moves:function(q,s,r){setup(r);a=q.slice();return moves(s)},
       play:function(q,m,r){setup(r);a=q.slice();play(m);return a},
       perft:function(q,s,r,d){setup(r);a=q.slice();side=s;return perft(d)},
+      endgames:function(bytes){book=bytes},
+      // 0 draw, 1 win, 2 loss for the side to move, or -1 when the table does not cover the position.
+      known:function(q,s,r){
+        setup(r);a=q.slice();side=s;total=0
+        a.forEach(function(v){if(v)total++})
+        return covered()?probe():-1
+      },
       think:function(q){
-        if(!tt)tt=table(16)
+        if(!tt)tt=table(17)
         if(!Z){Z=[];for(var i=0;i<1000;i++)Z.push(random())}
-        // Rules and board size change the meaning of a key.
+        // Rules, board size and style change the meaning of a key.
         wipe(tt)
+        killers=[]
+        for(i=0;i<history.length;i++)history[i]=0
         setup(q.rules)
         path=[]
-        ;(q.past||[]).forEach(function(z){a=z[0].slice();side=z[1];var k=key();path.push(k[0],k[1])})
+        ;(q.past||[]).forEach(function(z){a=z[0].slice();side=z[1];key();path.push(lo,hi)})
         a=q.position.slice()
         side=q.side
+        key()
+        rootCount=total
         var list=moves(side),best=0,reached=0,score=0
         if(!list.length)return null
-        if(list.length==1)return {move:list[0],depth:0,score:0}
+        if(list.length==1&&!q.judge)return {move:list[0],depth:0,score:0}
         var spread=weaken(q)
         if(spread){
           var guess=hesitant(list.length,spread,q.depth,function(i,d){
@@ -633,6 +771,8 @@ function orbitaEngine(){
     think:function(q){
       stop=false
       nodes=0
+      var manner=q.style===undefined?1:q.style
+      if(manner!=style){style=manner;chess.forget()}
       q.started=Date.now()
       deadline=q.started+q.ms
       var answer=(q.game=='chess'?chess:draughts).think(q)
@@ -647,9 +787,27 @@ var engineWorker=null,engineBroken=false,engineTicket=0,engineBusy=false,engineS
 function startEngineWorker(){
   if(engineWorker||engineBroken)return
   try{
-    var code='var engine=('+orbitaEngine+')();onmessage=function(e){var a=engine.think(e.data);postMessage({ticket:e.data.ticket,answer:a})}'
+    var code='var engine=('+orbitaEngine+')();onmessage=function(e){if(e.data.endgames)return engine.draughts.endgames(e.data.endgames);var a=engine.think(e.data);postMessage({ticket:e.data.ticket,answer:a})}'
     engineWorker=new Worker((window.URL||window.webkitURL).createObjectURL(new Blob([code],{type:'application/javascript'})))
+    if(endgameBytes)engineWorker.postMessage({endgames:endgameBytes})
   }catch(ignore){engineBroken=true}
+}
+// The endgame table arrives as text and serves both the worker and hints on the main thread.
+var endgameBytes=null
+function loadEndgames(done){
+  if(endgameBytes)return done(true)
+  loadScript('draughts-endgames.js',function(ok){
+    if(ok&&typeof draughtsEndgames=='string'){
+      var text=atob(draughtsEndgames),bytes=new Uint8Array(text.length)
+      for(var i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i)
+      draughtsEndgames=undefined
+      endgameBytes=bytes
+      localEngine.draughts.endgames(bytes)
+      if(engineWorker)engineWorker.postMessage({endgames:bytes})
+    }
+    // The game works without the table too.
+    done(true)
+  })
 }
 function stopEngine(){
   engineTicket++
@@ -662,7 +820,8 @@ function askEngine(question,done){
   stopEngine()
   startEngineWorker()
   var ticket=engineTicket,timer
-  if(engineSpeed&&engineSpeed<12)question.ms=Math.min(question.ms,question.ms>4000?2400:1100)
+  if(question.style===undefined)question.style=lab('style')
+  if(engineSpeed&&engineSpeed<12&&!save.lab)question.ms=Math.min(question.ms,question.ms>4000?2400:1100)
   function finish(answer){
     if(ticket!=engineTicket)return
     clearTimeout(timer)
@@ -689,7 +848,32 @@ function askEngine(question,done){
 }
 // Three strengths: a shallow look with occasional slips, a short search, and the full engine.
 function engineLimits(level,game){
-  if(level==3)return {depth:40,ms:2200,elo:eloOf(game)}
-  return [{depth:1,ms:200},{depth:4,ms:600},{depth:40,ms:2200},null,{depth:60,ms:5000,master:true}][level]
+  var limits=level==3?{depth:40,ms:saver(2200),elo:eloOf(game)}:
+    [{depth:1,ms:200},{depth:4,ms:600},{depth:40,ms:saver(2200)},null,{depth:60,ms:saver(5000),master:true}][level]
+  // The hidden engine settings apply from the Hard level up.
+  if(level>1&&save.lab){
+    limits.ms=lab(game==18?'chessTime':'draughtsTime')*1000||limits.ms
+    limits.depth=lab('depth')||limits.depth
+  }
+  return limits
 }
+// Economy mode shortens long searches.
+function saver(ms){return economy()?M.round(ms*.45):ms}
 function engineNote(answer){return answer&&answer.depth?(answer.stockfish?'Stockfish • ':'')+'Głębokość '+answer.depth:''}
+// Points of the side to move as text: pawns, "M3" for mate in three, or a sure win from the endgame table.
+function scoreText(score,mark){
+  var n=A(score),sign=score<0?'−':'+'
+  if(n>=29000)return sign+(mark||'M')+M.max(1,M.ceil((30000-n)/2))
+  if(n>=9000)return score<0?'przegrana':'wygrana'
+  return sign+(n/100).toFixed(1).replace('.',english()?'.':',')
+}
+// A bar beside the board: the light part grows with the advantage of the side that plays light.
+function evalBar(x,y,h,score,mark){
+  var part=M.abs(score)>=9000?(score>0?1:0):1/(1+M.exp(-score/260)),light=h*limit(part,.03,.97)
+  box(x-3,y-3,26,h+6,'#071323',8)
+  box(x,y,20,h,'#39435a',6)
+  box(x,y+h-light,20,light,'#fff4dc',6)
+  box(x-3,y+h/2-1,26,2,gold)
+  if(portrait)txt(scoreText(score,mark),x+10,y+14,12,gold,'center',26)
+  else txt(scoreText(score,mark),x+10,y-17,16,white,'center',84)
+}

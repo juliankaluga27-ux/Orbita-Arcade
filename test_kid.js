@@ -1,5 +1,5 @@
 // MultiplicatingKid online against a small stand-in server that follows the API v1 description. Nothing here touches the real one.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{chromium}=require('./test_setup')
 const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]
 const hex=n=>crypto.randomBytes(n).toString('hex'),users={},tokens={},games={},rooms={},offline={},classes={},log=[];let on=true,drop=0,late=0
 const view=u=>({id:u.id,username:u.username,displayName:u.displayName,hasEmail:false,streakCount:u.streak,streakFreezes:2,streakFreezeLimit:2})

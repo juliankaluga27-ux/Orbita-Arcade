@@ -1,5 +1,5 @@
 games[18]=function(o){
-  var b=board(8,8,79,196,103),z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess
+  var b=board(8,8,79,196,103),view={},asked=null,altered=false,z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess
   o.local=local
   o.freeChessHints=!!save.chessHintNext
   if(o.freeChessHints){delete save.chessHintNext;persist()}
@@ -17,6 +17,7 @@ games[18]=function(o){
     hist.push(z);
     played.push(m)
     if(freeMove){
+      altered=true
       var tiles=z.a.slice()
       var piece=tiles[m[0]]
       tiles[m[1]]=A(piece)==1&&(m[1]<8||m[1]>=56)?5*z.turn:piece
@@ -48,9 +49,29 @@ games[18]=function(o){
   }
   // Positions since the last capture or pawn move, for spotting repetitions.
   function line50(steps){return z.half?(steps?played:hist).slice(-z.half):[]}
-  o.probe=function(){return {z:z,legal:legal,thinking:thinking}}
+  o.probe=function(){return {z:z,legal:legal,thinking:thinking,view:view}}
   o.play=play
+  // Hidden engine settings: advantage bar and best move for the current position.
+  function watch(){
+    if(!save.lab||!lab('bar')&&!lab('best')||view.z===z||asked===z||delay||thinking||hacketAdmin)return
+    var at=asked=z
+    judgeChess(z,line50(),line50(true),350,function(answer){if(g===o&&z===at&&answer){view={z:at,score:answer.score*at.turn,move:answer.move};dirty=true}})
+  }
+  // The finished game, position by position, for the review screen.
+  o.review=function(){
+    if(altered||!played.length)return null
+    var all=hist.concat([z])
+    return {all:all,moves:played.slice(),mark:'M',side:function(i){return all[i].turn},mine:function(i){return local||all[i].turn>0},
+      name:function(m){return squareName(m[0])+'–'+squareName(m[1])+(m[2]?' = '+['','','S','G','W','H'][m[2]]:'')},
+      ask:function(i,done){
+        var p=all[i],from=M.max(0,i-p.half)
+        if(!chessMoves(p).length)return done({score:checked(p)?-30000:0})
+        judgeChess(p,all.slice(from,i),played.slice(from,i),220,done)
+      },
+      draw:function(i,best){drawPosition(all[i],i?played[i-1]:null,best)}}
+  }
   o.step=function(){
+    watch()
     if(reply){
       var answer=reply
       reply=null
@@ -66,6 +87,17 @@ games[18]=function(o){
       if(attacked(z.a,z.a.indexOf(-z.turn*6),z.turn))strength=null
       askChess({game:'chess',position:z,past:line50(),line:line50(true),depth:limits.depth,ms:limits.ms,elo:limits.elo},strength,function(answer){if(g===o)reply=answer||{move:legal[0]}})
     }
+  }
+  function drawPosition(z,last,best){
+    b.base()
+    z.a.forEach(function(p,i){
+      var x=b.x(i),y=b.y(i),light=(i+F(i/8))%2==0
+      box(x-39.5,y-39.5,79,79,i==(best?-1:sel)?gold:i==(best?-1:tip)?mint:last&&(last[0]==i||last[1]==i)?light?'#e3cf7c':'#b89a4a':light?'#f0dbb7':'#aa805d')
+      if(p)drawChessFigure(p,x,y)
+      if(i>=56)txt('abcdefgh'[i-56],x+30,y+30,12,navy);
+      if(i%8==0)txt(8-F(i/8),x-30,y-29,12,navy)
+    })
+    if(best)moveArrow(b.x(best[0]),b.y(best[0]),b.x(best[1]),b.y(best[1]))
   }
   o.input=function(t,x,y){
     if(t||delay||thinking||promo)return;
@@ -102,14 +134,11 @@ games[18]=function(o){
   }
   o.draw=function(){
     o.info=(z.turn==1?'Białe':local?'Czarne':'Komputer myśli…')+(checked(z)?'  •  Szach':'');
-    b.base()
-    z.a.forEach(function(p,i){
-      var x=b.x(i),y=b.y(i),light=(i+F(i/8))%2==0
-      box(x-39.5,y-39.5,79,79,i==sel?gold:i==tip?mint:last&&(last[0]==i||last[1]==i)?light?'#e3cf7c':'#b89a4a':light?'#f0dbb7':'#aa805d')
-      if(p)drawChessFigure(p,x,y)
-      if(i>=56)txt('abcdefgh'[i-56],x+30,y+30,12,navy);
-      if(i%8==0)txt(8-F(i/8),x-30,y-29,12,navy)
-    })
+    drawPosition(z,last)
+    if(save.lab&&view.move){
+      if(lab('bar'))evalBar(150,103,632,view.score,'M')
+      if(lab('best')&&view.z===z&&mode=='play'&&!promo)moveArrow(b.x(view.move[0]),b.y(view.move[0]),b.x(view.move[1]),b.y(view.move[1]))
+    }
     legal.forEach(function(m){
       if(m[0]==sel)dot(b.x(m[1]),b.y(m[1])+(z.a[m[1]]?26:0),m[1]==tip?13:9,m[1]==tip?red:'#198276')
     })
@@ -256,7 +285,19 @@ function chessBest(z,past,ms){
   return answer&&answer.move
 }
 
+// Full-strength opinion about a position, for the advantage bar and the review.
+function judgeChess(z,past,line,ms,done){
+  askChess({game:'chess',position:z,past:past,line:line,depth:24,ms:ms,judge:true,style:1},stockfishUsable()?{elo:0,ms:ms}:null,done)
+}
+function moveArrow(x,y,a,b){
+  var turn=M.atan2(b-y,a-x)
+  c.globalAlpha=.8
+  line(x,y,a-cos(turn)*22,b-sin(turn)*22,mint,9)
+  arrow(a-cos(turn)*14,b-sin(turn)*14,turn,mint,24)
+  c.globalAlpha=1
+}
 function chessSelect(vertical){
+  labButton(vertical)
   var x=vertical?34:88,w=vertical?700:848,y=vertical?445:374
   var choices=[['Z botem','bot'],['2 osoby','local'],['Online InkDeck','online']]
   var choice=save.chessMode||(save.localChess?'local':'bot')
@@ -287,6 +328,6 @@ function chessSelect(vertical){
     save.localChess=choice=='local'
     start()
   },gold)
-  if(choice=='bot')txt('Silnik: '+(stockfishLevel(D)?'Stockfish 19 (licencja GPL)':'Orbita'),vertical?384:512,y+(custom?310:270),17,'#afc3dc')
+  if(choice=='bot')txt('Silnik: '+(stockfishLevel(D)?'Stockfish '+stockfishPick()+' (licencja GPL)':'Orbita'),vertical?384:512,y+(custom?310:270),17,'#afc3dc')
 }
 

@@ -1,5 +1,5 @@
 // Bots play the 13 games added in 3.5. Usage: node test_games.js [game ids]
-const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright')
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'}
 const server=http.createServer((q,r)=>fs.readFile(new URL(q.url,'http://x').pathname.slice(1)||'index.html',(e,d)=>{
   if(e){r.writeHead(404);return r.end()}

@@ -90,14 +90,14 @@ function kidForm(title,fields,okText,send){
   if(orbitaDialog)return
   var cover=document.createElement('div'),form=document.createElement('form'),label=document.createElement('label'),inputs=[],problem=document.createElement('label')
   cover.className='orbit-dialog'
-  label.textContent=title
+  label.textContent=tr(title)
   form.appendChild(label)
   fields.forEach(function(q){
     var field=document.createElement('input')
     field.type=q.secret?'password':'text'
     field.name=q.name
-    field.placeholder=q.text
-    field.setAttribute('aria-label',q.text)
+    field.placeholder=tr(q.text)
+    field.setAttribute('aria-label',tr(q.text))
     field.setAttribute('autocapitalize','none')
     field.setAttribute('autocorrect','off')
     field.setAttribute('autocomplete',q.fill||'off')
@@ -112,9 +112,9 @@ function kidForm(title,fields,okText,send){
   form.appendChild(problem)
   var cancel=document.createElement('button'),ok=document.createElement('button')
   cancel.type='button'
-  cancel.textContent='Anuluj'
+  cancel.textContent=tr('Anuluj')
   ok.type='submit'
-  ok.textContent=okText
+  ok.textContent=tr(okText)
   form.appendChild(cancel)
   form.appendChild(ok)
   function close(){
@@ -130,8 +130,8 @@ function kidForm(title,fields,okText,send){
     var values={}
     inputs.forEach(function(field,i){if(field.value)values[fields[i].name]=field.value})
     ok.disabled=true
-    problem.textContent='Łączenie…'
-    send(values,function(message){ok.disabled=false;problem.textContent=message},close)
+    problem.textContent=tr('Łączenie…')
+    send(values,function(message){ok.disabled=false;problem.textContent=tr(message)},close)
   }
   cover.appendChild(form)
   document.body.appendChild(cover)

@@ -94,6 +94,7 @@ function line(x,y,a,b,col,w){
   c.stroke()
 }
 function txt(s,x,y,size,color,align,w){
+  if(save.lang=='en')s=tr(s);
   c.font='bold '+size+'px "Avenir Next",Arial,"DejaVu Sans",sans-serif';
   c.fillStyle=color||white;
   c.textAlign=align||'center';
@@ -226,6 +227,7 @@ function go(m){
     hacketTaps=0
   }
   if(typeof stopEngine=='function'&&(m=='home'||m=='hacket'||m=='select'||m=='loading'))stopEngine()
+  if((m=='home'||m=='hacket')&&typeof sleepStockfish=='function')sleepStockfish()
   mode=m;
   if(m=='home'||m=='hacket'||m=='select'){
     g={}
@@ -256,7 +258,7 @@ function select(){
   box(54,118,916,584,fade,34,'rgba(255,255,255,.4)');
   badge(id,205,250,180);
   txt(names[id],631,211,52,gold,'center',555)
-  var a=desc[id].split(' '),s='',y=280;
+  var a=tr(desc[id]).split(' '),s='',y=280;
   a.forEach(function(q){
     if((s+q).length>45){
       txt(s,628,y,21);
@@ -270,7 +272,7 @@ function select(){
   if(id==18)return loadChessMenu(false)
   if(inkModeFor==id){boardModeButtons(false);return id==71?kidSelect(false):inkSelect(false,inkGameNames[id],411)}
   boardModeButtons(false)
-  if(id==15)rulesButton(408,312,440,48)
+  if(id==15){rulesButton(408,312,440,48);labButton(false)}
   if(!pairMode())difficultyButtons(false)
   if(modeControls(false))return
   seq(10,function(k){
@@ -341,13 +343,13 @@ function end(won){
   go(won?'won':'lost')
 }
 function say(s){
-  notice=s;
+  notice=tr(s);
   until=Date.now()+3200;
   dirty=true
 }
 function burst(x,y){
   sound('point')
-  for(var i=0;i<12;i++)particles.push([x,y,cos(i*2.4)*(2+i%4),sin(i*2.4)*6,18])
+  for(var i=0;i<(economy()?4:12);i++)particles.push([x,y,cos(i*2.4)*(2+i%4),sin(i*2.4)*6,18])
 }
 function paintOld(){
   dirty=false;
@@ -406,7 +408,9 @@ function paintOld(){
         start()
       }
     },gold)
-    btn(274,458,476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':'Wybór etapów',function(){
+    var data=!paused&&g.review&&!g.online?g.review():null
+    if(data)btn(520,458,230,55,'Analiza partii',function(){openReview(data)},mint)
+    btn(274,458,data?230:476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':'Wybór etapów',function(){
       go(!isPublic(id)?'hacket':'select')
     });
     btn(274,532,476,55,'Wszystkie gry',function(){
@@ -443,6 +447,7 @@ function oldInput(t,x,y,k){
     var a=e.changedTouches||[e],bounds=cv.getBoundingClientRect();
     for(var j=0;j<a.length;j++){
       var p=a[j];
+      wake()
       input(i<4?M.min(2,i):i-4,(p.clientX-bounds.left)*cv.width/bounds.width,(p.clientY-bounds.top)*cv.height/bounds.height,p.identifier||0)
     }
   },{passive:false})
@@ -479,10 +484,23 @@ function frame(){
       notice='';
       dirty=true
     }
-    if(dirty||mode=='episode'&&episodePlaying)paint()
+    if(dirty||mode=='episode'&&episodePlaying){
+      paint()
+      if(mode=='play')measurePaint(Date.now()-now)
+    }
   }
-  if(mode=='play'||mode=='episode'||mode=='home'&&(gesture||A(speedY)>.25))requestAnimationFrame(frame)
-  else setTimeout(frame,65)
+  // Moving pictures use every screen refresh. Board games and menus wake up less often, which saves the battery;
+  // a touch wakes them at once.
+  idle=0
+  if(mode=='episode'&&episodePlaying||mode=='play'&&(g.live||dirty||particles.length)||mode=='home'&&(gesture||A(speedY)>.25))requestAnimationFrame(frame)
+  else idle=setTimeout(frame,mode=='play'?31:dirty||mode=='loading'?40:notice?120:220)
+}
+var idle=0
+function wake(){
+  if(!idle)return
+  clearTimeout(idle)
+  idle=0
+  requestAnimationFrame(frame)
 }
 var games=[]
 function island(x,y,w,h){

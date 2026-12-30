@@ -264,7 +264,7 @@ var eloLow=400,eloHigh=2200
 function hasElo(i){return i==18||i==15&&classic(15)}
 function customElo(){return D==3&&hasElo(id)&&!pairMode()}
 // Stockfish reaches further than the Orbita engine.
-function eloTop(){return id==18&&typeof stockfishUsable=='function'&&stockfishUsable()?3150:eloHigh}
+function eloTop(){var k=id==18&&typeof stockfishPick=='function'?stockfishPick():0;return k==19?3150:k==10?2850:eloHigh}
 function eloOf(i){return save['elo'+i]||1000}
 function setElo(value){
   save['elo'+id]=limit(R(value/50)*50,eloLow,eloTop())
@@ -310,8 +310,9 @@ function listedGames(){
   var words=plain(searchText).split(/\s+/).filter(Boolean)
   if(words.length){
     var ranked=publicGames.map(function(i){
-      var title=plain(names[i]),all=title+' '+plain(labels[groups[i]]+' '+desc[i])
+      var title=plain(names[i]),all=title+' '+plain(labels[groups[i]]+' '+desc[i])+(english()?' '+plain(tr(names[i])+' '+tr(labels[groups[i]])+' '+tr(desc[i])):'')
       var ok=words.every(function(q){return all.indexOf(q)>=0})
+      if(english())title=plain(tr(names[i]))
       return [i,!ok?-1:title.indexOf(words[0])==0?3:words.every(function(q){return title.indexOf(q)>=0})?2:1]
     }).filter(function(q){return q[1]>0})
     // Array order breaks ties, because old engines do not sort stably.
@@ -331,7 +332,6 @@ function clearSearch(){
   pan=speedY=0
   dirty=true
 }
-searchField.placeholder='Szukaj wśród '+publicGames.length+' gier'
 searchField.oninput=function(){
   searchText=searchField.value.trim()
   pan=speedY=0
@@ -448,7 +448,8 @@ function hitHacket(){
     }else if(code.trim().toLowerCase()==';etap&mul'){
       save.kidStages=1
       codeInfo('stages','Etapy MultiplicatingKid są włączone','Etapy wróciły do MultiplicatingKid. Znajdziesz je obok trybu Na rekord.')
-    }else say('Nieprawidłowy kod')
+    }else if(code.trim().toLowerCase()==';silnik&ust')toggleLab()
+    else say('Nieprawidłowy kod')
   })
 }
 // The first use of a code explains it in a window with OK; later a short line is enough.
@@ -522,7 +523,7 @@ var tour=[
   ['Rozpocznij rundę','Dotknij gry. Wybierz dostępny tryb lub etap. Po naciśnięciu Graj aplikacja wczyta wybraną grę.'],
   ['Sterowanie i pauza','Sprawdź opis gry przed startem. W platformówkach trzymaj kierunek i naciśnij Skok drugim palcem. II otwiera pauzę.'],
   ['Graj we dwoje','W szachach, warcabach, kółku i krzyżyku, Czterech w rzędzie, Pongu, Cymbergaju, Bitwie morskiej i kilku innych wybierz 2 osoby. Trzy pierwsze gry mają też tryb Online z kodem pokoju.'],
-  ['Graj w pionie lub w poziomie','Obróć iPada, żeby zmienić układ. Jeśli gra zapauzuje, stuknij Wznów. Pomoc w menu pozwala wrócić do przewodnika.']
+  ['Graj w pionie lub w poziomie','Obróć iPada, żeby zmienić układ. Jeśli gra zapauzuje, stuknij Wznów. Do przewodnika wrócisz z Ustawień.']
 ]
 function paintTour(){
   var width=cv.width,height=cv.height,step=tour[tourPage],y=height*.4,part=''
@@ -530,7 +531,7 @@ function paintTour(){
   btn(26,22,162,52,'‹ Gry',function(){go('home')})
   txt('Oprowadzanie',width/2,height*.21,43,mint)
   txt(step[0],width/2,height*.33,31,white,'center',width-58)
-  step[1].split(' ').forEach(function(word){
+  tr(step[1]).split(' ').forEach(function(word){
     if((part+word).length>(portrait?52:65)){
       txt(part,width/2,y,24,white);y+=36;part=''
     }
@@ -596,7 +597,7 @@ function askOrbita(question,kind,done){
   cover.className='orbit-dialog'
   var form=document.createElement('form')
   var label=document.createElement('label')
-  label.textContent=question
+  label.textContent=tr(question)
   form.appendChild(label)
   var field=null
   if(kind=='code'||kind=='secret'||kind=='elo'){
@@ -608,17 +609,17 @@ function askOrbita(question,kind,done){
     field.setAttribute('autocorrect','off')
     field.spellcheck=false
     field.required=true
-    field.setAttribute('aria-label',kind=='code'?'Kod pokoju':kind=='elo'?'Elo bota':'Kod Hacketu')
-    field.placeholder=kind=='code'?'8 znaków':kind=='elo'?''+eloOf(id):'Kod'
+    field.setAttribute('aria-label',tr(kind=='code'?'Kod pokoju':kind=='elo'?'Elo bota':'Kod Hacketu'))
+    field.placeholder=tr(kind=='code'?'8 znaków':kind=='elo'?''+eloOf(id):'Kod')
     if(kind=='elo'){field.pattern='[0-9]*';field.setAttribute('inputmode','numeric')}
     if(kind=='code')field.pattern='[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz]{8}'
     form.appendChild(field)
   }
   var cancel=document.createElement('button'),ok=document.createElement('button')
   cancel.type='button'
-  cancel.textContent='Anuluj'
+  cancel.textContent=tr('Anuluj')
   ok.type='submit'
-  ok.textContent=kind=='code'?'Dołącz':kind=='secret'||kind=='elo'||kind=='info'?'OK':'Opuść'
+  ok.textContent=tr(kind=='code'?'Dołącz':kind=='secret'||kind=='elo'||kind=='info'?'OK':'Opuść')
   if(kind!='info')form.appendChild(cancel)
   form.appendChild(ok)
   function close(value){

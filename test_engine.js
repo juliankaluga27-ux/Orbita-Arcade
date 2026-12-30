@@ -1,5 +1,5 @@
 // Rules (known move counts), strength and responsiveness of the chess and draughts engine.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 const E=new Function(fs.readFileSync('engine.js','utf8').split('\nvar localEngine')[0]+';return orbitaEngine()')()
 const P={p:1,n:2,b:3,r:4,q:5,k:6}
 const fen=f=>{const [b,t,c,e]=f.split(' '),a=[];for(const h of b)if(h==='/')continue;else if(+h)for(let i=0;i<+h;i++)a.push(0);else a.push((h===h.toLowerCase()?-1:1)*P[h.toLowerCase()])
@@ -40,7 +40,7 @@ const rules=(size,long=true,most=true)=>({size,long,most})
     if(noWorker)await page.addInitScript(()=>{window.Worker=function(){throw Error('no workers')}})
     const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]
     await page.goto('file://'+path.resolve('Orbita-'+version+'.html'));await page.waitForFunction(()=>window.loaded===1)
-    const open=async(game,level,extra)=>{await page.evaluate(([game,level,extra])=>{Object.assign(save,extra);choose(game);D=level;start()},[game,level,extra||{}]);await page.waitForFunction(i=>mode==='play'&&id===i&&g.probe,game);await page.evaluate(()=>{stockfishFits=false})}
+    const open=async(game,level,extra)=>{await page.evaluate(([game,level,extra])=>{Object.assign(save,extra);choose(game);D=level;start()},[game,level,extra||{}]);await page.waitForFunction(i=>mode==='play'&&id===i&&g.probe,game);await page.evaluate(()=>{stockfishFits=stockfishBasic=false})}
     // While the engine thinks, frames must keep coming.
     const reply=(play,turn)=>page.evaluate(([play,turn])=>new Promise(done=>{
       const back=new Function('return '+turn);new Function(play)()

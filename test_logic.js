@@ -1,6 +1,6 @@
 // The logic games and MultiplicatingKid: every stage is finished with touches, then again with hints alone.
 // Usage: node test_logic.js [game ids]
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1],wanted=process.argv.slice(2).map(Number)
 const tap=`const tap=(x,y)=>{g.input(0,x,y,[x,y],1);if(mode==='play')g.input(2,x,y,[x,y],1)},swipe=(p,q)=>{const a=p.slice();g.input(0,p[0],p[1],a,1);g.input(1,q[0],q[1],a,1);if(mode==='play')g.input(2,q[0],q[1],a,1)};const p=g.probe();`
 const digits=`p.sol.forEach((v,i)=>{if(p.a[i]!==v&&mode==='play'){tap(...p.cell(i));g.write(v)}})`

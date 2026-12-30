@@ -1,6 +1,6 @@
-# Orbita Arcade 4.5 beta
+# Orbita Arcade 4.6 beta
 
-Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
+Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -15,6 +15,17 @@ Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.6
+
+- Wersja angielska. Na urządzeniu z innym językiem niż polski Orbita pyta o język przy pierwszym uruchomieniu. Zmienisz go w Ustawieniach. Teksty są w `english.js`.
+- Nowe Ustawienia: język, dźwięk, tryb oszczędny, oprowadzanie i sprawdzanie wersji. Numer wersji jest też pod tytułem w menu.
+- Gdy pojawi się nowa wersja, aplikacja pokazuje jeden raz okno z numerem Twojej i najnowszej wersji. Pyta najwyżej co sześć godzin adres `multiplicatingkid.pl/api/v1/app/version`, a gdy go nie ma, publiczną listę `iosign-repo`. Nie wysyła żadnych danych o graczu.
+- Szachy: na iOS 11–16.3 gra Stockfish 10, na iOS 16.4 i nowszym Stockfish 19. Pakiety ARMv7 mają tylko silnik Orbity.
+- Warcaby: szybszy i mocniejszy silnik. Na zasadach polskich 8×8 zna wynik każdej pozycji do czterech pionków. Bazę tworzy `draughts-endgames.cpp`.
+- Po partii szachów i warcabów przycisk Analiza partii pokazuje ruch po ruchu ocenę, błędy i lepsze zagrania.
+- Ukryte ustawienia silników: wybór silnika, czas na ruch, głębokość, styl, pasek przewagi i najlepszy ruch.
+- Tryb oszczędny ogranicza efekty i skraca liczenie botów. Włącza się sam na wolnych urządzeniach. Menu rysuje karty gier raz, a gry planszowe rzadziej budzą procesor.
 
 ## Zmiany w 4.5
 
