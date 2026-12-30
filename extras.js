@@ -223,7 +223,8 @@ var boardModes={
   33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
   55:[['Z botem','bot'],['2 osoby','local']],
   56:[['Z botem','bot'],['2 osoby','local']],
-  58:[['Z botem','bot'],['2 osoby','local']]
+  58:[['Z botem','bot'],['2 osoby','local']],
+  71:[['Na rekord','bot'],['Etapy','stages'],['Online','online']]
 }
 // Draughts rules: long kings fly along the whole diagonal, most makes the largest capture obligatory.
 var draughtsVariants=[

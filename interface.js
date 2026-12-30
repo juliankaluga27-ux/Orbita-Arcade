@@ -207,7 +207,7 @@ function portraitSelect(){
   txt(s,384,y,22)
   ;
   if(id==18)return loadChessMenu(true)
-  if(inkModeFor==id){boardModeButtons(true);return inkSelect(true,inkGameNames[id],650)}
+  if(inkModeFor==id){boardModeButtons(true);return id==71?kidSelect(true):inkSelect(true,inkGameNames[id],650)}
   boardModeButtons(true)
   if(id==15)rulesButton(154,376,460,54)
   if(!pairMode())difficultyButtons(true)

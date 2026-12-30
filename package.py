@@ -11,12 +11,12 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '4.2'
-build = '18'
+version = '4.3'
+build = '19'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
-core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'boot.js']
+core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'online.js', 'kid.js', 'boot.js']
 lazy_scripts = ['stories.js', 'engine.js', 'stockfish.js'] + [f'games/{i}.js' for i in range(72)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 # Stockfish stays unchanged in its own folder. One script carries both files, because pages opened from disk cannot fetch.
@@ -181,5 +181,5 @@ for path in lazy_scripts + ['stockfish/data.js'] + images:
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

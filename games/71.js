@@ -1,6 +1,6 @@
 // The multiplication game from multiplicatingkid.pl with the same rules, played without the internet.
 games[71]=function(o){
-  var endless=isEndless(),level=endless?1:L+1,correct=0,goal=10,left=0,whole=1,task=[2,2],answers=[],hidden=-1,wait=0,flash='',flashGood=true,flashTime=0,mistakes=[],counts={},recent=[],over=false
+  var endless=isEndless(),level=endless?1:L+1,correct=0,goal=10,left=0,whole=1,task=[2,2],answers=[],hidden=-1,wait=0,flash='',flashGood=true,flashTime=0,mistakes=[],given=[],counts={},recent=[],over=false
   o.score=0
   o.lives=3
   function step5(){return F((level-1)/5)}
@@ -33,20 +33,24 @@ games[71]=function(o){
     dirty=true
   }
   function tell(s,good){flash=s;flashGood=good;flashTime=55}
-  function lose(given){
+  function note(answer){given.push({a:task[0],b:task[1],answer:answer,timeMs:R(limit(whole-left,0,whole)*1000)})}
+  function lose(answer){
     var right=task[0]*task[1]
-    mistakes.push([task[0]+' × '+task[1],given,right])
+    mistakes.push([task[0]+' × '+task[1],answer,right])
     o.lives--
     sound('lose')
-    tell((given===null?'Czas minął! ':'Nie! ')+task[0]+' × '+task[1]+' = '+right,false)
+    tell((answer===null?'Czas minął! ':'Nie! ')+task[0]+' × '+task[1]+' = '+right,false)
     if(o.lives>0)return ask()
     over=true
+    // A whole game without help goes to the account when the internet is back.
+    if(endless&&!hints)kidKeep(given)
     wait=20
     dirty=true
   }
   o.answer=function(k){
     if(over||wait||k==hidden)return
     wait=8
+    note(answers[k])
     if(answers[k]!=task[0]*task[1])return lose(answers[k])
     o.score++
     correct++
@@ -66,13 +70,13 @@ games[71]=function(o){
     if(flashTime)flashTime--
     if(over)return
     left-=1/30
-    if(left<=0)lose(null)
+    if(left<=0){note(null);lose(null)}
   }
-  function answerX(k){return 296+k*216}
   o.input=function(t,x,y){
     if(t)return
     if(over)return o.close()
-    for(var k=0;k<3;k++)if(A(x-answerX(k))<100&&A(y-590)<72)return o.answer(k)
+    var k=kidAnswerAt(x,y)
+    if(k>=0)o.answer(k)
   }
   o.hint=function(){
     // One wrong answer disappears.
@@ -82,35 +86,16 @@ games[71]=function(o){
   }
   o.draw=function(){
     o.info=(endless?'Wynik  '+o.score:'Dobrze  '+correct+' / '+goal)+'    Poziom  '+level
-    box(172,90,680,652,'rgba(18,30,66,.94)',26,'rgba(255,255,255,.35)')
     if(over){
+      box(172,90,680,652,'rgba(18,30,66,.94)',26,'rgba(255,255,255,.35)')
       txt('KONIEC GRY',512,136,38,gold)
       txt('Twoje błędy i poprawne odpowiedzi',512,180,22)
-      mistakes.slice(-3).forEach(function(q,k){
-        box(212,214+k*104,600,88,'rgba(255,255,255,.09)',16)
-        txt(q[0]+' = '+q[2],232,258+k*104,34,mint,'left',270)
-        txt(q[1]===null?'czas minął':'Twoja: '+q[1],792,258+k*104,24,red,'right',270)
-      })
+      kidMistakes(mistakes,230)
       box(332,580,360,86,gold,20)
       txt('Dalej',512,624,32,navy)
       return
     }
-    for(var k=0;k<3;k++)txt('♥',232+k*44,134,40,k<o.lives?red:'rgba(255,255,255,.2)')
-    txt(left.toFixed(1).replace('.',',')+' s',820,134,28,white,'right')
-    var ratio=limit(left/whole,0,1)
-    box(212,176,600,18,'rgba(255,255,255,.14)',9)
-    if(ratio>.02)box(212,176,600*ratio,18,ratio>.5?'#4fd08a':ratio>.25?gold:red,9)
-    txt('Ile to jest?',512,250,27,'#afc3dc')
-    txt(task[0]+' × '+task[1],512,356,112)
-    if(flashTime)txt(flash,512,464,30,flashGood?mint:'#ff9b98')
-    else if(endless)txt('Następny poziom za '+(5-o.score%5)+' pkt',512,464,22,'#afc3dc')
-    answers.forEach(function(v,k){
-      var x=answerX(k)
-      if(k==hidden)return box(x-98,520,196,140,'rgba(255,255,255,.06)',24)
-      box(x-98,526,196,140,'#071323',24)
-      box(x-98,520,196,140,['#4f6bff','#b05cff','#ff7a59'][k],24,'rgba(255,255,255,.4)')
-      txt(v,x,592,60)
-    })
+    kidPicture({lives:o.lives,left:left,whole:whole,task:task,answers:answers,hidden:hidden,flash:flashTime?flash:'',good:flashGood,note:endless?'Następny poziom za '+(5-o.score%5)+' pkt':''})
     txt('multiplicatingkid.pl',512,710,20,'#7f93b8')
   }
 }

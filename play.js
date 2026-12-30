@@ -268,7 +268,7 @@ function select(){
   txt(s,628,y,21)
   ;
   if(id==18)return loadChessMenu(false)
-  if(inkModeFor==id){boardModeButtons(false);return inkSelect(false,inkGameNames[id],411)}
+  if(inkModeFor==id){boardModeButtons(false);return id==71?kidSelect(false):inkSelect(false,inkGameNames[id],411)}
   boardModeButtons(false)
   if(id==15)rulesButton(408,312,440,48)
   if(!pairMode())difficultyButtons(false)

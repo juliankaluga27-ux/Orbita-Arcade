@@ -14,8 +14,8 @@ games[51]=function(o){
     return {seen:seen,queue:queue}
   }
   // Shortest solution counted in pushes: a list of [crate, direction].
-  function solve(){
-    var known={},queue=[{me:me,list:boxes.slice(),from:null}],ends=Date.now()+1500
+  function solve(ms){
+    var known={},queue=[{me:me,list:boxes.slice(),from:null}],ends=Date.now()+(ms||1500)
     for(var n=0;n<queue.length;n++){
       if((n&63)==0&&Date.now()>ends)return null
       var s=queue[n],r=reach(s.me,s.list),low=M.min.apply(M,r.queue),id=low+'|'+s.list.slice().sort(function(p,q){return p-q}).join()

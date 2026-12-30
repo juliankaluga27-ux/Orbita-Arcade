@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 4.3 beta – MultiplicatingKid online: konto, gra liczona przez serwer, pokoje z kodem i z losowymi graczami, rekordy i serie dni. Wyniki z gry bez internetu trafiają na konto po połączeniu. Tryb włącza się sam, gdy serwer gry udostępnia API.
 - 4.2 beta – MultiplicatingKid (tabliczka mnożenia z multiplicatingkid.pl) bez internetu i 12 gier logicznych: Sumy w ramkach, Większe i mniejsze, Słońca i księżyce, Waga i kształty, Kolorowe ścieżki, Mosty na wyspach, Jedną kreską, Lodowy labirynt, Tajny szyfr, Wieża z krążków, Namioty i drzewa, Latarnie.
 - 4.1 beta – Stockfish 19 w szachach na urządzeniach z iOS 16.4 i nowszym (Trudny, Mistrz i własne Elo do 3150), na starszych silnik Orbity. Sudoku: losowe plansze bez końca na czterech poziomach.
 - 4.0 beta – 12 nowych gier i poziom Mistrz w grach z botem oraz w Unblock (10 najtrudniejszych plansz). Bitwa morska, Czarne i białe oraz Cymbergaj także dla dwóch osób.

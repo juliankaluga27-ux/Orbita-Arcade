@@ -41,6 +41,7 @@ jobs:
       - run: node test_stockfish.js
       - run: node logic-generator.js --check
       - run: node test_logic.js
+      - run: node test_kid.js
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

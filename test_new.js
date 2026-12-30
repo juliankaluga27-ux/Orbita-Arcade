@@ -15,7 +15,7 @@ const bots={
     let x=t.x-m.x,y=t.y-m.y,d=Math.hypot(x,y)||1;x/=d;y/=d
     p.jelly.forEach(j=>{const a=m.x-j.x-j.v*8,b=m.y-j.y,e=Math.hypot(a,b);if(e<120){x+=a/e*(120-e)/45;y+=b/e*(120-e)/70}});g.swim(Math.atan2(y,x))})()`,
   50:`(()=>{const p=g.probe();g.run=true;p.notes.filter(n=>!n.done&&n.at-p.time<=1).forEach(n=>g.tap(n.lane))})()`,
-  51:`(()=>{const p=g.probe();if(p.busy)return;if(!g.way||!g.way.length)g.way=g.solve();if(!g.way||!g.way.length)throw Error('Unsolvable room '+(L+D*10));const [i,e]=g.way[0],w=robotRooms[L+D*10][0],d=[1,w,-1,-w][e]
+  51:`(()=>{const p=g.probe();if(p.busy)return;if(!g.way||!g.way.length)g.way=g.solve(20000);if(!g.way||!g.way.length)throw Error('Unsolvable room '+(L+D*10));const [i,e]=g.way[0],w=robotRooms[L+D*10][0],d=[1,w,-1,-w][e]
     if(p.me!==i-d){if(!g.walkTo(i-d))throw Error('No way');return}g.way.shift();g.move(e)})()`,
   52:`(()=>{const p=g.probe(),q=Object.keys(p.right).find(i=>p.right[i]!==p.mirrors[i]);if(q===undefined)throw Error('Mirrors right, stage open');g.turn(+q)})()`,
   53:`(()=>{const p=g.probe(),i=p.links.findIndex((v,i)=>v!==p.good[i]);if(i<0)throw Error('Pipes right, stage open');g.turn(i)})()`,
