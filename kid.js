@@ -142,7 +142,7 @@ function kidLogin(){
   kidForm('Zaloguj się kontem z multiplicatingkid.pl',[{name:'username',text:'Login',fill:'username'},{name:'password',text:'Hasło',secret:true,fill:'current-password',max:200}],'Zaloguj',kidEnter('/auth/login'))
 }
 function kidRegister(){
-  kidForm('Nowe konto MultiplicatingKid. Nick zobaczą inni gracze, więc nie wpisuj nazwiska.',[{name:'username',text:'Login',fill:'username'},{name:'displayName',text:'Nick (bez spacji)',optional:true,max:30},{name:'password',text:'Hasło',secret:true,fill:'new-password',max:200}],'Załóż konto',kidEnter('/auth/register'))
+  kidForm('Nowe konto MultiplicatingKid. Nick zobaczą inni gracze, więc nie wpisuj nazwiska. Hasło: co najmniej 8 znaków, duża litera i cyfra.',[{name:'username',text:'Login',fill:'username'},{name:'displayName',text:'Nick (bez spacji)',optional:true,max:30},{name:'password',text:'Hasło',secret:true,fill:'new-password',max:200}],'Załóż konto',kidEnter('/auth/register'))
 }
 function kidEnter(path){
   return function(values,fail,close){
@@ -166,7 +166,6 @@ function kidSelect(vertical){
     var width=w/list.length
     list.forEach(function(q,i){btn(x+i*width,y+42+k*(h+14),width-10,h,q[0],q[1],q[2])})
   }
-  var tables=[['Rekordy',function(){openKidTable('leaderboard')}],['Serie dni',function(){openKidTable('streaks')}]]
   if(kidState!='on'){
     txt(kidBusy||kidState=='unknown'?'Łączenie z multiplicatingkid.pl…':kidNote,mid,y,24,white,'center',w)
     if(!kidBusy&&kidState=='off'){
@@ -178,7 +177,7 @@ function kidSelect(vertical){
   if(!kidLogged()){
     txt(kidNote||'Zaloguj się, żeby grać z innymi i zapisywać rekordy.',mid,y,24,white,'center',w)
     row([['Zaloguj się',kidLogin,gold],['Załóż konto',kidRegister,mint]],0)
-    return row(tables,1)
+    return
   }
   var user=kidSaved.user||{},days=user.streakCount||0
   txt(kidNote||'Grasz jako '+(user.displayName||'Gracz')+'     Seria: '+days+(days==1?' dzień':' dni'),mid,y,24,white,'center',w)
@@ -186,7 +185,7 @@ function kidSelect(vertical){
     kidRequest('POST','/rooms/'+kidSaved.room+'/leave',{},function(error,data,status){if(!error||status>=400&&status<500){delete kidSaved.room;kidStore()}else kidNote=error.message})
   }]],0)
   else row([['Graj solo',openKidSolo,gold],['Utwórz pokój',function(){openKidRoom('/rooms',{})},mint],['Dołącz kodem',kidJoin],['Losowi gracze',function(){openKidRoom('/rooms/social',{})}]],0)
-  row(tables.concat([['Konto',openKidAccount]]),1)
+  row([['Rekordy',function(){openKidTable('leaderboard')}],['Serie dni',function(){openKidTable('streaks')}],['Klasy',openKidClasses],['Konto',openKidAccount]],1)
 }
 function kidJoin(){
   kidForm('Wpisz kod pokoju',[{name:'code',text:'6 cyfr',digits:6}],'Dołącz',function(values,fail,close){
@@ -483,7 +482,7 @@ function openKidRoom(path,body){
 }
 
 function openKidTable(kind){
-  var streaks=kind=='streaks',o=kidScreen(streaks?'Serie dni':'Rekordy'),list=null,problem='',offset=0,size=9,shown=0,filter='all'
+  var streaks=kind=='streaks',o=kidScreen(streaks?'Serie dni':'Rekordy'),list=null,problem='',offset=0,size=9,more=false,shown=0,filter='all'
   function load(){
     var ticket=++shown
     list=null
@@ -493,6 +492,7 @@ function openKidTable(kind){
       if(error){problem=error.message;return}
       for(var k in data)if(Array.isArray(data[k])){list=data[k];break}
       list=list||[]
+      more=data.page?!!data.page.hasMore:list.length>=size
     })
   }
   o.probe=function(){return {list:list,problem:problem}}
@@ -507,30 +507,112 @@ function openKidTable(kind){
     else if(!list.length)txt(offset?'To już koniec listy.':'Nikogo tu jeszcze nie ma.',512,380,26)
     else list.slice(0,size).forEach(function(q,i){
       var y=170+i*52
-      box(202,y,620,45,'rgba(255,255,255,.08)',11)
-      txt((offset+i+1)+'.  '+(q.nick||q.displayName||'Gracz'),220,y+24,22,offset+i<3?gold:white,'left',350)
+      box(202,y,620,45,q.isMe?'rgba(255,207,80,.25)':'rgba(255,255,255,.08)',11)
+      txt((q.position||offset+i+1)+'.  '+(q.nick||q.displayName||'Gracz'),220,y+24,22,offset+i<3?gold:white,'left',350)
       txt(streaks?(q.streakCount||0)+' dni':(q.score||0)+' pkt'+(q.level?'   poziom '+q.level:''),804,y+24,21,mint,'right',230)
     })
     if(offset)o.button(202,664,190,60,'‹ Wcześniej',function(){offset-=size;load()})
     o.button(417,664,190,60,'Wróć',kidBack)
-    if(list&&list.length>=size)o.button(632,664,190,60,'Dalej ›',function(){offset+=size;load()})
+    if(list&&more)o.button(632,664,190,60,'Dalej ›',function(){offset+=size;load()})
+  }
+  load()
+}
+
+// A form that sends its values to the server and closes when the server agrees. Without fields it is a question.
+function kidChange(title,fields,ok,method,path,after){
+  return function(){
+    kidForm(title,fields,ok,function(values,fail,close){
+      kidRequest(method,path,values,function(error,data){
+        if(error)return fail(error.message)
+        close()
+        after(data)
+      })
+    })
+  }
+}
+
+function openKidClasses(){
+  var o=kidScreen('Klasy'),list=null,most=0,problem=''
+  function load(){
+    problem=''
+    kidRequest('GET','/classes',null,function(error,data){
+      if(!o.alive())return
+      if(error){problem=error.message;return}
+      list=data.classes||[]
+      most=data.classLimit||0
+    })
+  }
+  function enter(data){if(data.class)openKidClass(data.class)}
+  o.probe=function(){return {list:list,problem:problem}}
+  o.page=function(){
+    if(problem)return kidMessage(o,problem,load)
+    o.card()
+    txt('Moje klasy',512,136,38,gold)
+    if(!list)txt('Wczytuję…',512,360,28)
+    else if(!list.length)txt('Nie jesteś jeszcze w żadnej klasie.',512,330,25)
+    else list.slice(0,6).forEach(function(q,i){
+      o.button(212,176+i*62,600,54,q.name+(q.isTeacher?'   (prowadzisz)':'   •   '+(q.teacherNick||'')),function(){openKidClass(q)})
+    })
+    if(most)o.info='Klasy  '+(list||[]).length+' / '+most
+    o.button(212,580,292,66,'Dołącz kodem',kidChange('Wpisz kod klasy od nauczyciela.',[{name:'code',text:'Kod klasy',max:20}],'Dołącz','POST','/classes/join',enter),gold)
+    o.button(520,580,292,66,'Nowa klasa',kidChange('Załóż klasę i zostań jej nauczycielem.',[{name:'name',text:'Nazwa klasy',max:80}],'Załóż','POST','/classes',enter),mint)
+    o.button(212,662,600,60,'Wróć',kidBack)
+  }
+  load()
+}
+function openKidClass(room){
+  var o=kidScreen('Klasa'),tab='leaderboard',list=null,problem='',first=0,ticket=0,size=7
+  function load(){
+    var mine=++ticket
+    list=null
+    problem=''
+    first=0
+    kidRequest('GET','/classes/'+room.id+'/'+tab,null,function(error,data){
+      if(!o.alive()||mine!=ticket)return
+      if(error){problem=error.message;return}
+      list=(tab=='members'?data.members:data.scores)||[]
+    })
+  }
+  function show(name){tab=name;load()}
+  o.probe=function(){return {list:list,problem:problem,room:room}}
+  o.page=function(){
+    if(problem)return kidMessage(o,problem,load)
+    var teacher=room.isTeacher
+    o.card()
+    txt(room.name,512,122,32,gold,'center',640)
+    txt(teacher?'Kod klasy:  '+room.code:'Nauczyciel:  '+(room.teacherNick||''),512,160,23)
+    if(teacher){
+      o.button(192,184,150,46,'Tabela',function(){show('leaderboard')},tab=='leaderboard'?mint:null)
+      o.button(352,184,150,46,'Uczniowie',function(){show('members')},tab=='members'?mint:null)
+      o.button(512,184,320,46,'Ja w tabeli: '+(room.teacherInLeaderboard?'tak':'nie'),function(){
+        kidRequest('PATCH','/classes/'+room.id,{teacherInLeaderboard:!room.teacherInLeaderboard},function(error,data){
+          if(!o.alive())return
+          if(error)return say(error.message)
+          if(data.class)room=data.class
+          if(tab=='leaderboard')load()
+        })
+      })
+    }
+    if(!list)txt('Wczytuję…',512,390,28)
+    else if(!list.length)txt('Nie ma tu jeszcze nikogo.',512,390,25)
+    else list.slice(first,first+size).forEach(function(q,i){
+      var y=240+i*50,last=q.recentScores&&q.recentScores[0],days='seria '+(q.streakCount||0)
+      box(202,y,620,44,q.isMe?'rgba(255,207,80,.25)':'rgba(255,255,255,.08)',10)
+      txt((tab=='members'?'':(q.position||first+i+1)+'.  ')+(q.nick||'Gracz')+(q.isTeacher?' (nauczyciel)':''),218,y+23,21,white,'left',300)
+      txt(tab=='members'?(last?'ostatnio '+last.score+' pkt   ':'')+days:(q.score||0)+' pkt   '+days,tab=='members'?760:806,y+23,19,mint,'right',240)
+      if(tab=='members'&&!q.isTeacher)o.button(772,y+2,48,40,'×',kidChange('Usunąć z klasy: '+q.nick+'?',[],'Usuń','DELETE','/classes/'+room.id+'/members/'+q.memberId,function(){show('members')}))
+    })
+    if(first)o.button(202,602,200,52,'‹ Wcześniej',function(){first-=size})
+    if(list&&list.length>first+size)o.button(622,602,200,52,'Dalej ›',function(){first+=size})
+    o.button(202,668,300,60,'Wróć',openKidClasses,gold)
+    if(teacher)o.button(522,668,300,60,'Usuń klasę',kidChange('Usunąć na zawsze klasę '+room.name+'?',[],'Usuń klasę','DELETE','/classes/'+room.id,openKidClasses),'#8a3445')
+    else o.button(522,668,300,60,'Opuść klasę',kidChange('Opuścić klasę '+room.name+'?',[],'Opuść','POST','/classes/'+room.id+'/leave',openKidClasses))
   }
   load()
 }
 
 function openKidAccount(){
-  var o=kidScreen('Konto'),user=kidSaved.user||{}
-  function change(title,fields,ok,method,path,after){
-    return function(){
-      kidForm(title,fields,ok,function(values,fail,close){
-        kidRequest(method,path,values,function(error,data){
-          if(error)return fail(error.message)
-          close()
-          after(data)
-        })
-      })
-    }
-  }
+  var o=kidScreen('Konto'),user=kidSaved.user||{},change=kidChange
   o.page=function(){
     if(!kidLogged())return kidMessage(o,'Zaloguj się ponownie.')
     user=kidSaved.user||{}
@@ -539,7 +621,7 @@ function openKidAccount(){
     txt('Login: '+(user.username||''),512,192,22,'#afc3dc')
     txt('Seria dni: '+(user.streakCount||0)+'     Zamrożenia: '+(user.streakFreezes||0)+' / '+(user.streakFreezeLimit||0),512,232,23)
     o.button(262,278,500,64,'Zmień nick',change('Nowy nick zobaczą inni gracze.',[{name:'displayName',text:'Nick (bez spacji)',max:30}],'Zapisz','PATCH','/me',function(data){kidTake(data);say('Nick zmieniony.')}))
-    o.button(262,358,500,64,'Zmień hasło',change('Zmiana hasła',[{name:'oldPassword',text:'Obecne hasło',secret:true,fill:'current-password',max:200},{name:'newPassword',text:'Nowe hasło',secret:true,fill:'new-password',max:200}],'Zmień','POST','/me/password',function(data){kidTake(data);say('Hasło zmienione.')}))
+    o.button(262,358,500,64,'Zmień hasło',change('Nowe hasło: co najmniej 8 znaków, duża litera i cyfra.',[{name:'oldPassword',text:'Obecne hasło',secret:true,fill:'current-password',max:200},{name:'newPassword',text:'Nowe hasło',secret:true,fill:'new-password',max:200}],'Zmień','POST','/me/password',function(data){kidTake(data);say('Hasło zmienione.')}))
     o.button(262,438,500,64,'Wyloguj',function(){kidRequest('POST','/auth/logout',{},function(){});kidForget();kidBack()})
     o.button(262,518,500,64,'Usuń konto',change('To usunie konto i wszystkie wyniki na zawsze. Aby potwierdzić, wpisz hasło.',[{name:'password',text:'Hasło',secret:true,fill:'current-password',max:200}],'Usuń na zawsze','DELETE','/me',function(){kidForget();kidSaved.queue=[];kidStore();kidNote='Konto zostało usunięte.';kidBack()}),'#8a3445')
     o.button(262,630,500,66,'Wróć',kidBack,gold)

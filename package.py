@@ -11,8 +11,8 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '4.3'
-build = '19'
+version = '4.4'
+build = '20'
 bundle = 'pl.orbita.arcade'
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'

@@ -1,7 +1,7 @@
 // MultiplicatingKid online against a small stand-in server that follows the API v1 description. Nothing here touches the real one.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),{chromium}=require('playwright')
 const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1]
-const hex=n=>crypto.randomBytes(n).toString('hex'),users={},tokens={},games={},rooms={},offline={},log=[];let on=true,drop=0,late=0
+const hex=n=>crypto.randomBytes(n).toString('hex'),users={},tokens={},games={},rooms={},offline={},classes={},log=[];let on=true,drop=0,late=0
 const view=u=>({id:u.id,username:u.username,displayName:u.displayName,hasEmail:false,streakCount:u.streak,streakFreezes:2,streakFreezeLimit:2})
 const enter=u=>{const token=hex(32);tokens[token]=u;return {ok:true,token,tokenType:'Bearer',expiresAt:new Date(Date.now()+(u.old?3:30)*864e5).toISOString(),user:view(u)}}
 const task=(g,n)=>{const a=2+n%5,b=3+n%4;return {number:n,a,b,text:a+' × '+b,answers:[a*b,a*b+1,a*b+3],timeLimitMs:g.limit||10000,at:Date.now()+(n===1?g.delay||0:0)}}
@@ -18,11 +18,23 @@ const server=http.createServer((req,res)=>{let raw='';req.on('data',d=>raw+=d);r
   if(!on){res.writeHead(404,{'Access-Control-Allow-Origin':'null'});return res.end('<html>')}
   const method=req.headers['x-http-method-override']||req.method,body=raw?JSON.parse(raw):{},call=method+' '+p;log.push([call,body]);assert(!req.headers.cookie,'No cookies')
   if(call==='GET /health')return send(200,{ok:true})
-  if(call==='GET /leaderboard'){const n=+url.searchParams.get('offset');return send(200,{ok:true,scores:n?[]:Array.from({length:9},(_,i)=>({nick:'Gracz'+i,score:90-i,level:8}))})}
+  if(call==='GET /never'){const n=+url.searchParams.get('offset');return send(200,{ok:true,scores:n?[]:Array.from({length:9},(_,i)=>({nick:'Gracz'+i,score:90-i,level:8}))})}
   if(call==='GET /streaks')return send(200,{ok:true,streaks:[{nick:'Ola',streakCount:12}]})
   if(call==='POST /auth/register'){if(users[body.username])return bad(409,'ACCOUNT_EXISTS','Taki login już istnieje.');if((body.password||'').length<8)return bad(422,'WEAK_PASSWORD','Hasło jest za krótkie.');const u=users[body.username]={id:Object.keys(users).length+1,username:body.username,displayName:body.displayName||body.username,password:body.password,streak:0};return send(201,enter(u))}
   if(call==='POST /auth/login'){const u=users[body.username];return u&&u.password===body.password?send(200,enter(u)):bad(401,'BAD_CREDENTIALS','Zły login lub hasło.')}
   const token=(req.headers.authorization||'').replace('Bearer ',''),u=tokens[token];if(!u)return bad(401,'TOKEN_INVALID','Zaloguj się ponownie.')
+  if(call==='GET /leaderboard'){const n=+url.searchParams.get('offset');return send(200,{ok:true,scores:Array.from({length:n?3:9},(_,i)=>({position:n+i+1,nick:'Gracz'+(n+i),score:90-n-i,level:8,isMe:n+i===2,mode:'solo'})),page:{limit:9,offset:n,hasMore:!n}})}
+  if(call==='GET /streaks')return send(200,{ok:true,streaks:[{position:1,nick:'Ola',streakCount:12}],page:{limit:9,offset:0,hasMore:false}})
+  const card=k=>({id:k.id,name:k.name,code:k.code,teacherNick:k.people[0].displayName,isTeacher:k.people[0]===u,teacherInLeaderboard:k.shown}),mine=Object.values(classes).filter(k=>k.people.includes(u))
+  if(call==='GET /classes')return send(200,{ok:true,classes:mine.map(card),classLimit:4})
+  if(call==='POST /classes'){if((body.name||'').length<2)return bad(422,'CLASS_NAME_TOO_SHORT','Nazwa jest za krótka.');const k={id:Object.keys(classes).length+7,name:body.name,code:'KLASA1',people:[u],shown:false};classes[k.id]=k;return send(201,{ok:true,class:card(k)})}
+  if(call==='POST /classes/join'){const k=Object.values(classes).find(k=>k.code===body.code);if(!k)return bad(404,'CLASS_NOT_FOUND','Nie ma takiej klasy.');k.people.push(u);return send(200,{ok:true,class:card(k)})}
+  const cm=/^\/classes\/(\d+)(\/\w+)?(\/\d+)?$/.exec(p);if(cm){const k=classes[cm[1]];if(!k||!k.people.includes(u))return bad(404,'CLASS_NOT_FOUND','Nie ma takiej klasy.');const boss=k.people[0]===u,kind=method+(cm[2]||'')
+    if(kind==='GET/leaderboard')return send(200,{ok:true,scores:k.people.filter((q,i)=>i||k.shown).map((q,i)=>({position:i+1,nick:q.displayName,isMe:q===u,score:5,level:2,streakCount:1}))})
+    if(kind==='POST/leave'){k.people=k.people.filter(q=>q!==u);return send(200,{ok:true})}if(!boss)return bad(403,'TEACHER_ONLY')
+    if(kind==='GET/members')return send(200,{ok:true,members:k.people.map((q,i)=>({memberId:q.id,nick:q.displayName,isTeacher:!i,streakCount:1,recentScores:i?[{score:5,level:2,mode:'solo'}]:[]}))})
+    if(kind==='PATCH'){k.shown=body.teacherInLeaderboard;return send(200,{ok:true,class:card(k)})}
+    if(kind==='DELETE/members'){k.people=k.people.filter(q=>'/'+q.id!==cm[3]);return send(200,{ok:true})}if(kind==='DELETE'){delete classes[k.id];return send(200,{ok:true})}}
   if(call==='GET /me')return send(200,{ok:true,user:view(u)})
   if(call==='PATCH /me'){u.displayName=body.displayName;return send(200,{ok:true,user:view(u)})}
   if(call==='DELETE /me'){if(body.password!==u.password)return bad(403,'OLD_PASSWORD_INVALID','Złe hasło.');delete users[u.username];delete tokens[token];return send(200,{ok:true})}
@@ -85,7 +97,12 @@ const server=http.createServer((req,res)=>{let raw='';req.on('data',d=>raw+=d);r
   await a.evaluate(()=>go('home'));await menu(a);await shot(a,'return');await press(a,'Wróć do pokoju');await a.waitForFunction(()=>g.probe&&g.probe().room&&g.probe().room.players.length===2);await press(a,'×');await b.waitForFunction(()=>/Nie jesteś/.test(g.probe().problem),null,{timeout:5000});await press(a,'Opuść');await a.waitForFunction(()=>mode==='select')
   assert.equal(await a.evaluate(()=>kidSaved.room),undefined)
   // Tables.
-  await press(a,'Rekordy');await a.waitForFunction(()=>g.probe().list);await shot(a,'table');await press(a,'Dalej');await a.waitForFunction(()=>g.probe().list&&!g.probe().list.length);await press(a,'Wróć');await press(a,'Serie dni');await a.waitForFunction(()=>g.probe().list);await press(a,'Wróć')
+  await press(a,'Rekordy');await a.waitForFunction(()=>g.probe().list);await shot(a,'table');await press(a,'Dalej');await a.waitForFunction(()=>g.probe().list&&g.probe().list.length===3);await press(a,'Wróć');await press(a,'Serie dni');await a.waitForFunction(()=>g.probe().list);await press(a,'Wróć')
+  // Classes: made by one person, joined by another, who is then removed.
+  await press(a,'Klasy');await a.waitForFunction(()=>g.probe().list);await press(a,'Nowa klasa');await fill(a,{name:'Klasa 3b'},()=>!orbitaDialog&&g.probe().room);await menu(b);await press(b,'Klasy');await b.waitForFunction(()=>g.probe().list);await press(b,'Dołącz kodem')
+  await fill(b,{code:'ZLY'},()=>/Nie ma takiej/.test(document.querySelector('.orbit-dialog').textContent));await fill(b,{code:'KLASA1'},()=>!orbitaDialog&&g.probe().room);await b.waitForFunction(()=>g.probe().list&&g.probe().list.length===1);await shot(b,'class')
+  await press(a,'Ja w tabeli');await a.waitForFunction(()=>g.probe().list&&g.probe().list.length===2);await press(a,'Uczniowie');await a.waitForFunction(()=>g.probe().list&&g.probe().list.length===2&&g.probe().list[0].isTeacher);await shot(a,'members');await press(a,'×');await fill(a,{});await a.waitForFunction(()=>g.probe().list&&g.probe().list.length===1)
+  await press(b,'Wróć');await b.waitForFunction(()=>g.probe().list&&!g.probe().list.length);await press(b,'Wróć');await press(a,'Usuń klasę');await fill(a,{});await a.waitForFunction(()=>g.probe().list&&!g.probe().list.length);assert.deepEqual(classes,{});await press(a,'Wróć')
   // A game without the internet waits and goes to the account later; one with help stays here.
   on=false;await a.evaluate(()=>new Promise(r=>loadGame(71,r)));const lose=hint=>a.evaluate(hint=>{save.boardMode71='bot';save.stages71=false;id=71;D=1;startRound();if(hint)hints=1;for(let n=0;n<9;n++){const p=g.probe();g.answer((p.answers.indexOf(p.task[0]*p.task[1])+(n<6?0:1))%3);for(let i=0;i<10;i++)g.step()}},hint);await lose(false);await lose(true)
   await a.waitForTimeout(300);assert.equal(await a.evaluate(()=>kidSaved.queue.length),1);on=true;await a.evaluate(()=>{save.boardMode71='online'});await menu(a);await a.waitForFunction(()=>!kidSaved.queue.length)
