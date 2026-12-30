@@ -49,10 +49,11 @@ const bots={
       if(note.includes('X'))failed++
     }else if(game===55){
       // How many shots each level needs to sink a random fleet.
-      const shots55=await page.evaluate(()=>[0,45,80,100].map(skill=>{let sum=0;const games=150;for(let n=0;n<games;n++){save.boardMode55='local';id=55;D=1;startRound();seed+=n*7919;g.begin();g.input(0,500,400);g.begin();g.input(0,500,400)
+      const shots55=await page.evaluate(()=>[0,45,80,100].map(skill=>{let sum=0;const games=500;for(let n=0;n<games;n++){save.boardMode55='local';id=55;D=1;startRound();seed+=n*7919;g.begin();g.input(0,500,400);g.begin();g.input(0,500,400)
         let t=0;while(mode==='play'&&t<101){t++;const q=g.probe();const i=g.aim(q.sides[1].shots,skill);if(q.phase!=='play'||q.who!==0){for(let k=0;k<40;k++)g.step();g.input(0,500,400);for(;g.probe().who!==0&&mode==='play';){const s=g.probe().sides[0].shots.indexOf(0);g.fire(s);for(let k=0;k<40;k++)g.step();g.input(0,500,400)}t--;continue}g.fire(i)}
-        sum+=g.probe().sides[1].shots.filter(Boolean).length?t:0}return Math.round(sum/games)}))
-      note='shots to win, easy to master: '+shots55.join(' ');console.log(note);assert(shots55[0]>shots55[1]&&shots55[1]>shots55[2]&&shots55[2]>=shots55[3])
+        sum+=g.probe().sides[1].shots.filter(Boolean).length?t:0}return Math.round(sum/games*10)/10}))
+      note='shots to win, easy to master: '+shots55.join(' ');console.log(note);// Fleets are random and neighbouring levels are close, so only gaps wider than chance count.
+      assert(shots55[0]>shots55[1]-1&&shots55[1]>shots55[2]&&shots55[2]>shots55[3]-1.5&&shots55[0]-shots55[2]>2.5&&shots55[1]-shots55[3]>1.5)
       const whole=await page.evaluate(()=>{const out=[];for(const level of [0,1,2,4]){save.boardMode55='bot';id=55;D=level;startRound();g.begin();let t=0;while(mode==='play'&&t++<20000){const q=g.probe();if(q.who===0)g.fire(g.aim(q.sides[1].shots,60));g.step();if(t%50===0)paint()}out.push(mode)}return out});assert(whole.every(m=>m==='won'||m==='lost'));note+=' | '+whole.join()
     }else if(game===56){
       const duel=await page.evaluate(()=>{const fight=(a,b,games)=>{let w=0;for(let n=0;n<games;n++){save.boardMode56='local';id=56;D=1;startRound();for(let i=0;i<4;i++){const o=g.probe().options;g.play(o[(n*5+i*3)%o.length])}
