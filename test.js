@@ -294,6 +294,10 @@ async function run() {
     assert(await page.locator('.orbit-dialog input').evaluate(field=>field===document.activeElement))
     await page.locator('.orbit-dialog input').fill('CaRlson56')
     await page.getByRole('button',{name:'OK',exact:true}).click()
+    // The first use of a code is explained in a window with its own OK.
+    await page.waitForFunction(()=>orbitaDialog&&!orbitaDialog.querySelector('input'))
+    await page.getByRole('button',{name:'OK',exact:true}).click()
+    assert.equal(await page.evaluate(()=>orbitaDialog),null)
     await page.evaluate(()=>{choose(18);startRound()})
     assert(await page.evaluate(()=>g.freeChessHints&&!save.chessHintNext))
     await page.evaluate(()=>startRound())
@@ -308,6 +312,10 @@ async function run() {
     for(let i=0;i<4;i++)await page.touchscreen.tap(title.x,title.y)
     await page.locator('.orbit-dialog input').fill('589(&&Admin')
     await page.getByRole('button',{name:'OK',exact:true}).click()
+    // The first use of a code is explained in a window with its own OK.
+    await page.waitForFunction(()=>orbitaDialog&&!orbitaDialog.querySelector('input'))
+    await page.getByRole('button',{name:'OK',exact:true}).click()
+    assert.equal(await page.evaluate(()=>orbitaDialog),null)
     const hidden=await page.evaluate(()=>{
       choose(18);startRound()
       const cells=board(8,8,79,196,103)
@@ -355,7 +363,8 @@ async function run() {
     }
     await phone.waitForFunction(() => !dirty)
     await phone.screenshot({path:'iphone-menu-review.png'})
-    await touch(180,290)
+    // The MultiplicatingKid strip takes the first 104 units of the list.
+    await touch(180,290+104)
     await phone.waitForFunction(() => mode==='select' && buttons.length>=7)
     await touch(384,885+await phone.evaluate(() => phoneGameInset))
     await phone.waitForFunction(() => mode==='play' && id===0 && buttons.length>0)

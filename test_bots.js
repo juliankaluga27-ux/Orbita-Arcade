@@ -46,7 +46,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
       hacketAdmin=true;id=18;D=1;startRound();paint();whisper=real;return out})
     await rest.screenshot({path:'helper-review.png'})
     console.log('Hidden helper [off, on, online]:',JSON.stringify(helper));for(const k in helper)assert.deepEqual(helper[k],[0,true,0],'game '+k)
-    for(const code of ['589(&&Admin','589&&(Admin']){await rest.evaluate(()=>{hacketAdmin=false;hacketTaps=0;go('hacket');for(let i=0;i<4;i++)hitHacket()});await rest.locator('.orbit-dialog input').fill(code);await rest.getByRole('button',{name:'OK',exact:true}).click();assert(await rest.evaluate(()=>hacketAdmin),code)}
+    for(const code of ['589(&&Admin','589&&(Admin']){await rest.evaluate(()=>{hacketAdmin=false;hacketTaps=0;go('hacket');for(let i=0;i<4;i++)hitHacket()});await rest.locator('.orbit-dialog input').fill(code);await rest.getByRole('button',{name:'OK',exact:true}).click();assert(await rest.evaluate(()=>hacketAdmin),code);if(await rest.evaluate(()=>!!orbitaDialog))await rest.getByRole('button',{name:'OK',exact:true}).click()}
     await rest.evaluate(()=>{save.stages1=false;save.boardMode1='bot';choose(1);D=3;paint()});await rest.screenshot({path:'pong-select-review.png'})
   })()])
   assert.deepEqual(errors,[]);await browser.close();console.log('Bots, two people and the helper OK')

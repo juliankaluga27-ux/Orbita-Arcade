@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 4.5 beta – MultiplicatingKid ma własne logo i pasek na górze menu. Gra się na rekord albo online, bez etapów.
 - 4.4 beta – MultiplicatingKid: klasy (tabela, uczniowie, dołączanie kodem i zakładanie własnej) oraz rekordy zgodne z działającym serwerem.
 - 4.3 beta – MultiplicatingKid online: konto, gra liczona przez serwer, pokoje z kodem i z losowymi graczami, rekordy i serie dni. Wyniki z gry bez internetu trafiają na konto po połączeniu. Tryb włącza się sam, gdy serwer gry udostępnia API.
 - 4.2 beta – MultiplicatingKid (tabliczka mnożenia z multiplicatingkid.pl) bez internetu i 12 gier logicznych: Sumy w ramkach, Większe i mniejsze, Słońca i księżyce, Waga i kształty, Kolorowe ścieżki, Mosty na wyspach, Jedną kreską, Lodowy labirynt, Tajny szyfr, Wieża z krążków, Namioty i drzewa, Latarnie.

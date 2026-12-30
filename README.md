@@ -1,4 +1,4 @@
-# Orbita Arcade 4.4 beta
+# Orbita Arcade 4.5 beta
 
 Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
@@ -15,6 +15,11 @@ Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.5
+
+- MultiplicatingKid ma logo z multiplicatingkid.pl i własny pasek na górze listy gier. Ma tryby Na rekord i Online, bez etapów.
+- Ukryte kody przy pierwszym użyciu wyjaśniają w oknie z przyciskiem OK, co włączyły.
 
 ## Zmiany w 4.4
 

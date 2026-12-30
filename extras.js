@@ -146,9 +146,28 @@ addGame(70,'Latarnie',2,'Oświetl każde pole. Lampy świecą w prostych liniach
   box(-42,-9,84,18,'#ffe28a',5);box(-9,-40,18,80,'#ffe28a',5);dot(0,0,18,white);dot(0,0,12,'#ffb52e')
 }})
 addGame(71,'MultiplicatingKid',2,'Tabliczka mnożenia na czas, gra z multiplicatingkid.pl. Wybierz dobry wynik. Masz trzy życia, a czasu jest coraz mniej.',{square:1,score:1,badge:function(){
-  box(-40,-36,80,72,'#4f6bff',14);txt('7×8',0,1,36)
+  // The logo of multiplicatingkid.pl, drawn from its favicon (64 units wide).
+  c.save()
+  c.scale(1.42,1.42)
+  var sky=c.createLinearGradient(-24,-24,24,24)
+  sky.addColorStop(0,'#5b8cff')
+  sky.addColorStop(1,'#ff63c3')
+  box(-32,-32,64,64,'#070b1d',16)
+  box(-26,-26,52,52,sky,14)
+  dot(-12,-12,5,'#ffd166')
+  dot(12,12,5,'#ffd166')
+  c.lineCap='round'
+  line(-10,10,10,-10,'#fff',7)
+  line(-10,-10,10,10,'#fff',7)
+  line(-14,18,14,18,'rgba(7,11,29,.35)',5)
+  c.restore()
 }})
 normalOnly.push(71)
+// Its stages stay hidden until a Hacket code brings them back.
+if(!save.kidStages){
+  save.stages71=false
+  if(save.boardMode71=='stages')save.boardMode71='bot'
+}
 
 // Sudoku keeps its stages and adds random boards without end.
 roundGames.push(14)
@@ -268,6 +287,7 @@ function pairMode(){
 function boardModeButtons(vertical){
   var options=boardModes[id]
   if(!options)return
+  if(id==71&&!save.kidStages)options=options.filter(function(q){return q[1]!='stages'})
   var w=(vertical?714:776)/options.length
   options.forEach(function(option,i){
     btn((vertical?34:193)+i*w,vertical?540:23,w-10,vertical?60:55,option[0],function(){
@@ -421,13 +441,23 @@ function hitHacket(){
   askOrbita('Wpisz kod','secret',function(code){
     if(code=='CaRlson56'){
       save.chessHintNext=true
-      persist()
-      say('Podpowiedzi w następnej partii lokalnej')
+      codeInfo('chess','Podpowiedzi w następnej partii lokalnej','W następnej partii szachów na tym urządzeniu podpowiedzi będą za darmo.')
     }else if(code=='589(&&Admin'||code=='589&&(Admin'){
       hacketAdmin=true
-      say('Kod przyjęty')
+      codeInfo('help','Kod przyjęty','Ciche podpowiedzi i ułatwienia są włączone w grach bez internetu. Trzy szybkie stuknięcia w Podpowiedź je wyłączają. Wyłączą się też, gdy wyjdziesz z aplikacji.')
+    }else if(code.trim().toLowerCase()==';etap&mul'){
+      save.kidStages=1
+      codeInfo('stages','Etapy MultiplicatingKid są włączone','Etapy wróciły do MultiplicatingKid. Znajdziesz je obok trybu Na rekord.')
     }else say('Nieprawidłowy kod')
   })
+}
+// The first use of a code explains it in a window with OK; later a short line is enough.
+function codeInfo(name,short,text){
+  var first=!save['code-'+name]
+  save['code-'+name]=1
+  persist()
+  if(first)askOrbita(text,'info',function(){})
+  else say(short)
 }
 function gameHelp(){
   if(g.online)return
@@ -588,8 +618,8 @@ function askOrbita(question,kind,done){
   cancel.type='button'
   cancel.textContent='Anuluj'
   ok.type='submit'
-  ok.textContent=kind=='code'?'Dołącz':kind=='secret'||kind=='elo'?'OK':'Opuść'
-  form.appendChild(cancel)
+  ok.textContent=kind=='code'?'Dołącz':kind=='secret'||kind=='elo'||kind=='info'?'OK':'Opuść'
+  if(kind!='info')form.appendChild(cancel)
   form.appendChild(ok)
   function close(value){
     document.body.removeChild(cover)
@@ -605,4 +635,5 @@ function askOrbita(question,kind,done){
   document.body.appendChild(cover)
   orbitaDialog=cover
   if(field)field.focus()
+  else if(kind=='info')ok.focus()
 }

@@ -145,16 +145,19 @@ window.addEventListener('wheel',function(e){
   }
 })
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=listedGames(),cw=(W-52)/cols,dy=121,top=portrait?226:160
-  maxPan=M.max(0,M.ceil(list.length/cols)*dy+top-H+16);
+  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=listedGames(),cw=(W-52)/cols,dy=121,top=portrait?226:160,strip=!category&&!searchText?104:0
+  // MultiplicatingKid has its own strip above all games instead of a card among them.
+  if(strip)list=list.filter(function(i){return i!=71})
+  maxPan=M.max(0,M.ceil(list.length/cols)*dy+strip+top-H+16);
   pan=limit(pan,0,maxPan)
   box(0,0,W,H,'#0c1729');
   c.save();
   c.beginPath();
   c.rect(0,top,W,H-top);
   c.clip()
+  if(strip&&pan<strip)kidStrip(26,top-pan,W-64,92)
   list.forEach(function(i,k){
-    var x=26+cw*(k%cols),y=top+F(k/cols)*dy-pan,w=cw-12;
+    var x=26+cw*(k%cols),y=top+strip+F(k/cols)*dy-pan,w=cw-12;
     if(y>H||y<top-112)return
     box(x,y,w,108,'#1b2b42',16);
     box(x+11,y+12,84,84,palette[i%6],14);
@@ -187,6 +190,18 @@ function home(){
     var h=(H-top)*(H-top)/(H-top+maxPan);
     box(W-14,top+(H-top-h)*pan/maxPan,6,h,'#7193ad',3)
   }
+}
+function kidStrip(x,y,w,h){
+  var sky=c.createLinearGradient(x,0,x+w,0),tall=portrait
+  sky.addColorStop(0,'#2f4fb4')
+  sky.addColorStop(1,'#a83482')
+  box(x,y,w,h,sky,18,'rgba(255,255,255,.35)')
+  badge(71,x+52,y+h/2,84)
+  txt('MultiplicatingKid',x+108,y+(tall?33:34),tall?34:28,white,'left',w-250)
+  txt('Tabliczka mnożenia na czas, pokoje i klasy',x+108,y+(tall?68:66),tall?21:18,'#e3e9ff','left',w-250)
+  box(x+w-128,y+h/2-26,110,52,gold,15)
+  txt('GRAJ',x+w-73,y+h/2+1,23,navy)
+  hit(x,y,w,h,function(){choose(71)})
 }
 function portraitSelect(){
   box(0,0,768,1024,'#101f35');

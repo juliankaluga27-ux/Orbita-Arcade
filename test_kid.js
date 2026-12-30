@@ -71,6 +71,17 @@ const server=http.createServer((req,res)=>{let raw='';req.on('data',d=>raw+=d);r
   const answer=(page,right)=>page.evaluate(right=>{const p=g.probe().play,q=p.q;if(!q||p.waiting||p.wait()>0)return false;p.send(right?q.a*q.b:q.a*q.b+1);return true},right)
   const reply=async(page,right)=>{await page.waitForFunction(()=>{const p=g.probe().play;return p.q&&!p.waiting&&p.wait()<=0},null,{timeout:9000});const n=await page.evaluate(()=>g.probe().play.q.number);assert(await answer(page,right));await page.waitForFunction(n=>{const p=g.probe().play;return !p.waiting&&(!p.q||p.q.number>n)},n,{timeout:9000})}
 
+  // The strip above the list opens the game; stages come back only with their code, explained once.
+  on=true;{const context=await browser.newContext({viewport:{width:1024,height:768}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message))
+    const load=async()=>{await page.waitForFunction(()=>window.loaded===1);await page.evaluate(base=>{kidBase=base},base)},labelsNow=()=>page.evaluate(()=>{const out=[],old=btn;btn=function(x,y,w,h,s){out.push(String(s));return old.apply(this,arguments)};paint();btn=old;return out})
+    await page.goto('file://'+path.resolve('Orbita-'+version+'.html'));await load();await page.evaluate(()=>{save.stages71=true;save.boardMode71='stages';persist()});await page.reload();await load()
+    await page.screenshot({path:'kid-home-review.png'});await page.mouse.click(400,205);assert.deepEqual(await page.evaluate(()=>[mode,id,classic(71)]),['select',71,true]);let labels=await labelsNow();assert(labels.includes('Na rekord')&&labels.includes('Online')&&!labels.includes('Etapy'));await page.screenshot({path:'kid-select-review.png'})
+    const code=async text=>{await page.evaluate(()=>{go('hacket');hacketTaps=0;for(let i=0;i<4;i++)hitHacket()});await page.fill('.orbit-dialog input',text);await page.click('.orbit-dialog button[type=submit]')}
+    await code('etap');assert.equal(await page.evaluate(()=>!!save.kidStages||!!orbitaDialog),false)
+    await code(';etap&mul');assert(/Etapy wróciły/.test(await page.textContent('.orbit-dialog')));assert.equal(await page.locator('.orbit-dialog button').count(),1);await page.screenshot({path:'kid-code-review.png'});await page.click('.orbit-dialog button');assert.equal(await page.evaluate(()=>orbitaDialog),null)
+    await page.evaluate(()=>choose(71));assert((await labelsNow()).includes('Etapy'));await code(';etap&mul');assert.equal(await page.evaluate(()=>orbitaDialog),null,'Explained once');await page.reload();await load();await page.evaluate(()=>choose(71));assert((await labelsNow()).includes('Etapy'))
+    await page.evaluate(()=>go('home'));await page.setViewportSize({width:768,height:1024});await page.waitForTimeout(300);await page.screenshot({path:'kid-home2-review.png'});await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await page.screenshot({path:'kid-home3-review.png'})
+    await page.evaluate(()=>{pan=maxPan;paint()});await page.waitForTimeout(100);await page.screenshot({path:'kid-home4-review.png'});await context.close()}
   on=false;const a=await open(),b=await open();await a.waitForFunction(()=>kidState==='off');await shot(a,'off');assert(/nie ma jeszcze/.test(await a.evaluate(()=>kidNote)))
   on=true;await menu(a);await menu(b);await shot(a,'guest')
   // Accounts: a refused password keeps the form open, then the account is made.
