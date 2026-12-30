@@ -1,6 +1,6 @@
-# Orbita Arcade 4.1 beta
+# Orbita Arcade 4.2 beta
 
-Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
+Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Pomoc w menu uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -15,6 +15,12 @@ Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.2
+
+- MultiplicatingKid: gra z multiplicatingkid.pl z tymi samymi zasadami (trzy życia, pięć odpowiedzi na poziom, ten sam limit czasu i zakres liczb). Działa bez internetu, na rekord albo w 10 etapach. Po grze pokazuje błędy z poprawnymi odpowiedziami. Konta i pokoje wymagają osobnego API.
+- Dwanaście gier logicznych po 30 etapów: Sumy w ramkach, Większe i mniejsze, Słońca i księżyce, Waga i kształty, Kolorowe ścieżki, Mosty na wyspach, Jedną kreską, Lodowy labirynt, Tajny szyfr, Wieża z krążków, Namioty i drzewa oraz Latarnie.
+- Plansze gier z jednym rozwiązaniem tworzy `logic-generator.js`. Polecenie `node logic-generator.js --check` sprawdza je ponownie.
 
 ## Zmiany w 4.1
 
@@ -97,4 +103,4 @@ Polski zestaw 56 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js boty nowych gier w test_new.js i test Stockfisha w test_stockfish.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js boty nowych gier w test_new.js i test Stockfisha w test_stockfish.js oraz test gier logicznych w test_logic.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.

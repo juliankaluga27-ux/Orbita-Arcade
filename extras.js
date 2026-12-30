@@ -108,6 +108,48 @@ addGame(58,'Cymbergaj',1,'Przesuwaj tłuk po swojej połowie i wbij krążek do 
   box(-42,-30,84,60,'#e9f4fb',10);line(0,-30,0,30,red,3);dot(-24,6,13,'#21b89a');dot(26,-6,13,red);dot(4,8,8,navy)
 }})
 
+// Twelve logic games of 4.2. Boards that need one solution come ready from logic-generator.js.
+addGame(59,'Sumy w ramkach',2,'Wpisz cyfry. W rzędzie, kolumnie i ramce nie mogą się powtarzać. Mała liczba to suma całej ramki.',{square:1,badge:function(){
+  box(-36,-36,72,72,'#fdf1d8',8);line(-28,-28,28,-28,'#8a2f4d',4);line(-28,-28,-28,28,'#8a2f4d',4);line(28,-28,28,28,'#8a2f4d',4);line(-28,28,28,28,'#8a2f4d',4);txt('7',-14,-12,20,'#8a2f4d');txt('3',6,8,38,navy)
+}})
+addGame(60,'Większe i mniejsze',2,'Wpisz cyfry bez powtórek w rzędzie i kolumnie. Znaki pokazują, która z sąsiednich liczb jest większa.',{square:1,badge:function(){
+  box(-42,-18,34,36,'#fdf1d8',7);box(10,-18,34,36,'#fdf1d8',7);txt('2',-25,1,28,navy);txt('5',27,1,28,navy);txt('<',1,0,32,gold)
+}})
+addGame(61,'Słońca i księżyce',2,'W każdym rzędzie i kolumnie ma być tyle samo słońc co księżyców. Nigdy trzy takie same obok siebie.',{square:1,badge:function(){
+  dot(-18,-10,20,gold);dot(18,14,21,'#cfe0ff');dot(27,8,17,'#30457a')
+}})
+addGame(62,'Waga i kształty',2,'Każdy kształt waży od 1 do 9. Ustaw ich wagi tak, żeby wszystkie wagi były w równowadze.',{square:1,badge:function(){
+  line(-36,0,36,0,'#dfe8f7',6);line(0,0,0,34,'#dfe8f7',6);dot(-24,-17,13,red);box(12,-29,25,25,mint,4);box(-18,32,36,6,'#dfe8f7',3)
+}})
+addGame(63,'Kolorowe ścieżki',2,'Połącz pary tych samych kropek. Linie nie mogą się krzyżować i muszą zapełnić całą planszę.',{square:1,badge:function(){
+  line(-30,-26,-30,24,red,13);line(-36,24,14,24,red,13);line(-4,-26,34,-26,'#4f9dff',13);line(30,-26,30,24,'#4f9dff',13);dot(-30,-26,12,red);dot(12,24,12,red);dot(-6,-26,12,'#4f9dff');dot(30,24,12,'#4f9dff')
+}})
+addGame(64,'Mosty na wyspach',2,'Przesuń palcem od wyspy do wyspy. Liczba mówi, ile mostów ma wyspa. Połącz wszystkie, najwyżej dwoma mostami.',{square:1,badge:function(){
+  line(-26,-6,26,-6,'#e2b274',6);line(-26,6,26,6,'#e2b274',6);dot(-27,0,18,'#f6edd4');dot(27,0,18,'#4fae62');txt('3',-27,1,22,navy);txt('2',27,1,22)
+}})
+addGame(65,'Jedną kreską',2,'Narysuj cały kształt bez odrywania palca. Każdą linią możesz przejść tylko raz.',{square:1,badge:function(){
+  line(-28,28,28,28,mint,7);line(-28,28,-28,-10,mint,7);line(28,28,28,-10,mint,7);line(-28,-10,28,-10,mint,7);line(-28,-10,0,-38,mint,7);line(28,-10,0,-38,mint,7);dot(-28,28,8,gold)
+}})
+addGame(66,'Lodowy labirynt',2,'Pingwin ślizga się, aż trafi na skałę albo brzeg. Doprowadź go do igloo.',{square:1,badge:function(){
+  box(-40,-38,80,76,'#c9eafb',10);dot(-4,2,25,'#22314f');dot(-2,8,17,white);dot(-12,-7,4,white);dot(4,-7,4,white);arrow(2,1,0,'#ff9b45',8)
+}})
+addGame(67,'Tajny szyfr',2,'Odgadnij ukryte kolory. Po każdej próbie widać, ile jest na swoim miejscu, a ile pasuje gdzie indziej.',{square:1,round:1,badge:function(){
+  for(var i=0;i<4;i++){dot(-33+i*22,-10,10,[red,'#4f9dff',gold,mint][i]);dot(-33+i*22,18,10,i==1?'rgba(255,255,255,.3)':[gold,0,red,mint][i])}
+}})
+addGame(68,'Wieża z krążków',2,'Przenieś wszystkie krążki na słupek z napisem CEL. Większy krążek nie może leżeć na mniejszym.',{square:1,badge:function(){
+  box(-4,-38,8,64,'#b98654',4);box(-40,26,80,9,'#8a5a33',4);box(-34,8,68,17,red,8);box(-25,-11,50,17,gold,8);box(-16,-30,32,17,mint,8)
+}})
+addGame(69,'Namioty i drzewa',2,'Przy każdym drzewie postaw jeden namiot. Namioty nie mogą się stykać. Liczby mówią, ile ich jest w rzędzie i kolumnie.',{square:1,badge:function(){
+  box(-29,8,8,24,'#7a4a25',2);dot(-25,-6,21,'#38924f');c.fillStyle='#ff8b3d';c.beginPath();c.moveTo(20,-16);c.lineTo(44,30);c.lineTo(-4,30);c.closePath();c.fill()
+}})
+addGame(70,'Latarnie',2,'Oświetl każde pole. Lampy świecą w prostych liniach i nie mogą świecić na siebie. Liczba to lampy obok ściany.',{square:1,badge:function(){
+  box(-42,-9,84,18,'#ffe28a',5);box(-9,-40,18,80,'#ffe28a',5);dot(0,0,18,white);dot(0,0,12,'#ffb52e')
+}})
+addGame(71,'MultiplicatingKid',2,'Tabliczka mnożenia na czas, gra z multiplicatingkid.pl. Wybierz dobry wynik. Masz trzy życia, a czasu jest coraz mniej.',{square:1,score:1,badge:function(){
+  box(-40,-36,80,72,'#4f6bff',14);txt('7×8',0,1,36)
+}})
+normalOnly.push(71)
+
 // Sudoku keeps its stages and adds random boards without end.
 roundGames.push(14)
 if(save.stages14===undefined)save.stages14=true
@@ -162,6 +204,12 @@ function paintPads(panel){
     box(27,655,200,87,fade,23);txt(panel[0],127,699,26)
     box(794,655,200,87,fade,23);txt(panel[1],894,699,26,gold)
   }
+}
+// Digits 1 to n with undo and delete, beside the board or below it in portrait.
+function digitPad(n,write,undo){
+  seq(n,function(i){btn(846+i%2*82,196+F(i/2)*78,74,68,i+1,function(){write(i+1)})})
+  btn(846,452,156,58,'Wymaż',function(){write(0)})
+  btn(846,524,156,58,'Cofnij',undo)
 }
 function heldKeys(){return Object.keys(active).map(function(k){return active[k][0]})}
 
