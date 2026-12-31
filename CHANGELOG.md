@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 4.9 beta – Szachy we dwoje i online z zegarem i czasem dodawanym. Strzałki z najlepszym ruchem w szachach i warcabach. Analiza partii we dwoje i online.
 - 4.8 beta – Krzyżówka z pytaniami oraz Wykreślanka z hasłem ukrytym w pozostałych literach. Obie po polsku i angielsku, z 30 etapami i losowymi planszami bez końca. Mocniejszy bot Trudny i Mistrz w Kropkach i kwadratach.
 - 4.7 beta – 13 nowych gier: Pasjans, Pająk, Szukanie słów, Wisielec, Strzelanie bąbelkami, Owocowa wieża, Mini golf, Bilard, Klejnoty, Parking, Kropki i kwadraty, Domino i Zagadki szachowe. W szachach zagadki zamiast etapów (mat w 1, 2 i 3 ruchach, zdobycie przewagi). Zapis gry w toku, ulubione, gra dnia, wibracje na iPhonie i szybszy start.
 - 4.6 beta – wersja angielska, Ustawienia i informacja o nowej wersji. Stockfish także na iOS 11–16.3, analiza partii w szachach i warcabach, mocniejszy silnik warcabów z bazą końcówek. Tryb oszczędny i płynniejsze menu.

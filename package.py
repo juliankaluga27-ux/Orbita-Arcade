@@ -11,8 +11,8 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '4.8'
-build = '24'
+version = '4.9'
+build = '25'
 bundle = 'pl.orbita.arcade'
 # The application compares this number with the newest release.
 assert f"var appVersion='{version}'" in Path('settings.js').read_text(encoding='utf-8')
@@ -186,5 +186,5 @@ for path in lazy_scripts + ['stockfish/data.js', 'stockfish/data10.js'] + images
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'stockfish/stockfish-10.js', 'stockfish/stockfish-10.wasm', 'draughts-endgames.bin', 'draughts-endgames.cpp', 'solitaire-deals.js', 'puzzle-generator.js', 'test_offline.js', 'test_setup.js', 'test_endgames.js', 'test_settings.js', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'stockfish/stockfish-10.js', 'stockfish/stockfish-10.wasm', 'draughts-endgames.bin', 'draughts-endgames.cpp', 'solitaire-deals.js', 'puzzle-generator.js', 'test_offline.js', 'test_setup.js', 'test_endgames.js', 'test_settings.js', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'test_clock.js', 'inkdeck-positions.json', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

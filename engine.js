@@ -519,7 +519,7 @@ function orbitaEngine(){
             }
           }else{
             var t=near[at*8+d*2+1]
-            if(t<0||a[t])continue
+            if(t<0||a[t]||rules.front&&!king&&R[d][1]!=-side)continue
             victim=near[at*8+d*2]
             if(a[victim]*side>=0||caught.indexOf(victim)>=0)continue
             found=true

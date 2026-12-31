@@ -422,6 +422,41 @@ function hitOrbita(){
   }
 }
 
+function moveArrow(x,y,a,b){
+  var turn=M.atan2(b-y,a-x)
+  c.globalAlpha=.8
+  line(x,y,a-cos(turn)*22,b-sin(turn)*22,mint,9)
+  arrow(a-cos(turn)*14,b-sin(turn)*14,turn,mint,24)
+  c.globalAlpha=1
+}
+// Arrows come from the CaRlson56 code or from the engine settings.
+function showBest(){return !!(save.arrows||save.lab&&lab('best'))}
+// Chess clock: minutes for the whole game and seconds added after each move.
+var clockTimes=[0,60,120,180,300,600,900,1200,1800,3600],clockAdds=[0,1,2,3,5,10,15,30,60]
+function clockSetup(x,y,w,h){
+  function part(x,list,name,label){
+    var at=M.max(0,list.indexOf(save[name]||0)),W=w/2-6
+    function move(d){return function(){save[name]=list[(at+d+list.length)%list.length];persist();dirty=true}}
+    btn(x,y,58,h,'−',move(-1))
+    btn(x+66,y,W-132,h,label(list[at]),move(1),list[at]?mint:null)
+    btn(x+W-58,y,58,h,'+',move(1))
+  }
+  part(x,clockTimes,'clockTime',function(v){return v?'Czas: '+v/60+' min':'Bez zegara'})
+  if(save.clockTime)part(x+w/2+3,clockAdds,'clockAdd',function(v){return v?'Dodawane: '+v+' s':'Bez dodawania'})
+}
+function clockLabel(seconds){
+  if(seconds<=0)return '0:00'
+  if(seconds<10)return '0:0'+F(seconds)+','+F(seconds*10%10)
+  var all=M.ceil(seconds),h=F(all/3600),m=F(all/60)%60,s=all%60
+  return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s
+}
+// Two clocks beside the board, or under it on a phone held upright. The lower one belongs to the lower side.
+function drawClocks(left,turn,lower){
+  ;[1-lower,lower].forEach(function(k,n){
+    btn(837,n?648:104,175,64,(k?'Czarne ':'Białe ')+clockLabel(left[k]),function(){},left[k]<=0||turn==k&&left[k]<20?red:turn==k?gold:null)
+  })
+}
+
 // Help from the Hacket code: tiny marks that only someone who knows about them will notice.
 // It never works in online rooms.
 function quiet(){return hacketAdmin&&!g.online&&mode=='play'}
@@ -440,8 +475,9 @@ function hitHacket(){
   hacketTaps=0
   askOrbita('Wpisz kod','secret',function(code){
     if(code=='CaRlson56'){
-      save.chessHintNext=true
-      codeInfo('chess','Podpowiedzi w następnej partii lokalnej','W następnej partii szachów na tym urządzeniu podpowiedzi będą za darmo.')
+      save.arrows=!save.arrows
+      if(save.arrows)codeInfo('arrows','Strzałki są włączone','Strzałka pokazuje najlepszy ruch w każdej partii szachów i warcabów na tym urządzeniu. Nie działa online. Ten sam kod ją wyłącza.')
+      else codeInfo('arrows-off','Strzałki są wyłączone','Strzałki zniknęły. Wpisz ten sam kod, żeby je przywrócić.')
     }else if(code=='589(&&Admin'||code=='589&&(Admin'){
       hacketAdmin=true
       codeInfo('help','Kod przyjęty','Ciche podpowiedzi i ułatwienia są włączone w grach bez internetu. Trzy szybkie stuknięcia w Podpowiedź je wyłączają. Wyłączą się też, gdy wyjdziesz z aplikacji.')
@@ -468,7 +504,7 @@ function gameHelp(){
     lastHelpTap=now
     if(++helpTaps==3){disableHacket();dirty=true;return}
   }
-  if(!g.freeChessHints&&!hacketAdmin)hints++
+  if(!g.freeHints&&!hacketAdmin)hints++
   g.hint()
   dirty=true
 }

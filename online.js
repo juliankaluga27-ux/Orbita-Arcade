@@ -67,6 +67,9 @@ function openInkGame(gameType,action,code){
   disableHacket()
   var screen=id
   go('play')
+  // The review needs the board code, so it loads in the background.
+  if(gameType!='ttt')loadGame(screen,function(){dirty=true})
+  var log=readLog()
   var game=g={online:true,input:function(){},hint:function(){},step:function(){},draw:function(){}}
   var room=readInkRoom(gameType),snapshot=null,selected=-1,promotion=null
   var busy=false,lastPoll=0,status='Łączenie…',received=0,stopped=false
@@ -74,6 +77,28 @@ function openInkGame(gameType,action,code){
   var cellSize=gameType=='ttt'?200:79
   var b=board(size,size,cellSize,gameType=='ttt'?212:196,gameType=='ttt'?117:103)
   function current(){return g===game&&id==screen&&(mode=='play'||mode=='pause')}
+  // Every board of the current game is kept, so that it can be reviewed when it ends.
+  function readLog(){
+    try{var q=JSON.parse(localStorage.getItem('orbitaInkLog-'+gameType)||'null');if(q&&Array.isArray(q.list))return q}catch(ignore){}
+    return {code:'',list:[]}
+  }
+  function record(data){
+    var state=data.state,list=log.list,last=list[list.length-1]
+    if(gameType=='ttt')return
+    if(log.code!=data.code||log.over&&!state.over){log={code:data.code,list:list=[],over:false};last=null}
+    // A capture in progress is not a whole move yet.
+    if(!(state.forced>=0&&!state.over)&&(!last||last.t!=state.turn||last.b.join()!=state.board.join()))list.push({b:state.board,t:state.turn})
+    log.over=!!state.over
+    try{localStorage.setItem('orbitaInkLog-'+gameType,JSON.stringify(log))}catch(ignore){}
+  }
+  function reviewRoom(){
+    if(!gameReady(screen))return say('Wczytuję…')
+    var rules=gameType=='checkers'&&roomRules(snapshot.state.rules),black=snapshot.side==1
+    var q=rules?draughtsFromRoom(log.list,rules):chessFromRoom(log.list)
+    function mine(turn){return turn==(black?-1:1)}
+    if(!q.moves.length)return say('Nie ma zapisanych ruchów tej partii.')
+    openReview(rules?draughtsReview(q.all,q.moves,rules,mine,black):chessReview(q.all,q.moves,mine,black))
+  }
   function message(text){status=text;dirty=true}
   function accept(data){
     if(!data||data.game!=gameType||!inkRoomPattern.test(data.code)||!data.state||!Array.isArray(data.state.board)||
@@ -89,6 +114,7 @@ function openInkGame(gameType,action,code){
       selected=-1
       promotion=null
     }
+    if(!snapshot||data.revision!=snapshot.revision)record(data)
     snapshot=data
     received=Date.now()
     message('')
@@ -155,7 +181,7 @@ function openInkGame(gameType,action,code){
   }
   game.step=function(){
     if(!stopped&&room&&!busy&&Date.now()-lastPoll>=2300)command('state')
-    if(snapshot&&snapshot.state.clock_started&&tick%30==0)dirty=true
+    if(snapshot&&snapshot.state.clock_started&&!snapshot.state.over&&tick%3==0)dirty=true
   }
   function leave(){
     if(!room||busy)return
@@ -166,10 +192,6 @@ function openInkGame(gameType,action,code){
         go('select')
       })
     })
-  }
-  function clockLabel(seconds){
-    var remaining=M.max(0,M.ceil(seconds)),s=remaining%60
-    return F(remaining/60)+':'+(s<10?'0':'')+s
   }
   game.draw=function(){
     var state=snapshot&&snapshot.state,ready=snapshot&&snapshot.joined
@@ -207,6 +229,7 @@ function openInkGame(gameType,action,code){
     if(!messageText&&snapshot){
       if(!ready)messageText='Czekam na drugiego gracza'
       else if(state.over)messageText=state.winner==null?'Remis':state.winner==snapshot.side?'Wygrana':'Przegrana'
+      if(state.over&&state.reason=='czas')messageText=tr(messageText)+' • '+tr('koniec czasu')
       else messageText=state.turn==snapshot.side?'Twój ruch':'Ruch drugiego gracza'
     }
     if(snapshot&&!ready){
@@ -215,12 +238,12 @@ function openInkGame(gameType,action,code){
       txt(snapshot.code.split('').join(' '),512,398,50,gold,'center',540)
       txt('Niech wybierze Online, a potem Dołącz kodem.',512,455,20,white,'center',540)
     }
+    if(gameType=='checkers'&&state)messageText=tr(messageText)+'  •  '+tr(state.rules=='english'?'Zasady angielskie: dama o 1 pole, dowolne bicie':'Zasady polskie: dama lata, dowolne bicie')
     if(portrait)game.footer=messageText
     else txt(messageText,512,752,19,white,'center',700)
     if(state&&state.seconds>0&&state.remaining){
       var elapsed=state.clock_started&&!state.over?(Date.now()-received)/1000:0
-      var clocks=state.remaining.map(function(time,side){return clockLabel(time-(state.turn==side?elapsed:0))})
-      game.info+=' · '+clocks.join(' / ')
+      drawClocks(state.remaining.map(function(time,side){return M.max(0,time-(state.turn==side?elapsed:0))}),state.clock_started&&!state.over?state.turn:-1,snapshot.side)
     }
     if(promotion){
       ;[['Hetman','q'],['Wieża','r'],['Goniec','b'],['Skoczek','n']].forEach(function(piece,j){
@@ -232,10 +255,12 @@ function openInkGame(gameType,action,code){
           command(state.over?'rematch':'draw')
         })
       btn(838,370,170,54,'Opuść pokój',leave)
+      // Only finished games, and only when the engine settings allow it.
+      if(state&&state.over&&gameType!='ttt'&&save.lab&&lab('online'))btn(838,450,170,54,'Analiza partii',reviewRoom,mint)
     }else if(!busy)btn(838,370,170,54,'Wróć',function(){go('select')})
   }
   if(action=='resume')command('state')
-  else if(action=='create')send({action:'create',game:gameType,rules:gameType=='checkers'?'polish':undefined,seconds:0,increment:0})
+  else if(action=='create')send({action:'create',game:gameType,rules:gameType=='checkers'?'polish':undefined,seconds:gameType=='chess'?save.clockTime||0:0,increment:gameType=='chess'&&save.clockTime?save.clockAdd||0:0})
   else send({action:'join',game:gameType,code:code})
 }
 

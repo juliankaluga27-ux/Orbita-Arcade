@@ -249,7 +249,7 @@ async function run() {
     }
     await page.evaluate(() => {choose(18);save.chessMode='online';paint()})
     await page.evaluate(() => {
-      const b=buttons.find(b=>b[0]>370&&b[1]===608)
+      const b=buttons.find(b=>b[0]>370&&b[1]===653)
       if(!b)throw Error('Missing InkDeck join button')
       b[4]()
     })
@@ -302,9 +302,9 @@ async function run() {
     await page.getByRole('button',{name:'OK',exact:true}).click()
     assert.equal(await page.evaluate(()=>orbitaDialog),null)
     await page.evaluate(()=>{choose(18);startRound()})
-    assert(await page.evaluate(()=>g.freeChessHints&&!save.chessHintNext))
-    await page.evaluate(()=>startRound())
-    assert.equal(await page.evaluate(()=>g.freeChessHints),false)
+    assert(await page.evaluate(()=>g.freeHints&&save.arrows))
+    await page.evaluate(()=>{save.arrows=false;startRound()})
+    assert.equal(await page.evaluate(()=>g.freeHints),false)
     await page.setViewportSize({width:390,height:844})
     await page.evaluate(()=>go('hacket'))
     await page.waitForFunction(()=>portrait&&buttons.length===6)

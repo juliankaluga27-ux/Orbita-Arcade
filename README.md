@@ -1,4 +1,4 @@
-# Orbita Arcade 4.8 beta
+# Orbita Arcade 4.9 beta
 
 Polski zestaw 84 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
@@ -15,6 +15,13 @@ Polski zestaw 84 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.9
+
+- Zegar w szachach we dwoje i online: od 1 do 60 minut na gracza, z czasem dodawanym po ruchu od 1 do 60 sekund.
+- Strzałki z najlepszym ruchem w szachach i warcabach w każdej partii na jednym urządzeniu (kod w Hackecie włącza je i wyłącza).
+- Analiza partii we dwoje także z pauzy. Analiza zakończonych partii online po włączeniu w ustawieniach silników.
+- Warcaby online pokazują obowiązujące zasady.
 
 ## Zmiany w 4.8
 

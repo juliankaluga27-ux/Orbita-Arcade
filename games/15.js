@@ -1,7 +1,8 @@
 games[15]=function(o){
   var view={},asked=null,story=[],rules=draughtsRules(),N=rules.size,S=632/N,b=board(N,N,S,196,102)
   var a=draughtsStart(N),side=1,sel=-1,walked=[],hist=[],past=[],calm=0,tip=null,trail=null,reply,thinking=false,delay=0,info='',coach=null,coachFor=null
-  var legal
+  var legal,askedAt=0
+  o.freeHints=!!save.arrows
   function refresh(){legal=localEngine.draughts.moves(a,side,rules)}
   refresh()
   // Later stages begin after a few random moves.
@@ -54,54 +55,19 @@ games[15]=function(o){
     askEngine({game:'draughts',position:a,side:side,rules:rules,past:past.slice(-40),depth:limits.depth,ms:limits.ms,elo:limits.elo},function(answer){if(g===o)reply=answer||{move:legal[0]}})
   }
   o.probe=function(){return {a:a,side:side,legal:legal,rules:rules,thinking:thinking,board:b,view:view}}
-  function judge(a,side,past,ms,done){
-    askEngine({game:'draughts',position:a,side:side,rules:rules,past:past.slice(-40),depth:40,ms:ms,judge:true,style:1},done)
-  }
   // Hidden engine settings: advantage bar and best move for the current position.
   function watch(){
-    if(!save.lab||!lab('bar')&&!lab('best')||view.a===a||asked===a||delay||thinking||!legal.length)return
+    if(!(save.lab&&lab('bar'))&&!showBest()||view.a===a||asked===a&&Date.now()-askedAt<5000||delay||thinking||!legal.length)return
     var at=asked=a,who=side
-    judge(a,side,past,350,function(answer){if(g===o&&a===at&&answer){view={a:at,score:answer.score*who,move:answer.move};dirty=true}})
+    askedAt=Date.now()
+    judgeDraughts(a,side,rules,past,350,function(answer){if(g===o&&a===at&&answer){view={a:at,score:answer.score*who,move:answer.move};dirty=true}})
   }
   // The finished game, position by position, for the review screen.
   o.review=function(){
     if(!story.length)return null
-    var all=story.concat([{a:a,side:side,past:past}])
-    return {all:all,moves:story.map(function(q){return q.move}),side:function(i){return all[i].side},mine:function(i){return o.local||all[i].side>0},
-      name:function(m){
-        function field(i){return 'abcdefghij'.charAt(i%N)+(N-F(i/N))}
-        return field(m.p[0])+(m.c.length?' × ':'–')+field(m.p[m.p.length-1])
-      },
-      ask:function(i,done){
-        var q=all[i]
-        if(!localEngine.draughts.moves(q.a,q.side,rules).length)return done({score:-30000})
-        judge(q.a,q.side,q.past,200,done)
-      },
-      draw:function(i,best){drawPosition(all[i].a,i?story[i-1].move:null,best)}}
+    return draughtsReview(story.concat([{a:a,side:side,past:past}]),story.map(function(q){return q.move}),rules,function(side){return o.local||side>0})
   }
-  function piece(v,x,y,fadeOut){
-    var r=S*.39
-    if(fadeOut)c.globalAlpha=.35
-    dot(x,y+4,r+1,'#311620')
-    dot(x,y,r,v>0?white:navy)
-    dot(x,y,r*.74,v>0?'#e7bc83':'#43506a')
-    if(A(v)==2)sprite(14,x,y,S*.55)
-    c.globalAlpha=1
-  }
-  function route(m){
-    c.globalAlpha=.8
-    m.p.forEach(function(q,i){if(i){line(b.x(m.p[i-1]),b.y(m.p[i-1]),b.x(q),b.y(q),mint,8);dot(b.x(q),b.y(q),S*.17,mint)}})
-    c.globalAlpha=1
-  }
-  function drawPosition(a,trail,best){
-    b.base()
-    a.forEach(function(v,i){
-      var dark=(i%N+F(i/N))%2,last=trail&&(trail.p[0]==i||trail.p[trail.p.length-1]==i)
-      b.tile(i,dark?last?'#b5703f':'#8f4c31':'#ffce99')
-      if(v)piece(v,b.x(i),b.y(i))
-    })
-    if(best)route(best)
-  }
+  function piece(v,x,y,fadeOut){draughtsPiece(v,x,y,S,fadeOut)}
   o.keep=function(){return delay||thinking||reply||walked.length?null:[a,side,hist,past,calm,story]}
   o.restore=function(q){a=q[0];side=q[1];hist=q[2];past=q[3];calm=q[4];story=q[5];refresh()}
   o.step=function(){
@@ -156,9 +122,9 @@ games[15]=function(o){
       if(sel<0)legal.forEach(function(m){if(m.c.length){c.strokeStyle=mint;c.lineWidth=4;c.beginPath();c.arc(b.x(m.p[0]),b.y(m.p[0]),S*.43,0,TA);c.stroke()}})
       options().forEach(function(m){var q=m.p[walked.length+1];dot(b.x(q),b.y(q),S*.15,mint)})
     }
-    if(save.lab&&view.move){
-      if(lab('bar'))evalBar(150,102,632,view.score,'W')
-      if(lab('best')&&view.a===a&&mode=='play'&&!walked.length)route(view.move)
+    if(view.move){
+      if(save.lab&&lab('bar'))evalBar(150,102,632,view.score,'W')
+      if(showBest()&&view.a===a&&mode=='play'&&!walked.length)draughtsArrow(b,view.move.p,S)
     }
     if(quiet()&&side>0&&!thinking&&legal.length){
       if(coachFor!==a){coachFor=a;coach=localEngine.think({game:'draughts',position:a,side:1,rules:rules,past:past.slice(-40),depth:14,ms:150})}
@@ -187,4 +153,72 @@ function draughtsStart(N){
     var y=F(i/N)
     return (i%N+y)%2?(y<rows?-1:y>=N-rows?1:0):0
   })
+}
+
+function draughtsPiece(v,x,y,S,fadeOut){
+  var r=S*.39
+  if(fadeOut)c.globalAlpha=.35
+  dot(x,y+4,r+1,'#311620')
+  dot(x,y,r,v>0?white:navy)
+  dot(x,y,r*.74,v>0?'#e7bc83':'#43506a')
+  if(A(v)==2)sprite(14,x,y,S*.55)
+  c.globalAlpha=1
+}
+// The whole way of a move, with an arrow at its end.
+function draughtsArrow(b,p,S){
+  c.globalAlpha=.8
+  for(var i=1;i<p.length-1;i++){line(b.x(p[i-1]),b.y(p[i-1]),b.x(p[i]),b.y(p[i]),mint,9);dot(b.x(p[i]),b.y(p[i]),S*.13,mint)}
+  c.globalAlpha=1
+  moveArrow(b.x(p[i-1]),b.y(p[i-1]),b.x(p[i]),b.y(p[i]))
+}
+function judgeDraughts(a,side,rules,past,ms,done){
+  askEngine({game:'draughts',position:a,side:side,rules:rules,past:past.slice(-40),depth:40,ms:ms,judge:true,style:1},done)
+}
+function draughtsReview(all,moves,rules,mine,flip){
+  var N=rules.size,S=632/N,b=board(N,N,S,196,102)
+  function at(i){return flip?N*N-1-i:i}
+  return {all:all,moves:moves,side:function(i){return all[i].side},mine:function(i){return mine(all[i].side)},
+    name:function(m){
+      function field(i){return 'abcdefghij'.charAt(i%N)+(N-F(i/N))}
+      return field(m.p[0])+(m.c.length?' × ':'–')+field(m.p[m.p.length-1])
+    },
+    ask:function(i,done){
+      var q=all[i]
+      if(!localEngine.draughts.moves(q.a,q.side,rules).length)return done({score:-30000})
+      judgeDraughts(q.a,q.side,rules,q.past,200,done)
+    },
+    draw:function(i,best){
+      var trail=i?moves[i-1]:null
+      b.base()
+      all[i].a.forEach(function(v,i){
+        var k=at(i),last=trail&&(trail.p[0]==i||trail.p[trail.p.length-1]==i)
+        b.tile(k,(k%N+F(k/N))%2?last?'#b5703f':'#8f4c31':'#ffce99')
+        if(v)draughtsPiece(v,b.x(k),b.y(k),S)
+      })
+      if(best)draughtsArrow(b,best.p.map(at),S)
+    }}
+}
+// InkDeck rooms: any capture may be chosen; in the English variant kings go one field and men capture forwards.
+function roomRules(name){return {size:8,long:name!='english',most:false,front:name=='english'}}
+function draughtsFromRoom(log,rules){
+  var all=[],moves=[]
+  log.forEach(function(q){
+    var a=q.b.map(Number),side=q.t?-1:1,last=all[all.length-1],found=null
+    if(last&&last.side==-side){
+      localEngine.draughts.moves(last.a,last.side,rules).some(function(m){
+        if(localEngine.draughts.play(last.a,m,rules).join()==a.join())found=m
+        return found
+      })
+      if(!found){
+        // The server lifts taken pieces at once, which allows a few captures that the engine does not list.
+        var left=[],came=[],taken=[]
+        a.forEach(function(v,i){var w=last.a[i];if(v==w)return;if(w*last.side>0&&!v)left.push(i);else if(!w&&v*last.side>0)came.push(i);else if(w*last.side<0&&!v)taken.push(i);else left.push(-1,-1)})
+        if(left.length==1&&came.length==1&&taken.length)found={p:[left[0],came[0]],c:taken}
+      }
+    }
+    if(found)moves.push(found)
+    else{all=[];moves=[]}
+    all.push({a:a,side:side,past:all.slice(-40).map(function(q){return [q.a,q.side]})})
+  })
+  return {all:all,moves:moves}
 }

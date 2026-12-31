@@ -1,14 +1,31 @@
 games[18]=function(o){
-  var b=board(8,8,79,196,103),view={},asked=null,altered=false,z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess
+  var b=board(8,8,79,196,103),view={},asked=null,altered=false,z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess,askedAt=0,clock=null,times=[],before=0
   o.local=local
-  o.freeChessHints=!!save.chessHintNext
-  if(o.freeChessHints){delete save.chessHintNext;persist()}
+  o.freeHints=!!save.arrows
+  // The clock starts with White's first move, as in the online rooms.
+  function setClock(){clock=local&&save.clockTime?{left:[save.clockTime,save.clockTime],add:save.clockAdd||0}:null}
+  setClock()
+  function runClock(){
+    var now=Date.now(),gone=(now-before)/1000,k=z.turn>0?0:1
+    before=now
+    // A long gap means the game was paused or the app was in the background.
+    if(!clock||!hist.length||gone>1.5)return
+    clock.left[k]=M.max(0,clock.left[k]-gone)
+    dirty=true
+    if(clock.left[k])return
+    var alone=z.a.every(function(v){return v*z.turn>=0||A(v)==6})
+    promo=null
+    o.result=alone?'Koniec czasu • remis':z.turn<0?'Koniec czasu • wygrywają białe':'Koniec czasu • wygrywają czarne'
+    end(true)
+  }
   var legal=chessMoves(z)
   if(!local&&stockfishLevel(D))wakeStockfish(function(){})
   function play(m,freeMove){
     var kingCaptured=A(z.a[m[1]])==6
     hist.push(z);
     played.push(m)
+    times.push(clock?clock.left.slice():null)
+    if(clock)clock.left[z.turn>0?0:1]+=clock.add
     if(freeMove){
       altered=true
       var tiles=z.a.slice()
@@ -46,26 +63,24 @@ games[18]=function(o){
   o.play=play
   // Hidden engine settings: advantage bar and best move for the current position.
   function watch(){
-    if(!save.lab||!lab('bar')&&!lab('best')||view.z===z||asked===z||delay||thinking||hacketAdmin)return
+    if(!(save.lab&&lab('bar'))&&!showBest()||view.z===z||asked===z&&Date.now()-askedAt<5000||delay||thinking||!legal.length)return
     var at=asked=z
-    judgeChess(z,line50(),line50(true),350,function(answer){if(g===o&&z===at&&answer){view={z:at,score:answer.score*at.turn,move:answer.move};dirty=true}})
+    askedAt=Date.now()
+    function got(answer){if(g===o&&z===at&&answer){view={z:at,score:answer.score*at.turn,move:answer.move};dirty=true}}
+    // After a free Hacket move only the Orbita engine accepts the position.
+    if(altered)return askChess({game:'chess',position:z,past:line50(),depth:24,ms:350,judge:true,style:1},null,got)
+    judgeChess(z,line50(),line50(true),350,got)
   }
   // The finished game, position by position, for the review screen.
   o.review=function(){
     if(altered||!played.length)return null
-    var all=hist.concat([z])
-    return {all:all,moves:played.slice(),mark:'M',side:function(i){return all[i].turn},mine:function(i){return local||all[i].turn>0},
-      name:function(m){return squareName(m[0])+'–'+squareName(m[1])+(m[2]?' = '+['','','S','G','W','H'][m[2]]:'')},
-      ask:function(i,done){
-        var p=all[i],from=M.max(0,i-p.half)
-        if(!chessMoves(p).length)return done({score:checked(p)?-30000:0})
-        judgeChess(p,all.slice(from,i),played.slice(from,i),220,done)
-      },
-      draw:function(i,best){drawPosition(all[i],i?played[i-1]:null,best)}}
+    return chessReview(hist.concat([z]),played.slice(),function(turn){return local||turn>0})
   }
-  o.keep=function(){return delay||thinking||promo||reply?null:[z,hist,played,altered]}
-  o.restore=function(q){z=q[0];hist=q[1];played=q[2];altered=q[3];last=played[played.length-1]||null;legal=chessMoves(z);sel=tip=-1}
+  o.keep=function(){return delay||thinking||promo||reply?null:[z,hist,played,altered,clock,times]}
+  o.restore=function(q){z=q[0];hist=q[1];played=q[2];altered=q[3];if(q.length>4){clock=q[4];times=q[5]}last=played[played.length-1]||null;legal=chessMoves(z);sel=tip=-1}
   o.step=function(){
+    runClock()
+    if(mode!='play')return
     watch()
     if(reply){
       var answer=reply
@@ -82,17 +97,6 @@ games[18]=function(o){
       if(attacked(z.a,z.a.indexOf(-z.turn*6),z.turn))strength=null
       askChess({game:'chess',position:z,past:line50(),line:line50(true),depth:limits.depth,ms:limits.ms,elo:limits.elo},strength,function(answer){if(g===o)reply=answer||{move:legal[0]}})
     }
-  }
-  function drawPosition(z,last,best){
-    b.base()
-    z.a.forEach(function(p,i){
-      var x=b.x(i),y=b.y(i),light=(i+F(i/8))%2==0
-      box(x-39.5,y-39.5,79,79,i==(best?-1:sel)?gold:i==(best?-1:tip)?mint:last&&(last[0]==i||last[1]==i)?light?'#e3cf7c':'#b89a4a':light?'#f0dbb7':'#aa805d')
-      if(p)drawChessFigure(p,x,y)
-      if(i>=56)txt('abcdefgh'[i-56],x+30,y+30,12,navy);
-      if(i%8==0)txt(8-F(i/8),x-30,y-29,12,navy)
-    })
-    if(best)moveArrow(b.x(best[0]),b.y(best[0]),b.x(best[1]),b.y(best[1]))
   }
   o.input=function(t,x,y){
     if(t||delay||thinking||promo)return;
@@ -129,10 +133,10 @@ games[18]=function(o){
   }
   o.draw=function(){
     o.info=(z.turn==1?'Białe':local?'Czarne':'Komputer myśli…')+(checked(z)?'  •  Szach':'');
-    drawPosition(z,last)
-    if(save.lab&&view.move){
-      if(lab('bar'))evalBar(150,103,632,view.score,'M')
-      if(lab('best')&&view.z===z&&mode=='play'&&!promo)moveArrow(b.x(view.move[0]),b.y(view.move[0]),b.x(view.move[1]),b.y(view.move[1]))
+    drawChess(z,last,null,sel,tip)
+    if(view.move){
+      if(save.lab&&lab('bar'))evalBar(150,103,632,view.score,'M')
+      if(showBest()&&view.z===z&&mode=='play'&&!promo)moveArrow(b.x(view.move[0]),b.y(view.move[0]),b.x(view.move[1]),b.y(view.move[1]))
     }
     legal.forEach(function(m){
       if(m[0]==sel)dot(b.x(m[1]),b.y(m[1])+(z.a[m[1]]?26:0),m[1]==tip?13:9,m[1]==tip?red:'#198276')
@@ -141,10 +145,7 @@ games[18]=function(o){
       if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,line50(),180)}
       if(o.coachMove)[0,1].forEach(function(k){whisper(b.x(o.coachMove[k])+33,b.y(o.coachMove[k])-33)})
     }
-    if(o.freeChessHints&&sel<0&&!delay&&!thinking&&mode=='play'){
-      if(o.coachBoard!==z){o.coachBoard=z;o.coachMove=chessBest(z,line50(),150)}
-      if(o.coachMove)dot(b.x(o.coachMove[0]),b.y(o.coachMove[0])+25,7,mint)
-    }
+    if(clock)drawClocks(clock.left,mode=='play'&&hist.length?z.turn>0?0:1:-1,0)
     if(promo)promo.forEach(function(m,i){
       btn(838,178+i*70,172,54,['','','Skoczek','Goniec','Wieża','Hetman'][m[2]],function(){
         play(m)
@@ -159,7 +160,10 @@ games[18]=function(o){
           thinking=false
           z=hist.pop();
           played.pop()
-          if(!local&&z.turn<0&&hist.length){z=hist.pop();played.pop()}
+          var back=times.pop()
+          if(clock&&back)clock.left=back
+          promo=null
+          if(!local&&z.turn<0&&hist.length){z=hist.pop();played.pop();times.pop()}
           delay=0;
           sel=tip=-1;
           legal=chessMoves(z)
@@ -169,11 +173,56 @@ games[18]=function(o){
         if(!hist.length){
           local=o.local=save.localChess=!local;
           save.chessMode=local?'local':'bot';
+          setClock()
           persist()
         }else say('Wybierz tryb przed pierwszym ruchem.')
       })
     }
   }
+}
+
+// The board with pieces. Black sits at the bottom when flip is set.
+function drawChess(z,last,best,sel,tip,flip){
+  var b=board(8,8,79,196,103)
+  b.base()
+  function at(i){return flip?63-i:i}
+  z.a.forEach(function(p,i){
+    var k=at(i),x=b.x(k),y=b.y(k),light=(k+F(k/8))%2==0
+    box(x-39.5,y-39.5,79,79,i==sel?gold:i==tip?mint:last&&(last[0]==i||last[1]==i)?light?'#e3cf7c':'#b89a4a':light?'#f0dbb7':'#aa805d')
+    if(p)drawChessFigure(p,x,y)
+    if(k>=56)txt('abcdefgh'[i%8],x+30,y+30,12,navy);
+    if(k%8==0)txt(8-F(i/8),x-30,y-29,12,navy)
+  })
+  if(best)moveArrow(b.x(at(best[0])),b.y(at(best[0])),b.x(at(best[1])),b.y(at(best[1])))
+}
+// A game, position by position, for the review screen.
+function chessReview(all,moves,mine,flip){
+  return {all:all,moves:moves,mark:'M',side:function(i){return all[i].turn},mine:function(i){return mine(all[i].turn)},
+    name:function(m){return squareName(m[0])+'–'+squareName(m[1])+(m[2]?' = '+['','','S','G','W','H'][m[2]]:'')},
+    ask:function(i,done){
+      var p=all[i],from=M.max(0,i-p.half)
+      if(!chessMoves(p).length)return done({score:checked(p)?-30000:0})
+      judgeChess(p,all.slice(from,i),moves.slice(from,i),220,done)
+    },
+    draw:function(i,best){drawChess(all[i],i?moves[i-1]:null,best,-1,-1,flip)}}
+}
+// Rebuilds a game from the boards that an online room sent.
+function chessFromRoom(log){
+  var all=[],moves=[]
+  log.forEach(function(q){
+    var a=q.b.map(function(p){return p?('pnbrqk'.indexOf(p.toLowerCase())+1)*(p==p.toUpperCase()?1:-1):0}),turn=q.t?-1:1,last=all[all.length-1],found=null
+    if(last)chessMoves(last).some(function(m){
+      var next=chessNext(last,m)
+      if(next.turn==turn&&next.a.join()==a.join())found=[m,next]
+      return found
+    })
+    if(found){moves.push(found[0]);all.push(found[1]);return}
+    // Moves made while the app was closed are unknown, so the review starts after them.
+    function home(k,r,s){return a[k]==6*s&&a[r]==4*s}
+    all=[{a:a,turn:turn,castle:(home(4,0,-1)?1:0)|(home(4,7,-1)?2:0)|(home(60,56,1)?4:0)|(home(60,63,1)?8:0),ep:-1,half:0}]
+    moves=[]
+  })
+  return {all:all,moves:moves}
 }
 
 // Signed pieces, white positive. Squares run from a8 to h1.
@@ -284,13 +333,6 @@ function chessBest(z,past,ms){
 function judgeChess(z,past,line,ms,done){
   askChess({game:'chess',position:z,past:past,line:line,depth:24,ms:ms,judge:true,style:1},stockfishUsable()?{elo:0,ms:ms}:null,done)
 }
-function moveArrow(x,y,a,b){
-  var turn=M.atan2(b-y,a-x)
-  c.globalAlpha=.8
-  line(x,y,a-cos(turn)*22,b-sin(turn)*22,mint,9)
-  arrow(a-cos(turn)*14,b-sin(turn)*14,turn,mint,24)
-  c.globalAlpha=1
-}
 function chessSelect(vertical){
   labButton(vertical)
   var x=vertical?34:88,w=vertical?700:848,y=vertical?445:374
@@ -305,7 +347,11 @@ function chessSelect(vertical){
       dirty=true
     },choice==option[1]?gold:null)
   })
-  if(choice=='online')return inkSelect(vertical,'chess',y+120)
+  if(choice=='online'){
+    if(!readInkRoom('chess'))clockSetup(x,y+80,w-6,56)
+    return inkSelect(vertical,'chess',y+165)
+  }
+  if(choice=='local')clockSetup(x,y+80,w-6,56)
   if(choice=='bot'){
     ;[['Łatwy',0],['Normalny',1],['Trudny',2],['Mistrz',4],['Własne Elo',3]].forEach(function(row,n){
       var label=row[0],i=row[1]

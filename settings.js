@@ -1,5 +1,5 @@
 // Version, language, economy mode, update notice, hidden engine settings and the game review.
-var appVersion='4.8'
+var appVersion='4.9'
 
 // ---- Language. Polish is the source; english.js holds the translations and loads only when it is needed. ----
 var englishWords=null,englishPattern=null,englishCache={},englishCount=0
@@ -133,10 +133,11 @@ function offerUpdate(){
 }
 
 // ---- Settings screen ----
-function row(x,y,w,name,value,fn,color){
-  box(x,y,w,74,'#1b2b42',16)
-  txt(name,x+20,y+38,23,white,'left',w-290)
-  btn(x+w-258,y+11,244,50,value,fn,color)
+function row(x,y,w,name,value,fn,color,h){
+  h=h||74
+  box(x,y,w,h,'#1b2b42',16)
+  txt(name,x+20,y+h/2+1,23,white,'left',w-290)
+  btn(x+w-258,y+(h-52)/2,244,50,value,fn,color)
 }
 function choice(list,now,set){
   var i=0
@@ -164,7 +165,7 @@ function paintSettings(){
 }
 
 // ---- Hidden engine settings, switched on and off with a code in Hacket ----
-var labDefaults={engine:'auto',chessTime:0,draughtsTime:0,depth:0,style:1,bar:true,best:false},labFrom='home'
+var labDefaults={engine:'auto',chessTime:0,draughtsTime:0,depth:0,style:1,bar:true,best:false,online:false},labFrom='home'
 function lab(name){
   var value=save.lab?save.lab[name]:undefined
   return value===undefined?labDefaults[name]:value
@@ -185,29 +186,32 @@ function labButton(vertical){
   if(save.lab)btn(vertical?512:772,vertical?22:708,vertical?230:198,vertical?59:48,'Silniki',function(){openLab('select')})
 }
 function paintLab(){
-  var W=cv.width,H=cv.height,w=M.min(760,W-52),x=(W-w)/2,y=portrait?170:112,q
+  var W=cv.width,H=cv.height,w=M.min(760,W-52),x=(W-w)/2,y=portrait?170:100,gap=portrait?88:71,q
   var times=[[0,'Zwykły'],[.2,'0,2 s'],[.5,'0,5 s'],[1,'1 s'],[2,'2 s'],[5,'5 s'],[10,'10 s']]
+  function put(x,y,w,name,value,fn,color){row(x,y,w,name,value,fn,color,portrait?74:64)}
   function set(name){return function(v){save.lab[name]=v}}
   box(0,0,W,H,'#101d2e')
   btn(26,22,146,52,'‹ Wróć',function(){go(save.lab||labFrom!='lab'?labFrom:'home')})
   txt('Silniki',W/2,portrait?116:54,42,mint)
   if(!save.lab)return
   q=choice([['auto','Automatycznie'],['sf19','Stockfish 19'],['sf10','Stockfish 10'],['orbita','Orbita']],lab('engine'),set('engine'))
-  row(x,y,w,'Silnik szachów',q[0],q[1],gold)
+  put(x,y,w,'Silnik szachów',q[0],q[1],gold)
   q=choice(times,lab('chessTime'),set('chessTime'))
-  row(x,y+82,w,'Szachy: czas na ruch',q[0],q[1])
+  put(x,y+gap*1,w,'Szachy: czas na ruch',q[0],q[1])
   q=choice(times,lab('draughtsTime'),set('draughtsTime'))
-  row(x,y+164,w,'Warcaby: czas na ruch',q[0],q[1])
+  put(x,y+gap*2,w,'Warcaby: czas na ruch',q[0],q[1])
   q=choice([[0,'Bez limitu'],[4,'4'],[6,'6'],[8,'8'],[10,'10'],[15,'15'],[20,'20']],lab('depth'),set('depth'))
-  row(x,y+246,w,'Głębokość liczenia',q[0],q[1])
+  put(x,y+gap*3,w,'Głębokość liczenia',q[0],q[1])
   q=choice([[0,'Spokojny'],[1,'Zwykły'],[2,'Agresywny']],lab('style'),set('style'))
-  row(x,y+328,w,'Styl gry',q[0],q[1])
+  put(x,y+gap*4,w,'Styl gry',q[0],q[1])
   q=choice([[true,'Włączony'],[false,'Wyłączony']],lab('bar'),set('bar'))
-  row(x,y+410,w,'Pasek przewagi',q[0],q[1],lab('bar')?mint:null)
+  put(x,y+gap*5,w,'Pasek przewagi',q[0],q[1],lab('bar')?mint:null)
   q=choice([[true,'Włączony'],[false,'Wyłączony']],lab('best'),set('best'))
-  row(x,y+492,w,'Najlepszy ruch na planszy',q[0],q[1],lab('best')?mint:null)
+  put(x,y+gap*6,w,'Najlepszy ruch na planszy',q[0],q[1],lab('best')?mint:null)
+  q=choice([[false,'Wyłączona'],[true,'Włączona']],lab('online'),set('online'))
+  put(x,y+gap*7,w,'Analiza partii online',q[0],q[1],lab('online')?mint:null)
   var kind=typeof stockfishPick=='function'?stockfishPick():-1,wish=lab('engine')
-  txt(kind==0&&wish!='orbita'?'To urządzenie nie uruchomi wybranego silnika. Zagra silnik Orbity.':'Czas, głębokość i styl działają od poziomu Trudny. Stockfish 19 nie ma stylu.',W/2,y+590,19,kind==0&&wish!='orbita'?gold:'#afc3dc','center',W-50)
+  txt(kind==0&&wish!='orbita'?'To urządzenie nie uruchomi wybranego silnika. Zagra silnik Orbity.':'Czas, głębokość i styl działają od poziomu Trudny. Stockfish 19 nie ma stylu.',W/2,y+gap*8+16,19,kind==0&&wish!='orbita'?gold:'#afc3dc','center',W-50)
 }
 
 // ---- Review of a finished chess or draughts game ----

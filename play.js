@@ -437,7 +437,7 @@ function paintOld(){
         start()
       }
     },gold)
-    var data=!paused&&g.review&&!g.online?g.review():null
+    var data=(!paused||g.local)&&g.review&&!g.online?g.review():null
     if(data)btn(520,458,230,55,'Analiza partii',function(){openReview(data)},mint)
     btn(274,458,data?230:476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':daily?'Ustawienia gry':'Wybór etapów',function(){
       go(!isPublic(id)?'hacket':'select')
