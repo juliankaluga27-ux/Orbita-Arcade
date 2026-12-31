@@ -45,8 +45,9 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     await press(page,'Polski');await page.waitForFunction(()=>save.lang==='en');await page.evaluate(()=>paint());await shot(page,'settings-english');await press(page,'English');assert.equal(await page.evaluate(()=>save.lang),'pl')
     // Slow drawing switches economy mode on by itself, but never against the player's choice.
     assert.deepEqual(await page.evaluate(()=>{save.eco='auto';g={live:true};for(let i=0;i<120;i++)measurePaint(30);const a=economy();save.eco='off';const b=economy();save.eco='auto';for(let i=0;i<120;i++)measurePaint(3);return [a,b,economy()]}),[true,false,false])
-    // Cards of the menu come from the cache.
-    assert.ok(await page.evaluate(()=>{go('home');paint();const n=Object.keys(cardCache).length;let made=0;const real=document.createElement.bind(document);document.createElement=t=>{if(t==='canvas')made++;return real(t)};paint();return n>8&&made===0}))
+    // Cards of the menu take turns and then come from the cache. A slow computer needs more frames.
+    await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate',{rate:6})
+    assert.ok(await page.evaluate(()=>{go('home');let frames=0;do paint();while(dirty&&++frames<200);const n=Object.keys(cardCache).length;let made=0;const real=document.createElement.bind(document);document.createElement=t=>{if(t==='canvas')made++;return real(t)};paint();return n>8&&made===0}))
     await page.close()
   }
   const update=async()=>{
