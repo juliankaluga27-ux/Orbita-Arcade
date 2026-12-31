@@ -155,7 +155,7 @@ var scoreGames=[0,3,4,26,27,28],roundGames=[1,15,16,18,19,21,23,24]
 function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
 function classic(i){return daily&&i==id||hasModes(i)&&!save['stages'+i]}
 function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
-function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':i==14?'Losowa plansza':i==72||i==73?'Losowe rozdanie':i==74?'Losowa plansza':'Partia'}
+function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':i==14?'Losowa plansza':i==72||i==73?'Losowe rozdanie':i==74||i==85?'Losowa plansza':i==86?'Losowa krzyżówka':'Partia'}
 function stageLabel(){return daily?'Gra dnia':classic(id)?modeName(id):stageWord()+' '+(L+1+packStart())}
 function hasNextStage(){return L<9||stagePacks[id]&&D<stagePacks[id]-1}
 function bestKey(){return 'best21-'+id+'-'+(id==84?F(D/puzzlePages)*puzzlePages:D)}

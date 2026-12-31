@@ -1,5 +1,5 @@
 // Version, language, economy mode, update notice, hidden engine settings and the game review.
-var appVersion='4.7'
+var appVersion='4.8'
 
 // ---- Language. Polish is the source; english.js holds the translations and loads only when it is needed. ----
 var englishWords=null,englishPattern=null,englishCache={},englishCount=0

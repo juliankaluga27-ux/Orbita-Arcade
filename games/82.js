@@ -42,7 +42,7 @@ games[82]=function(o){
   o.choose=function(level){
     var a=lines,left=empties(a),take=left.filter(function(l){return captures(a,l)}),calm=left.filter(function(l){return safe(a,l)})
     if(level==0&&rand(3)==0)return left[rand(left.length)]
-    if(level>1&&left.length<=(level==4?15:11)){
+    if(level>1&&left.length<=(level==4?16:12)){
       memo={};nodes=0
       var best=-99,pick=left[0]
       left.forEach(function(l){
@@ -68,7 +68,8 @@ games[82]=function(o){
       return take.sort(function(p,q){return captures(a,q)-captures(a,p)})[0]
     }
     if(calm.length)return calm[rand(calm.length)]
-    if(level==0)return left[rand(left.length)]
+    // The normal level does not count how many boxes it gives away.
+    if(level<2)return left[rand(left.length)]
     var costs=left.map(function(l){return [gift(a,l),l]}).sort(function(p,q){return p[0]-q[0]})
     return costs[0][1]
   }

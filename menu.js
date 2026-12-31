@@ -8,7 +8,7 @@ function toggleFavourite(i){
 function favouritesFirst(list){return list.filter(isFavourite).concat(list.filter(function(i){return !isFavourite(i)}))}
 
 // One board a day, the same on every device, made from the date alone.
-var daily=0,dailyGames=[[84,0],[72,0],[74,1],[14,1],[81,1],[73,0]]
+var daily=0,dailyGames=[[84,0],[72,0],[74,1],[14,1],[81,1],[73,0],[86,1],[85,1]]
 function today(){var d=new Date();return F((d.getTime()-d.getTimezoneOffset()*60000)/864e5)}
 function dailyGame(){return dailyGames[today()%dailyGames.length]}
 function dailyDone(){return save.daily&&save.daily.day==today()?save.daily:null}
@@ -169,6 +169,12 @@ addGame(83,'Domino',3,'Dokładaj kostki z tą samą liczbą oczek. Rundę wygryw
 }})
 addGame(84,'Zagadki szachowe',3,'Grasz białymi. Znajdź jedyny najlepszy ruch.',{square:1,score:1,badge:function(){
   for(var i=0;i<9;i++)box(-38+i%3*25,-38+F(i/3)*25,25,25,i%2?'#aa805d':'#f0dbb7',1);txt('♛',-1,0,56,navy);dot(27,-27,14,gold);txt('?',27,-26,22,navy)
+}})
+addGame(85,'Wykreślanka z hasłem',2,'Znajdź i skreśl wszystkie słowa z listy. Litery, które zostaną, ułożą się w ukryte hasło.',{square:1,round:1,badge:function(){
+  box(-38,-38,76,76,'#f6eedc',8);'LASOKOKOT'.split('').forEach(function(q,i){txt(q+'',-24+i%3*24,-24+F(i/3)*24,20,i<3||i>5?'#b3a88f':navy)});line(-32,-24,32,-24,red,5);line(-32,24,32,24,red,5)
+}})
+addGame(86,'Krzyżówka',2,'Wybierz pole i wpisz odpowiedź na pytanie. Drugie dotknięcie skrzyżowania zmienia kierunek.',{square:1,round:1,badge:function(){
+  for(var i=0;i<3;i++){box(-38+i*26,-13,24,24,'#fdf7ea',4);if(i!=1)box(-12,-39+i*26,24,24,'#cfe6ff',4)}txt('K',0,-26,18,navy);txt('O',-26,0,18,navy);txt('O',0,0,18,navy);txt('Ń',26,0,18,navy);txt('T',0,26,18,navy)
 }})
 normalOnly.push(75,76,77,80)
 masterGames.push(79,82,83)

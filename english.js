@@ -1,5 +1,11 @@
 // English texts by their Polish source. Digits in both must appear in the same order; settings.js joins longer texts from these parts.
 var englishTexts={
+"Wykreślanka z hasłem":"Secret Word Search",
+"Znajdź i skreśl wszystkie słowa z listy. Litery, które zostaną, ułożą się w ukryte hasło.":"Find and cross out every word on the list. The letters left over spell a hidden phrase.",
+"Skreśl wszystkie słowa. Reszta liter to hasło.":"Cross out all the words. The other letters are the phrase.",
+"Krzyżówka":"Crossword",
+"Losowa krzyżówka":"Random crossword",
+"Wybierz pole i wpisz odpowiedź na pytanie. Drugie dotknięcie skrzyżowania zmienia kierunek.":"Choose a field and type the answer to the clue. Tap a crossing again to change direction.",
 "Ty":"You",
 "Losowe rozdanie":"Random deal",
 "Gra dnia":"Game of the day",

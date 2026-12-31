@@ -11,15 +11,15 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '4.7'
-build = '23'
+version = '4.8'
+build = '24'
 bundle = 'pl.orbita.arcade'
 # The application compares this number with the newest release.
 assert f"var appVersion='{version}'" in Path('settings.js').read_text(encoding='utf-8')
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
 core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'boot.js']
-lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js'] + [f'games/{i}.js' for i in range(85)]
+lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js'] + [f'games/{i}.js' for i in range(87)]
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 # Stockfish stays unchanged in its own folder. One script carries both files, because pages opened from disk cannot fetch.
 stockfish = Path('stockfish')
@@ -76,7 +76,7 @@ Maintainer: Orbita Arcade
 Section: Games
 Depends: firmware (>= 9.0), firmware (<< 11.0)
 Conflicts: pl.orbita.arcade.modern
-Description: 82 gry arcade, logiczne i planszowe po polsku i angielsku. Wersja ARMv7 dla iPada.
+Description: 84 gry arcade, logiczne i planszowe po polsku i angielsku. Wersja ARMv7 dla iPada.
 ''', encoding='utf-8')
 for script in ['postinst', 'postrm']:
     path = control / script
@@ -151,7 +151,7 @@ Depends: firmware (>= {minimum})
 Conflicts: {bundle}
 Replaces: {bundle}
 Installed-Size: {sum(map(len, signed_files.values())) // 1024 + 1}
-Description: 82 gry arcade, logiczne i planszowe po polsku i angielsku. Wersja ARM64 na iPhone'a i iPada.
+Description: 84 gry arcade, logiczne i planszowe po polsku i angielsku. Wersja ARM64 na iPhone'a i iPada.
 ''', encoding='utf-8')
         (control / 'postinst').write_text(
             f'#!/bin/sh\nuicache -p {location} >/dev/null 2>&1 || uicache -a >/dev/null 2>&1 || uicache >/dev/null 2>&1 || true\nexit 0\n')

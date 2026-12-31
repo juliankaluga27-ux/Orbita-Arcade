@@ -15,7 +15,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     // Every game that saves rounds draws the same picture after leaving and coming back through stored text.
     async keep(){
       const page=await open();await still(page)
-      const list=[7,8,9,13,14,15,18,19,20,22,25,32,51,52,53,54,59,60,61,62,63,64,65,66,67,68,69,70,72,73,74,75,76,77,78,79,80,81,82,83,84]
+      const list=[7,8,9,13,14,15,18,19,20,22,25,32,51,52,53,54,59,60,61,62,63,64,65,66,67,68,69,70,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86]
       for(const i of list)await load(page,i)
       const bad=await page.evaluate(list=>{const out=[];for(const i of list)for(const stages of hasModes(i)?[true,false]:[true]){
         id=i;daily=0;save['stages'+i]=stages&&i!==18;save['boardMode'+i]='bot';D=levelPacks(i)[Math.min(1,levelPacks(i).length-1)];L=3;startRound();const name=i+(stages?' stage':' round')
@@ -46,10 +46,10 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
       await page.evaluate(()=>{window.onblur=null;paint()});await page.screenshot({path:'home-favourites-review.png'})
       // The game of the day: the same board twice, stars, days in a row, and the next day another game.
       const day=await page.evaluate(async()=>{const wait=n=>new Promise(r=>setTimeout(r,n)),out=[];const real=today;let now=20000;today=()=>now
-        for(let d=0;d<6;d++){now=20000+d;let boards=[];for(let n=0;n<2;n++){playDaily();for(let k=0;k<200&&mode!=='play';k++)await wait(10);if(mode!=='play')throw Error('Daily did not start');g.step();boards.push(JSON.stringify(g.keep()));if(n)end(true);else go('home')}
-          out.push([id,boards[0]===boards[1],mode,save.daily.row,stageLabel(),g.result]);dirty=true;paint();if(d===5)document.title='ok';go('select');out[out.length-1].push(daily,D===(save['d'+id]||levelPacks(id)[0]));go('home')}
+        for(let d=0;d<8;d++){now=20000+d;let boards=[];for(let n=0;n<2;n++){playDaily();for(let k=0;k<200&&mode!=='play';k++)await wait(10);if(mode!=='play')throw Error('Daily did not start');g.step();boards.push(JSON.stringify(g.keep()));if(n)end(true);else go('home')}
+          out.push([id,boards[0]===boards[1],mode,save.daily.row,stageLabel(),g.result]);dirty=true;paint();if(d===7)document.title='ok';go('select');out[out.length-1].push(daily,D===(save['d'+id]||levelPacks(id)[0]));go('home')}
         today=real;return out})
-      assert.deepEqual(day.map(q=>q[3]),[1,2,3,4,5,6]);assert(day.every(q=>q[1]&&q[2]==='won'&&q[4]==='Gra dnia'&&q[6]===0),JSON.stringify(day));assert.equal(new Set(day.map(q=>q[0])).size,6)
+      assert.deepEqual(day.map(q=>q[3]),[1,2,3,4,5,6,7,8]);assert(day.every(q=>q[1]&&q[2]==='won'&&q[4]==='Gra dnia'&&q[6]===0),JSON.stringify(day));assert.equal(new Set(day.map(q=>q[0])).size,8)
       // Leaving the application in the middle of a round.
       await page.evaluate(()=>{id=81;choose(81);start()});await page.waitForFunction(()=>mode==='play');await page.evaluate(()=>{const p=g.probe();g.go(p.cars.findIndex((q,i)=>p.free(i)===-1));for(let i=0;i<60;i++)g.step();roundTouched=true;pause()});const cars=await page.evaluate(()=>JSON.stringify(g.keep()))
       await page.reload();await page.waitForFunction(()=>menuReady&&window.loaded===1);await page.evaluate(()=>{window.onblur=null;paint()});await page.screenshot({path:'home-kept-review.png'})
@@ -79,13 +79,19 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
       await page.close();console.log('Cards OK, dominoes won',wins.join(' '))
     },
     async logic(){
-      const page=await open();await still(page);for(const i of [74,75,80,81,82])await load(page,i)
+      const page=await open();await still(page);for(const i of [74,75,80,81,82,85,86])await load(page,i)
       const out=await page.evaluate(()=>{const bad=[],lab=['pl','en'],res={gems:0};const real=english
         for(const lang of lab){english=()=>lang==='en'
           for(let d=0;d<3;d++)for(let l=0;l<10;l++){id=74;D=d;L=l;save.stages74=true;startRound();const p=g.probe();if(new Set(p.words.map(w=>w.w)).size!==p.words.length)bad.push('twins');p.words.forEach(w=>{if(w.cells.map(i=>p.grid[i]).join('')!==w.w)bad.push('word '+w.w);if(mode==='play')g.mark(w.cells[0],w.cells[w.cells.length-1])});if(mode!=='won')bad.push('search '+lang+d+l)}
+          for(let d=0;d<3;d++)for(let n=0;n<20;n++){id=85;D=d;L=n%10;save.stages85=n<10;startRound();const p=g.probe();if(p.words.some(w=>w.w.length<3))bad.push('short');p.words.forEach(w=>g.mark(w.cells[0],w.cells[w.cells.length-1]));const rest=p.grid.filter((q,i)=>!g.probe().crossed[i]).join('');if(rest!==p.phrase.replace(/ /g,''))bad.push('phrase '+lang+d+n+rest);paint();for(let t=0;t<99&&mode==='play';t++)g.step();if(mode!=='won')bad.push('crossing out '+lang+d+n)}
+          for(let d=0;d<3;d++)for(let n=0;n<20;n++){id=86;D=d;L=n%10;save.stages86=n<10;const at=performance.now();startRound();res.slowest=Math.max(res.slowest||0,Math.round(performance.now()-at));const p=g.probe(),name='crossword '+lang+d+n
+            // Every run of two or more letters is a word with a clue, and all words hang together.
+            const runs=[];for(const [step,back] of [[1,-1],[100,-100]])for(const k of Object.keys(p.cells).map(Number))if(!p.cells[k+back]&&p.cells[k+step]){let s='',i=k;while(p.cells[i]){s+=p.cells[i];i+=step}runs.push(s)}
+            if(runs.sort().join()!==p.words.map(w=>w.w).sort().join())bad.push(name+' runs');const seen=[0];for(const i of seen)p.words.forEach((w,j)=>{if(!seen.includes(j)&&w.at.some(k=>p.words[i].at.includes(k)))seen.push(j)});if(seen.length!==p.words.length)bad.push(name+' apart')
+            p.words.forEach(w=>{if(!w.clue)bad.push(name+' clue');w.at.forEach((k,j)=>{if(mode==='play'&&g.probe().typed[k]!==w.w[j]){const q=g.probe().cell(k);g.input(0,q[0],q[1]);g.type(w.w[j])}})});if(mode!=='won')bad.push(name+' '+mode)}
           for(let l=0;l<10;l++){id=75;D=1;L=l;save.stages75=true;startRound();for(let t=0;t<9000&&mode==='play';t++){tick++;const p=g.probe();if(!p.wait){const q=p.word.split('').find(q=>!p.tried.includes(q));if(q)g.guess(q)}g.step()}if(mode!=='won')bad.push('balloons '+lang+l)}
           // Every letter of every word has a key.
-          const keys=lang==='pl'?'QWERTYUIOPASDFGHJKLZXCVBNMĄĆĘŁŃÓŚŹŻ':'QWERTYUIOPASDFGHJKLZXCVBNM';wordLists[lang].forEach(s=>s[1].split(' ').forEach(w=>{if([...w].some(q=>!keys.includes(q)))bad.push('key '+w)}))
+          const keys=lang==='pl'?'QWERTYUIOPASDFGHJKLZXCVBNMĄĆĘŁŃÓŚŹŻ':'QWERTYUIOPASDFGHJKLZXCVBNM';crosswordClues[lang].split('|').forEach((q,i,all)=>{const [w,clue]=q.split(':');if(!clue||[...w].some(k=>!keys.includes(k))||all.filter(r=>r.startsWith(w+':')).length>1)bad.push('clue '+q)});wordLists[lang].forEach(s=>s[1].split(' ').forEach(w=>{if([...w].some(q=>!keys.includes(q)))bad.push('key '+w)}))
           save.stages75=false;id=75;startRound();for(let t=0;t<900&&mode==='play';t++){const q=g.probe();if(!q.wait)g.guess([...'XQVJZYWKHF'].find(k=>!q.word.includes(k)&&!q.tried.includes(k))||'B');g.step()}if(mode!=='lost')bad.push('balloons cannot lose')}
         english=real
         for(let l=0;l<10;l++){let ok=false;for(let n=0;n<5&&!ok;n++){id=80;D=1;L=l;save.stages80=true;startRound();seed+=n*991;for(let t=0;t<20000&&mode==='play';t++){tick++;const p=g.probe();if(!p.busy){const m=g.best();g.play(m[0],m[1])}g.step();if(t%60===0&&mode==='play')paint()}ok=mode==='won'}if(!ok)bad.push('gems '+l)}
@@ -94,7 +100,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
         res.dots=[fight(1,0,30),fight(2,1,30),fight(4,2,30)]
         for(const level of [0,1,2,4]){save.boardMode82='bot';id=82;D=level;startRound();let worst=0;for(let t=0;t<9000&&mode==='play';t++){const p=g.probe(),at=performance.now();if(p.turn>0)g.play(g.choose(1));else g.step();worst=Math.max(worst,performance.now()-at)}if(mode==='play'||worst>400)bad.push('dots bot '+level+' '+worst)}
         return [bad,res]});assert.deepEqual(out[0],[]);const d=out[1].dots;assert(d[0]>=24&&d[1]>=17&&d[2]>=16,JSON.stringify(d))
-      await shots(page,74,'const p=g.probe();p.words.slice(0,4).forEach(w=>g.mark(w.cells[0],w.cells[w.cells.length-1]))');await shots(page,75,"['A','E','X','Q','O'].forEach(q=>g.guess(q))");await shots(page,80,'g.hint()');await shots(page,81,'g.hint()');await shots(page,82,'for(let n=0;n<34&&mode==="play";n++){const p=g.probe();if(p.turn>0)g.play(g.choose(1));else for(let k=0;k<30&&g.probe().wait;k++)g.step()}')
+      await shots(page,74,'const p=g.probe();p.words.slice(0,4).forEach(w=>g.mark(w.cells[0],w.cells[w.cells.length-1]))');await shots(page,85,'const p=g.probe();p.words.slice(0,5).forEach(w=>g.mark(w.cells[0],w.cells[w.cells.length-1]))');await shots(page,86,'const p=g.probe();p.words.slice(0,4).forEach(w=>w.at.forEach((k,j)=>{p.typed[k]=w.w[j]}))');await shots(page,75,"['A','E','X','Q','O'].forEach(q=>g.guess(q))");await shots(page,80,'g.hint()');await shots(page,81,'g.hint()');await shots(page,82,'for(let n=0;n<34&&mode==="play";n++){const p=g.probe();if(p.turn>0)g.play(g.choose(1));else for(let k=0;k<30&&g.probe().wait;k++)g.step()}')
       await page.close();console.log('Words, gems, cars and dots OK',JSON.stringify(out[1]))
     },
     async sport(){
