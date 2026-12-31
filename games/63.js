@@ -20,6 +20,8 @@ games[63]=function(o){
     return true
   }
   o.probe=function(){return {good:good,ways:ways,cell:function(i){return [b.x(i),b.y(i)]}}}
+  o.keep=function(){return [ways]}
+  o.restore=function(q){ways=q[0]}
   o.input=function(t,x,y){
     var i=b.at(x,y)
     if(!t){

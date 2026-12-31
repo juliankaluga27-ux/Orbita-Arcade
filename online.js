@@ -4,7 +4,6 @@ var inkTokenPattern=/^[0-9a-f]{64}$/
 var inkRoomPending=false
 
 var inkGameNames={15:'checkers',16:'ttt',18:'chess'}
-var inkModeFor=-1
 
 function inkSelect(vertical,gameType,y){
   var x=vertical?34:88,w=vertical?700:848

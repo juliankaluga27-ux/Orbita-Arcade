@@ -1,4 +1,4 @@
-var cv=document.getElementById('screen1'),c=cv.getContext('2d'),icons=new Image(),loaded=0,
+var cv=document.getElementById('screen1'),c=cv.getContext('2d'),icons=new Image(),menuIcons=new Image(),loaded=0,
 names='Flappy – lot|Pong|Rzut nożem|Snake|Snake – arena|Paper – terytorium|Bouncy Ball|Number Match|Piętnastka|Unblock|Platformówka – lis|Proca – rozbij wieże|Memory|Saper|Sudoku|Warcaby|Kółko i krzyżyk|Rozbijanie cegieł|Szachy|2048|Zgaś światła|Gra w życie|Mahjong Connect|Chińczyk|Piłka na kartce|Pięć liter|Bieg przez przeszkody|Galaxy Shooter|Spadające klocki'.split('|'),
 desc=[
 'Dotykaj ekranu, żeby wzlecieć. Przeleć przez wszystkie bramy.',
@@ -102,15 +102,16 @@ function txt(s,x,y,size,color,align,w){
   c.fillText(s,x,y,w||1010)
 }
 function sprite(n,x,y,s,angle){
-  if(!loaded){
+  // The menu draws from a small sheet; the full one loads with the first game.
+  var sheet=loaded?icons:menuIcons,a=sheet.width/4,e=a/96;
+  if(!a){
     dot(x,y,s*.31,gold)
     return
   }
-  var a=icons.width/4;
   c.save();
   c.translate(x,y);
   if(angle)c.rotate(angle);
-  c.drawImage(icons,n%4*a+2,F(n/4)*a+2,a-4,a-4,-s/2,-s/2,s,s);
+  c.drawImage(sheet,n%4*a+e,F(n/4)*a+e,a-2*e,a-2*e,-s/2,-s/2,s,s);
   c.restore()
 }
 function scene(n,x,y,w,h){
@@ -152,12 +153,12 @@ function btn(x,y,w,h,s,fn,color){
 // A classic round or score attack is the default in games without a campaign.
 var scoreGames=[0,3,4,26,27,28],roundGames=[1,15,16,18,19,21,23,24]
 function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
-function classic(i){return hasModes(i)&&!save['stages'+i]}
+function classic(i){return daily&&i==id||hasModes(i)&&!save['stages'+i]}
 function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
-function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':i==14?'Losowa plansza':'Partia'}
-function stageLabel(){return classic(id)?modeName(id):'Etap '+(L+1+(stagePacks[id]?D*10:0))}
+function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':i==14?'Losowa plansza':i==72||i==73?'Losowe rozdanie':i==74?'Losowa plansza':'Partia'}
+function stageLabel(){return daily?'Gra dnia':classic(id)?modeName(id):stageWord()+' '+(L+1+packStart())}
 function hasNextStage(){return L<9||stagePacks[id]&&D<stagePacks[id]-1}
-function bestKey(){return 'best21-'+id+'-'+D}
+function bestKey(){return 'best21-'+id+'-'+(id==84?F(D/puzzlePages)*puzzlePages:D)}
 function chooseMode(stage){
   save['stages'+id]=stage
   if(D==3&&id==15)D=2
@@ -171,23 +172,26 @@ function modeControls(vertical){
   if(pairMode()){
     txt(id==1?'Lewa połowa ekranu to lewa paletka, prawa to prawa.':id==58?'Lewa połowa ekranu to zielony tłuk, prawa to czerwony.':id==23?'Gracie czerwonymi i niebieskimi. Resztą kierują boty.':'Gracie na jednym urządzeniu, na zmianę.',vertical?384:512,vertical?670:440,26,gold,'center',vertical?710:820)
     txt(id==1?'Wygrywa ten, kto pierwszy zdobędzie 5 punktów.':id==58?'Wygrywa ten, kto pierwszy zdobędzie 5 punktów.':'Po ruchu podajcie sobie urządzenie.',vertical?384:512,vertical?716:488,22)
-    if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
-    else btn(369,586,286,72,'GRAJ',start,gold)
+    if(vertical)playButton(126,839,516,83)
+    else playButton(369,586,286,72)
     return true
   }
   if(boardModes[id]){}
   else if(vertical){
     btn(34,540,343,60,modeName(id),function(){chooseMode(false)},main?gold:null)
-    btn(391,540,343,60,'Etapy',function(){chooseMode(true)},main?null:gold)
+    btn(391,540,343,60,id==84?'Zagadki':'Etapy',function(){chooseMode(true)},main?null:gold)
   }else{
     btn(395,22,279,57,modeName(id),function(){chooseMode(false)},main?gold:null)
-    btn(690,22,279,57,'Etapy',function(){chooseMode(true)},main?null:gold)
+    btn(690,22,279,57,id==84?'Zagadki':'Etapy',function(){chooseMode(true)},main?null:gold)
   }
   if(!main)return false
   var line=isEndless()?'Rekord   '+(save[bestKey()]||0):id==21?'Swobodna symulacja':'Wygrane   '+(save[bestKey()]||0)
   var note=isEndless()?'Graj do utraty żyć. Wynik zapisuje się po zakończeniu.':'Bez wyboru etapu. Każda partia zaczyna się od początku.'
   if(id==27)note='Co piąta fala to boss. Pokonaj go, żeby odzyskać życie.'
   if(id==45)note='Masz 90 sekund. Połykaj coraz większe przedmioty.'
+  if(id==84)note='Zagadki bez końca, coraz trudniejsze. Masz trzy życia.'
+  if(id==72||id==73&&D<2)note='Każde rozdanie da się ułożyć.'
+  if(id==80)note='Masz 30 ruchów. Długie serie dają najwięcej punktów.'
   if(id==14)note='Za każdym razem nowa plansza z jednym rozwiązaniem.'
   if(id==57)note='Ogród ma 10 serc. Sprawdź, ile fal wytrzyma.'
   if(id==46)note='Hodowla zapisuje się sama. Możesz do niej wrócić w każdej chwili.'
@@ -200,8 +204,8 @@ function modeControls(vertical){
     txt(line,x,y,32,gold)
     txt(note,x,y+54,22,white,'center',vertical?710:820)
   }
-  if(vertical)btn(126,839,516,83,'GRAJ',start,gold)
-  else btn(369,586,286,72,'GRAJ',start,gold)
+  if(vertical)playButton(126,839,516,83)
+  else playButton(369,586,286,72)
   return true
 }
 function key(i,d,l){
@@ -210,6 +214,7 @@ function key(i,d,l){
 function procaOpen(k){return k==0||!!save[key(11,0,k-1)]}
 // Values of D offered in a game: difficulty levels, packs of stages, or one fixed level.
 function levelPacks(i){
+  if(packNames[i])return packNames[i].map(function(q,d){return d})
   if(normalOnly.indexOf(i)>=0)return [1]
   if(singleLevel.indexOf(i)>=0)return [0]
   var packs=seq(stagePacks[i]||(i==14||i==1||hasElo(i)?4:3),function(d){return d})
@@ -228,6 +233,9 @@ function go(m){
   }
   if(typeof stopEngine=='function'&&(m=='home'||m=='hacket'||m=='select'||m=='loading'))stopEngine()
   if((m=='home'||m=='hacket')&&typeof sleepStockfish=='function')sleepStockfish()
+  if(m!='play')keepRound()
+  if(m=='select'&&daily){daily=0;return choose(id)}
+  if(m=='home'||m=='hacket')daily=0
   mode=m;
   if(m=='home'||m=='hacket'||m=='select'){
     g={}
@@ -240,6 +248,8 @@ function go(m){
   buttons=[]
 }
 function choose(i){
+  if(!menuReady)return whenReady(function(){choose(i)})
+  daily=0;
   id=i;
   inkModeFor=boardModes[i]&&boardMode()=='online'?i:-1
   rememberGame(i)
@@ -277,7 +287,7 @@ function select(){
   if(modeControls(false))return
   seq(10,function(k){
     var x=89+85*k;
-    btn(x,461,74,60,id==11&&!procaOpen(k)?'–':k+1+(stagePacks[id]?D*10:0),function(){
+    btn(x,461,74,60,id==11&&!procaOpen(k)?'–':k+1+packStart(),function(){
       if(id==11&&!procaOpen(k))return
       L=k;
       dirty=true
@@ -286,32 +296,51 @@ function select(){
       sprite(14,x+14+j*22,544,22)
     })
   })
-  txt(stageLabel()+'   /   '+(stagePacks[id]?stagePacks[id]*10:10),218,607,25);
+  txt(stageLabel()+'   /   '+(id==84?puzzlePages*10:stagePacks[id]?stagePacks[id]*10:10),218,607,25);
   var rec=save['t'+key(id,D,L)];
   txt(rec?'Rekord bez pomocy   '+rec+' s':'Pomoc kosztuje 1 ★ (min. 1)',218,645,17,mint);
-  btn(369,586,286,72,'GRAJ  ▶',start,gold);
+  playButton(369,586,286,72);
   txt('Gwiazdki   '+total(id)+' / '+(30*difficultyCount(id)),808,621,21,mint)
 }
 function start(){
+  resumeRound=null
   loadRound(false)
 }
 function startRound(){
+  var back=resumeRound
+  resumeRound=null
+  roundTouched=false
   go('play');
   if(difficultyCount(id)==1)D=levelPacks(id)[0]
   if(classic(id))L=0
   seed=1111+id*251+D*103+L*17;
   tick=hints=0;
   if(classic(id))seed+=Date.now()%1000000;else save['l'+id+D]=L;
+  if(daily)seed=1000+daily*7919%2000000000;
+  if(back)seed=back.seed;
+  roundSeed=seed;
   persist();
   g={score:0,lives:3-D,time:0,draw:function(){},step:function(){},input:function(){},hint:function(){
     say(desc[id])
   }};
   if(pairMode())g.local=true
+  if(daily)g.daily=true
   games[id](g,L+10*D)
+  if(!back)dropKept(id)
+  else if(g.restore&&g.restore(back.data)!==false){
+    tick=back.tick
+    hints=back.hints
+    seed=back.rand
+    roundTouched=true
+    say('Wracasz do zapisanej gry.')
+  }
 }
 function end(won){
   if(mode!='play')return;
   sound(won?'win':'lose')
+  roundTouched=false
+  dropKept(id)
+  if(daily)return finishDaily(won)
   if(g.local){
     g.result=g.result||'Koniec partii'
     g.summary='Partia we dwoje'
@@ -394,12 +423,12 @@ function paintOld(){
     box(0,0,1024,768,'rgba(3,8,26,.7)');
     box(218,151,588,476,navy,30,'#8894bb');
     var win=mode=='won',paused=mode=='pause'
-    txt(paused?'Pauza':g.result?g.result:win?'Etap ukończony!':'Spróbuj ponownie',512,226,42,gold)
-    if(!paused&&(classic(id)||g.local))txt(g.summary,512,310,28,white);else if(win)seq(stars,function(i){
+    txt(paused?'Pauza':g.result?g.result:win?id==84?'Zagadka rozwiązana!':'Etap ukończony!':'Spróbuj ponownie',512,226,42,gold)
+    if(!paused&&(classic(id)||g.local)){txt(g.summary,512,daily&&win?342:310,28,white);if(daily&&win)seq(stars,function(i){sprite(14,512+(i-(stars-1)/2)*62,288,54)})}else if(win)seq(stars,function(i){
       sprite(14,512+(i-(stars-1)/2)*90,314,79)
     })
     else txt(paused?names[id]:g.answer?'Hasło '+g.answer:stageLabel(),512,302,28)
-    btn(274,375,476,62,paused?'Wznów':win&&isPublic(id)&&!classic(id)&&hasNextStage()?'Następny etap':'Zagraj ponownie',function(){
+    btn(274,375,476,62,paused?'Wznów':win&&isPublic(id)&&!classic(id)&&hasNextStage()?id==84?'Następna zagadka':'Następny etap':'Zagraj ponownie',function(){
       if(paused){
         go('play');
         g.drag=false
@@ -410,7 +439,7 @@ function paintOld(){
     },gold)
     var data=!paused&&g.review&&!g.online?g.review():null
     if(data)btn(520,458,230,55,'Analiza partii',function(){openReview(data)},mint)
-    btn(274,458,data?230:476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':'Wybór etapów',function(){
+    btn(274,458,data?230:476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':daily?'Ustawienia gry':'Wybór etapów',function(){
       go(!isPublic(id)?'hacket':'select')
     });
     btn(274,532,476,55,'Wszystkie gry',function(){
@@ -462,7 +491,7 @@ function pause(){
 }
 window.onblur=pause;
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden)pause()
+  if(document.hidden){pause();keepRound()}
 })
 function frame(){
   var now=Date.now();
@@ -471,6 +500,7 @@ function frame(){
     if(mode=='home')inertia();
     if(mode=='play'){
       tick++;
+      if(tick%300==0)keepRound();
       g.step();
       if(g.live||particles.length)dirty=true;
       particles=particles.filter(function(p){

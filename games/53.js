@@ -45,6 +45,8 @@ games[53]=function(o){
     dirty=true
     if(watered()==leaves.length)end(true)
   }
+  o.keep=function(){return [links,turns]}
+  o.restore=function(q){links=q[0];turns=q[1];flow()}
   o.input=function(t,x,y){if(!t){var i=b.at(x,y);if(i>=0)o.turn(i)}}
   o.hint=function(){
     // Put one wrong pipe into its proper place.

@@ -33,6 +33,8 @@ games[64]=function(o){
     }
   }
   o.probe=function(){return {a:a,good:good,lanes:lanes,cell:function(i){return [b.x(i),b.y(i)]}}}
+  o.keep=function(){return [a,hist]}
+  o.restore=function(q){a=q[0];hist=q[1]}
   o.input=function(t,x,y,p){
     var i=b.at(x,y)
     if(!t){from=cells.indexOf(i)>=0?i:-1;return}

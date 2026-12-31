@@ -67,6 +67,8 @@ games[52]=function(o){
     dirty=true
     if(ray.lit.length==gems.length)end(true)
   }
+  o.keep=function(){return [mirrors,turns]}
+  o.restore=function(q){mirrors=q[0];turns=q[1]}
   o.input=function(t,x,y){if(!t){var i=b.at(x,y);if(i>=0)o.turn(i)}}
   o.hint=function(){
     var wrong=Object.keys(right).filter(function(q){return right[q]!=mirrors[q]})

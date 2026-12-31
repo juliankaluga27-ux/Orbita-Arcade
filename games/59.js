@@ -25,6 +25,8 @@ games[59]=function(o){
   }
   o.probe=function(){return {a:a,sol:sol,cell:function(i){return [b.x(i),b.y(i)]}}}
   o.write=write
+  o.keep=function(){return [a,hist,fixed]}
+  o.restore=function(q){a=q[0];hist=q[1];fixed=q[2]}
   o.input=function(t,x,y){if(!t)sel=b.at(x,y)}
   o.hint=function(){
     var i=sel>=0&&a[sel]!=sol[sel]?sel:-1

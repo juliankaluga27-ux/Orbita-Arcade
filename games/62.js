@@ -26,6 +26,8 @@ games[62]=function(o){
   o.probe=function(){return {a:a,sol:sol}}
   var rowH=n<4?150:n<5?116:94,top=n<4?116:104
   function knob(i){return [512+(i-(n-1)/2)*124,668]}
+  o.keep=function(){return [a,fixed]}
+  o.restore=function(q){a=q[0];fixed=q[1]}
   o.input=function(t,x,y){
     if(t)return
     for(var i=0;i<n;i++){

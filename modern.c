@@ -28,6 +28,12 @@ extern struct Imports api __attribute__((visibility("hidden")));
 static O str(const char*s){return A(C("NSString"),"stringWithUTF8String:",s);}
 static O getWindow(O self,O cmd){return api.window;}
 static void setWindow(O self,O cmd,O w){api.window=w;}
+// Messages from the page: 1 a light tap, 2 success, 3 failure. iPads and old iPhones ignore them.
+static void message(O self,O cmd,O center,O note){
+ int kind=((int(*)(O,O))api.msg)(M(note,"body"),S("intValue"));
+ if(kind==1)M(M(((O(*)(O,O,long))api.msg)(M(C("UIImpactFeedbackGenerator"),"alloc"),S("initWithStyle:"),0),"autorelease"),"impactOccurred");
+ if(kind==2||kind==3)A(M(M(C("UINotificationFeedbackGenerator"),"new"),"autorelease"),"notificationOccurred:",(long)(kind==2?0:2));
+}
 static int launch(O self,O cmd,O app,O options){
  O screen=M(C("UIScreen"),"mainScreen");
 #ifdef __aarch64__
@@ -39,6 +45,7 @@ static int launch(O self,O cmd,O app,O options){
  api.window=win;
  O vc=M(C("UIViewController"),"new");
  O cfg=M(C("WKWebViewConfiguration"),"new");
+ B(M(cfg,"userContentController"),"addScriptMessageHandler:name:",self,str("haptic"));
  O web=((O(*)(O,O,Rect,O))api.msg)(M(C("WKWebView"),"alloc"),S("initWithFrame:configuration:"),r,cfg);
  A(vc,"setView:",web);
  A(win,"setRootViewController:",vc);
@@ -53,6 +60,7 @@ __attribute__((section(".entry"))) int entry(int argc,char **argv){
  api.method(d,S("application:didFinishLaunchingWithOptions:"),launch,"c@:@@");
  api.method(d,S("window"),getWindow,"@@:");
  api.method(d,S("setWindow:"),setWindow,"v@:@");
+ api.method(d,S("userContentController:didReceiveScriptMessage:"),message,"v@:@@");
  api.reg(d);
  return api.run(argc,argv,0,str("OrbtDelegate"));
 }

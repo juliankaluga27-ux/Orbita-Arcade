@@ -102,6 +102,8 @@ games[15]=function(o){
     })
     if(best)route(best)
   }
+  o.keep=function(){return delay||thinking||reply||walked.length?null:[a,side,hist,past,calm,story]}
+  o.restore=function(q){a=q[0];side=q[1];hist=q[2];past=q[3];calm=q[4];story=q[5];refresh()}
   o.step=function(){
     watch()
     if(reply){

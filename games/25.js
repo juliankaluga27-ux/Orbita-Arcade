@@ -26,6 +26,8 @@ games[25]=function(o){
     }
     entry=''
   }
+  o.keep=function(){return [rows,entry,known]}
+  o.restore=function(q){rows=q[0];entry=q[1];known=q[2]}
   o.hint=function(){
     var i=entry.length%5;
     entry=entry.slice(0,i)+answer[i];

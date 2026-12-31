@@ -8,6 +8,8 @@ games[14]=function(o,k){
     if(a.join('')==sol.join(''))end(true)
   }
   o.probe=function(){return {sol:sol,orig:orig,a:a}}
+  o.keep=function(){return [a,hist]}
+  o.restore=function(q){a=q[0];hist=q[1]}
   o.input=function(t,x,y){
     if(!t)sel=b.at(x,y)
   }

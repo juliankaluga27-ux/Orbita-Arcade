@@ -2,6 +2,8 @@ games[9]=function(o,k){
   // Master boards follow the thirty older ones.
   if(D==4)k=30+L
   var a=crates[k],hist=[],hint=null,index=-1,offset=0,lo=0,hi=0,dragTouch=null
+  o.keep=function(){return [a,hist]}
+  o.restore=function(q){a=q[0];hist=q[1]}
   o.input=function(t,x,y,p,touch){
     if(!t){
       if(dragTouch!==null)return

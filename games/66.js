@@ -38,6 +38,8 @@ games[66]=function(o){
     dirty=true
   }
   o.probe=function(){return {me:me,out:out,least:least,busy:path.length,count:count}}
+  o.keep=function(){return path.length?null:[me,hist,count]}
+  o.restore=function(q){me=q[0];hist=q[1];count=q[2];px=b.x(me);py=b.y(me)}
   o.step=function(){
     if(!path.length)return
     var i=path[0],speed=S*.55,dx=b.x(i)-px,dy=b.y(i)-py,d=dist(dx,dy)

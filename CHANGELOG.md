@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 4.7 beta – 13 nowych gier: Pasjans, Pająk, Szukanie słów, Wisielec, Strzelanie bąbelkami, Owocowa wieża, Mini golf, Bilard, Klejnoty, Parking, Kropki i kwadraty, Domino i Zagadki szachowe. W szachach zagadki zamiast etapów (mat w 1, 2 i 3 ruchach, zdobycie przewagi). Zapis gry w toku, ulubione, gra dnia, wibracje na iPhonie i szybszy start.
 - 4.6 beta – wersja angielska, Ustawienia i informacja o nowej wersji. Stockfish także na iOS 11–16.3, analiza partii w szachach i warcabach, mocniejszy silnik warcabów z bazą końcówek. Tryb oszczędny i płynniejsze menu.
 - 4.5 beta – MultiplicatingKid ma własne logo i pasek na górze menu. Gra się na rekord albo online, bez etapów.
 - 4.4 beta – MultiplicatingKid: klasy (tabela, uczniowie, dołączanie kodem i zakładanie własnej) oraz rekordy zgodne z działającym serwerem.

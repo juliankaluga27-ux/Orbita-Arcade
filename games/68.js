@@ -29,6 +29,8 @@ games[68]=function(o){
     return true
   }
   function poleX(p){return 512+(p-1)*216}
+  o.keep=function(){return [at,hist,count]}
+  o.restore=function(q){at=q[0];hist=q[1];count=q[2]}
   o.input=function(t,x,y,a){
     var p=limit(F((x-188)/216),0,2)
     if(!t){

@@ -29,6 +29,8 @@ games[70]=function(o){
   }
   shine()
   o.probe=function(){return {a:a,sol:sol,cell:function(i){return [b.x(i),b.y(i)]}}}
+  o.keep=function(){return [a,hist]}
+  o.restore=function(q){a=q[0];hist=q[1];shine()}
   o.input=function(t,x,y){
     if(t)return
     var i=b.at(x,y)

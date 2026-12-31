@@ -56,20 +56,30 @@ function loadScript(path,done){
   if(source!==null)finish(true)
 }
 
+// Scripts that some games share. Each one loads once, before the game itself.
+var sharedScripts={15:['engine.js','stockfish.js'],18:['engine.js','stockfish.js'],72:['cards.js'],73:['cards.js'],74:['words.js'],75:['words.js'],84:['games/18.js']},loadedScripts={}
+function gameReady(i){return !!games[i]&&(sharedScripts[i]||[]).every(function(path){return loadedScripts[path]})}
 function loadGame(i,done){
-  if(games[i])return done(true)
-  function game(){loadScript('games/'+i+'.js',function(ok){done(ok&&typeof games[i]=='function')})}
-  // Chess and draughts share the engine; it loads only for them.
-  function prepared(){if(i==15)loadEndgames(game);else game()}
-  if((i==15||i==18)&&typeof orbitaEngine!='function')loadScript('engine.js',function(ok){
-    if(!ok)return done(false)
-    loadScript('stockfish.js',function(ok){if(ok)prepared();else done(false)})
-  })
-  else if(i==15)prepared()
-  else game()
+  if(gameReady(i))return done(true)
+  var list=(sharedScripts[i]||[]).concat('games/'+i+'.js').filter(function(path){return !loadedScripts[path]})
+  function next(){
+    if(!list.length)return done(typeof games[i]=='function')
+    if(i==15&&list.length==1)return loadEndgames(one)
+    one()
+  }
+  function one(){
+    var path=list.shift()
+    loadScript(path,function(ok){
+      if(!ok)return done(false)
+      loadedScripts[path]=true
+      next()
+    })
+  }
+  next()
 }
 
 function loadRound(chessMenu){
+  if(!menuReady)return whenReady(function(){loadRound(chessMenu)})
   var game=id,n=++requestedRound
   loadMessage=names[game]
   loadFailed=false
@@ -93,7 +103,7 @@ function loadRound(chessMenu){
 }
 
 function loadChessMenu(vertical){
-  if(games[18])return chessSelect(vertical)
+  if(gameReady(18))return chessSelect(vertical)
   if(!scriptLoads['games/18.js'])loadRound(true)
 }
 
@@ -123,8 +133,26 @@ function loadIcons(done){
   icons.onerror=function(){finish(false)}
   icons.src=bundled('assets/icons.png')||'assets/icons.png'
 }
-loadIcons(function(){})
+// The menu appears first. Online play and the parts that only a chosen game needs follow it.
+var menuReady=false,menuWaiters=[]
+function whenReady(fn){if(menuReady)fn();else menuWaiters.push(fn)}
+function loadRest(){
+  loadScript('online.js',function(ok){
+    loadScript('kid.js',function(fine){
+      if(!ok||!fine)return setTimeout(loadRest,1500)
+      menuReady=true
+      var list=menuWaiters
+      menuWaiters=[]
+      list.forEach(function(fn){fn()})
+      dirty=true
+      setTimeout(function(){loadIcons(function(){})},400)
+    })
+  })
+}
+menuIcons.onload=function(){cardCache={};dirty=true}
+menuIcons.src=bundled('assets/menu.png')||'assets/menu.png'
 searchField.placeholder='Szukaj wśród '+publicGames.length+' gier'
 firstLanguage()
-setTimeout(function(){checkUpdate(false)},2500)
 frame()
+setTimeout(loadRest,60)
+setTimeout(function(){checkUpdate(false)},2500)

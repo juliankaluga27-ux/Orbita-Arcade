@@ -20,6 +20,8 @@ games[54]=function(o){
     setTimeout(function(){if(g===o&&mode=='play')end(true)},1300)
   }
   o.probe=function(){return {a:a,picture:picture,cell:function(i){return [b.x(i),b.y(i)]}}}
+  o.keep=function(){return [a]}
+  o.restore=function(q){a=q[0]}
   o.input=function(t,x,y){
     if(o.finished)return
     var i=b.at(x,y)

@@ -19,6 +19,8 @@ games[69]=function(o){
     if(a.every(function(v,j){return v==1==(sol.charAt(j)=='1')}))end(true)
   }
   o.probe=function(){return {a:a,sol:sol,cell:function(i){return [b.x(i),b.y(i)]}}}
+  o.keep=function(){return [a,hist]}
+  o.restore=function(q){a=q[0];hist=q[1]}
   o.input=function(t,x,y){
     if(t)return
     var i=b.at(x,y)

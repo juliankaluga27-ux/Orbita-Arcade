@@ -3,13 +3,6 @@ games[18]=function(o){
   o.local=local
   o.freeChessHints=!!save.chessHintNext
   if(o.freeChessHints){delete save.chessHintNext;persist()}
-  function index(s){
-    return (8-Number(s[1]))*8+s.charCodeAt(0)-97
-  }
-  var opening=['','e2e4 e7e5','d2d4 d7d5','c2c4 e7e5','g1f3 d7d5','e2e4 c7c5','e2e4 c7c6','d2d4 g8f6','e2e4 e7e6','e2e4 d7d5'][L]
-  if(opening)opening.split(' ').forEach(function(q){
-    z=chessNext(z,[index(q),index(q.slice(2))])
-  })
   var legal=chessMoves(z)
   if(!local&&stockfishLevel(D))wakeStockfish(function(){})
   function play(m,freeMove){
@@ -70,6 +63,8 @@ games[18]=function(o){
       },
       draw:function(i,best){drawPosition(all[i],i?played[i-1]:null,best)}}
   }
+  o.keep=function(){return delay||thinking||promo||reply?null:[z,hist,played,altered]}
+  o.restore=function(q){z=q[0];hist=q[1];played=q[2];altered=q[3];last=played[played.length-1]||null;legal=chessMoves(z);sel=tip=-1}
   o.step=function(){
     watch()
     if(reply){
@@ -299,10 +294,11 @@ function moveArrow(x,y,a,b){
 function chessSelect(vertical){
   labButton(vertical)
   var x=vertical?34:88,w=vertical?700:848,y=vertical?445:374
-  var choices=[['Z botem','bot'],['2 osoby','local'],['Online InkDeck','online']]
+  var choices=[['Z botem','bot'],['Zagadki','puzzles'],['2 osoby','local'],['Online InkDeck','online']]
   var choice=save.chessMode||(save.localChess?'local':'bot')
   choices.forEach(function(option,i){
-    btn(x+i*w/3,y,w/3-9,58,option[0],function(){
+    btn(x+i*w/4,y,w/4-9,58,option[0],function(){
+      if(option[1]=='puzzles')return choose(84)
       save.chessMode=option[1]
       save.localChess=option[1]=='local'
       persist()
@@ -323,11 +319,9 @@ function chessSelect(vertical){
   }
   var custom=choice=='bot'&&D==3
   if(custom)eloRow(vertical?174:302,y+148,52)
-  btn(vertical?126:369,y+(custom?212:171),vertical?516:286,72,'GRAJ',function(){
-    save.stages18=false
-    save.localChess=choice=='local'
-    start()
-  },gold)
+  save.stages18=false
+  save.localChess=choice=='local'
+  playButton(vertical?126:369,y+(custom?212:171),vertical?516:286,72)
   if(choice=='bot')txt('Silnik: '+(stockfishLevel(D)?'Stockfish '+stockfishPick()+' (licencja GPL)':'Orbita'),vertical?384:512,y+(custom?310:270),17,'#afc3dc')
 }
 

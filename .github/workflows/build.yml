@@ -44,6 +44,10 @@ jobs:
       - run: node logic-generator.js --check
       - run: node test_logic.js
       - run: node test_kid.js
+      - run: node solitaire-deals.js --check
+      - run: node test_offline.js keep menu puzzles
+      - run: node test_offline.js cards logic
+      - run: node test_offline.js sport
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

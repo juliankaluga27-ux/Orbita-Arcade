@@ -22,6 +22,8 @@ games[13]=function(o){
     if(!num(i))adjacent(i,n).forEach(reveal);
     if(Object.keys(open).length==n*n-count)end(true)
   }
+  o.keep=function(){return ready?[mine,open,flag]:null}
+  o.restore=function(q){mine=q[0];open=q[1];flag=q[2];ready=true}
   o.input=function(t,x,y){
     var i=b.at(x,y);
     if(t||i<0||open[i])return;

@@ -11,6 +11,7 @@ desc=desc.concat([
 'Przesuwaj statek palcem. Działa strzelają automatycznie. Unikaj zderzeń i pocisków.',
 'Przesuwaj i obracaj klocki przyciskami. Układaj pełne rzędy, by je usunąć.'
 ])
+var inkModeFor=-1
 var portrait=false,phoneLayout=false,phoneGameInset=0,scale=1,ox=0,oy=0,collect=false,side=[],pan=0,maxPan=0,speedY=0,gesture=null,category=0,boardScale=1,boardX=0,boardY=0,
 groups=[1,1,1,1,1,1,1,2,2,2,1,1,2,2,2,3,3,1,3,2,2,2,2,3,3,2,1,1,2],
 labels=['Wszystkie','Arcade','Logiczne','Planszowe','Ostatnie'],
@@ -144,8 +145,9 @@ window.addEventListener('wheel',function(e){
     e.preventDefault()
   }
 })
+var started=false
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=listedGames(),cw=(W-52)/cols,dy=121,top=portrait?226:160,strip=!category&&!searchText?104:0
+  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=listedGames(),cw=(W-52)/cols,dy=121,top=portrait?226:160,strip=!category&&!searchText?186:0
   // MultiplicatingKid has its own strip above all games instead of a card among them.
   if(strip)list=list.filter(function(i){return i!=71})
   maxPan=M.max(0,M.ceil(list.length/cols)*dy+strip+top-H+16);
@@ -155,7 +157,9 @@ function home(){
   c.beginPath();
   c.rect(0,top,W,H-top);
   c.clip()
-  if(strip&&pan<strip)kidStrip(26,top-pan,W-64,92)
+  cardsUntil=Date.now()+(started?14:-1)
+  started=true
+  if(strip&&pan<strip){kidStrip(26,top-pan,W-64,92);menuTiles(26,top+104-pan,W-64,70)}
   list.forEach(function(i,k){
     var x=26+cw*(k%cols),y=top+strip+F(k/cols)*dy-pan,w=cw-12;
     if(y>H||y<top-112)return
@@ -163,6 +167,7 @@ function home(){
     hit(x,y,w,108,function(){
       choose(i)
     })
+    hit(x+w-54,y,54,50,function(){toggleFavourite(i)})
   })
   c.restore();
   box(0,0,W,top,'#0c1729');
@@ -187,9 +192,15 @@ function home(){
   }
 }
 // Cards are drawn once and then copied, so scrolling stays smooth on old devices.
-var cardCache={},cardCount=0
+// New cards take turns: after a few milliseconds the rest waits for the next frame, so the menu shows at once.
+var cardCache={},cardCount=0,cardsUntil=0
 function gameCard(i,x,y,w){
-  var big=phoneLayout&&portrait,note=classic(i)?modeName(i):total(i),k=[i,R(w),big,note].join('|'),kept=cardCache[k]
+  var big=phoneLayout&&portrait,note=classic(i)?modeName(i):total(i),k=[i,R(w),big,note,isFavourite(i)].join('|'),kept=cardCache[k]
+  if(!kept&&Date.now()>cardsUntil){
+    box(x,y,w,108,'#1b2b42',16)
+    dirty=true
+    return
+  }
   if(!kept){
     kept=document.createElement('canvas')
     kept.width=R(w)
@@ -199,12 +210,13 @@ function gameCard(i,x,y,w){
     box(0,0,w,108,'#1b2b42',16)
     box(11,12,84,84,palette[i%6],14)
     badge(i,53,54,77)
-    txt(names[i],109,36,big?31:21,white,'left',w-117)
+    txt(names[i],109,36,big?31:21,white,'left',w-153)
+    txt(isFavourite(i)?'★':'☆',w-24,30,26,isFavourite(i)?gold:'#6f88a6')
     txt(labels[groups[i]],109,70,big?22:15,'#afc3dc','left')
     if(classic(i))txt(note,w-12,70,15,gold,'right');else{sprite(14,w-66,69,20);txt(note,w-39,70,16,gold)}
     c=screenC
     // Icons still loading: draw again next time.
-    if(loaded){
+    if(loaded||menuIcons.width){
       if(++cardCount>90){cardCache={};cardCount=1}
       cardCache[k]=kept
     }
@@ -251,7 +263,7 @@ function portraitSelect(){
   if(!hasModes(id))txt(total(id)+' / '+(30*difficultyCount(id)),724,568,21,gold,'right')
   seq(10,function(k){
     var x=36+k%5*142,h=610+F(k/5)*103;
-    btn(x,h,128,62,id==11&&!procaOpen(k)?'–':k+1+(stagePacks[id]?D*10:0),function(){
+    btn(x,h,128,62,id==11&&!procaOpen(k)?'–':k+1+packStart(),function(){
       if(id==11&&!procaOpen(k))return
       L=k
     },L==k?gold:null);
@@ -259,7 +271,7 @@ function portraitSelect(){
       sprite(14,x+35+28*j,h+82,23)
     })
   })
-  btn(126,839,516,83,'GRAJ',start,gold);
+  playButton(126,839,516,83);
   var rec=save['t'+key(id,D,L)];
   txt(rec?'Rekord bez pomocy   '+rec+' s':'Każda podpowiedź kosztuje jedną gwiazdkę',384,965,20,mint)
 }
@@ -412,6 +424,7 @@ function input(t,x,y,k){
     if(id==11&&!g.flying&&!active[k])return
   }
   if(portrait&&y>=816+phoneGameInset&&square[id]&&!active[k])return;
+  roundTouched=true
   if(!t){active[k]=[X,Y];active[k].portraitStick=portraitStick}
   if(active[k]){
     g.input(t,X,Y,active[k],k);
@@ -422,11 +435,12 @@ function input(t,x,y,k){
 resize()
 
 function difficultyButtons(vertical){
+  if(id==84)return puzzleButtons(vertical)
   if(difficultyCount(id)==1){
     if(!classic(id))txt('Wybierz planszę',vertical?384:512,vertical?475:395,25,gold)
     return
   }
-  var options=stagePacks[id]?seq(stagePacks[id],function(d){return [d,'Etapy '+(d*10+1)+'–'+(d*10+10)]}):id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
+  var options=packNames[id]?packNames[id].map(function(q,d){return [d,q]}):stagePacks[id]?seq(stagePacks[id],function(d){return [d,'Etapy '+(d*10+1)+'–'+(d*10+10)]}):id==14?[[3,'Bardzo prosty'],[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]:[[0,'Łatwy'],[1,'Normalny'],[2,'Trudny']]
   if(hasElo(id))options.push([3,'Własne Elo'])
   if(id==1)options.push([3,'Bardzo trudny'])
   if(masterGames.indexOf(id)>=0)options.push([4,'Mistrz'])

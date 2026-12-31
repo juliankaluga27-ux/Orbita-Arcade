@@ -78,6 +78,8 @@ games[32]=function(o){
     return (portrait?512:482)+(i%perRow-(inRow-1)/2)*gap
   }
   function tubeY(i){return count<7?282:142+F(i/perRow)*296}
+  o.keep=function(){return [tubes,hist,moved]}
+  o.restore=function(q){tubes=q[0];hist=q[1];moved=q[2]}
   o.input=function(t,x,y){
     if(t)return
     var hitTube=-1

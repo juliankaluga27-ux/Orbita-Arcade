@@ -34,6 +34,8 @@ games[22]=function(o){
     }
   }
   check();
+  o.keep=function(){return [a]}
+  o.restore=function(q){a=q[0];pick=-1}
   o.input=function(t,x,y){
     var i=b.at(x,y);
     if(t||!a[i])return;

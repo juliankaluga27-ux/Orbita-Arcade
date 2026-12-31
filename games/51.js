@@ -66,6 +66,8 @@ games[51]=function(o){
   }
   o.move=move
   o.probe=function(){return {me:me,boxes:boxes,busy:path.length}}
+  o.keep=function(){return path.length?null:[me,boxes,hist,count]}
+  o.restore=function(q){me=q[0];boxes=q[1];hist=q[2];count=q[3]}
   o.step=function(){
     if(path.length&&tick%2==0){
       var next=path.shift(),e=steps.indexOf(next-me)

@@ -319,7 +319,7 @@ function listedGames(){
     return ranked.sort(function(a,b){return b[1]-a[1]||a[0]-b[0]}).map(function(q){return q[0]})
   }
   if(category==4)return (save.recent||[]).filter(isPublic)
-  return publicGames.filter(function(i){return !category||groups[i]==category})
+  return favouritesFirst(publicGames.filter(function(i){return !category||groups[i]==category}))
 }
 function rememberGame(i){
   if(!isPublic(i))return

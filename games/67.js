@@ -39,6 +39,8 @@ games[67]=function(o){
     }
   }
   o.probe=function(){return {secret:secret,rows:rows,now:now,rate:rate,colors:colors,slots:slots,tries:tries}}
+  o.keep=function(){return [rows,now,known]}
+  o.restore=function(q){rows=q[0];now=q[1];known=q[2]}
   o.input=function(t,x,y){
     if(t||o.answer)return
     for(var i=0;i<colors;i++)if(dist(x-inkX(i),y-703)<42){sound('tap');return o.put(i)}

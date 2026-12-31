@@ -65,6 +65,8 @@ games[65]=function(o){
     if(used.every(Boolean))end(true)
     else if(!degree(i))say('Stąd nie ma już drogi. Dotknij Cofnij.')
   }
+  o.keep=function(){return [used,way]}
+  o.restore=function(q){used=q[0];way=q[1]}
   o.input=function(t,x,y){
     finger=t==2?null:[x,y]
     if(t==2)return

@@ -1,5 +1,5 @@
 // Version, language, economy mode, update notice, hidden engine settings and the game review.
-var appVersion='4.6'
+var appVersion='4.7'
 
 // ---- Language. Polish is the source; english.js holds the translations and loads only when it is needed. ----
 var englishWords=null,englishPattern=null,englishCache={},englishCount=0
@@ -148,15 +148,19 @@ function paintSettings(){
   box(0,0,W,H,'#101d2e')
   btn(26,22,146,52,'‹ Gry',function(){go('home')})
   txt('Ustawienia',W/2,portrait?118:62,42,mint)
+  var rows=[]
   q=choice([['pl','Polski'],['en','English']],save.lang||'pl',setLanguage)
-  row(x,y,w,'Język  /  Language',q[0],q[1],gold)
-  row(x,y+86,w,'Dźwięk',save.mute?'Wyłączony':'Włączony',toggleSound)
+  rows.push(['Język  /  Language',q[0],q[1],gold])
+  rows.push(['Dźwięk',save.mute?'Wyłączony':'Włączony',toggleSound])
+  if(buzzer())rows.push(['Wibracje',save.calm?'Wyłączone':'Włączone',function(){save.calm=!save.calm;persist();buzz(2);dirty=true}])
   q=choice([['auto','Automatycznie'],['on','Włączony'],['off','Wyłączony']],save.eco||'auto',function(v){save.eco=v})
-  row(x,y+172,w,'Tryb oszczędny',q[0],q[1])
-  row(x,y+258,w,'Oprowadzanie','Otwórz',openTour)
-  row(x,y+344,w,'Wersja '+appVersion,'Sprawdź nową',function(){say('Sprawdzam…');checkUpdate(true)})
-  if(save.lab)row(x,y+430,w,'Silniki szachów i warcabów','Otwórz',function(){openLab('settings')})
-  txt(notice||'Tryb oszczędny ogranicza efekty i skraca myślenie botów.'+(economy()?' Teraz działa.':''),W/2,y+(save.lab?532:446),19,notice?gold:'#afc3dc','center',W-60)
+  rows.push(['Tryb oszczędny',q[0],q[1]])
+  rows.push(['Oprowadzanie','Otwórz',openTour])
+  rows.push(['Wersja '+appVersion,'Sprawdź nową',function(){say('Sprawdzam…');checkUpdate(true)}])
+  if(save.lab)rows.push(['Silniki szachów i warcabów','Otwórz',function(){openLab('settings')}])
+  var gap=M.min(86,F((H-y-70)/rows.length))
+  rows.forEach(function(r,i){row(x,y+i*gap,w,r[0],r[1],r[2],r[3])})
+  txt(notice||'Tryb oszczędny ogranicza efekty i skraca myślenie botów.'+(economy()?' Teraz działa.':''),W/2,y+rows.length*gap+20,19,notice?gold:'#afc3dc','center',W-60)
 }
 
 // ---- Hidden engine settings, switched on and off with a code in Hacket ----

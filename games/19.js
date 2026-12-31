@@ -58,6 +58,8 @@ games[19]=function(o){
     tip=-1;
     if(M.max.apply(null,a)>=goal)end(true);else if(best()<0)end(false)
   })
+  o.keep=function(){return [a,hist]}
+  o.restore=function(q){a=q[0];hist=q[1]}
   o.hint=function(){
     tip=best();
     say('Spróbuj ruchu '+['w lewo','w prawo','w górę','w dół'][tip])

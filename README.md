@@ -1,6 +1,6 @@
-# Orbita Arcade 4.6 beta
+# Orbita Arcade 4.7 beta
 
-Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
+Polski zestaw 82 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -15,6 +15,16 @@ Polski zestaw 69 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Zmiany w 4.7
+
+- Trzynaście nowych gier bez internetu: Pasjans, Pająk, Szukanie słów, Wisielec, Strzelanie bąbelkami, Owocowa wieża, Mini golf, Bilard, Klejnoty, Parking, Kropki i kwadraty, Domino oraz Zagadki szachowe. Bilard, Kropki i kwadraty oraz Domino mają bota z poziomem Mistrz i tryb 2 osoby.
+- Szachy: zagadki zamiast etapów. Cztery tematy (mat w 1, 2 i 3 ruchach, zdobycie przewagi) po 30 zagadek i tryb Na rekord. Pozycje tworzy `puzzle-generator.js` ze Stockfishem i każda ma jedno rozwiązanie.
+- Rozdania Pasjansa oraz Pająka na 1 i 2 kolory zostały rozegrane do końca przez `solitaire-deals.js`, więc każde da się ułożyć. Rozdania na 4 kolory nie są sprawdzane.
+- Zapis gry w toku: po wyjściu z aplikacji przycisk Wróć do gry otwiera tę samą partię w pasjansach, szachach, warcabach, sudoku i grach logicznych. Zapis zostaje na urządzeniu.
+- Gwiazdka na karcie przypina grę na górze listy. Gra dnia daje codziennie jedną planszę, taką samą dla wszystkich, i liczy dni z rzędu.
+- Wibracje przy trafieniu, wygranej i przegranej na iPhonie w wersji Modern. Można je wyłączyć w Ustawieniach.
+- Szybszy start: menu rysuje się z małym zestawem ikon, a tryby online i duże obrazki wczytują się po nim.
 
 ## Zmiany w 4.6
 

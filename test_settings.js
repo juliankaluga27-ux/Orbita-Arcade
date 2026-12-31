@@ -11,7 +11,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     // Every game in English: whatever is drawn must not contain Polish words.
     const page=await open({locale:'en-US'});await page.waitForFunction(()=>mode==='language'&&englishWords);await page.evaluate(()=>paint())
     if(!from)await shot(page,'language')
-    await press(page,'English');assert.deepEqual(await page.evaluate(()=>[mode,save.lang,searchField.placeholder,document.documentElement.lang]),['home','en','Search 69 games','en'])
+    await press(page,'English');assert.deepEqual(await page.evaluate(()=>[mode,save.lang,searchField.placeholder,document.documentElement.lang]),['home','en','Search 82 games','en'])
     if(!from){await page.evaluate(()=>paint());await shot(page,'english-home')}
     const left=await page.evaluate(async([from,step])=>{
       const words=s=>s.match(/[A-Za-ząćęłńóśźżĄĆĘŁŃÓŚŹŻ]{2,}/g)||[],pl={},en={};for(const k in englishWords){words(k).forEach(w=>pl[w]=1);words(englishWords[k]).forEach(w=>en[w]=1)}

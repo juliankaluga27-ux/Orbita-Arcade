@@ -27,6 +27,8 @@ games[8]=function(game){
     history.push(empty)
     swap(14)
   }
+  game.keep=function(){return [tiles,empty,history,playerMoves]}
+  game.restore=function(q){tiles=q[0];empty=q[1];history=q[2];playerMoves=q[3];suggestion=-1}
   game.input=function(type,x,y){
     if(type)return
     var i=layout.at(x,y)

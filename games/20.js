@@ -12,6 +12,8 @@ games[20]=function(o){
     return i
   })).slice(0,4+D*5+L).forEach(toggle);
   if(!a.some(Boolean))toggle(0)
+  o.keep=function(){return [a,solution]}
+  o.restore=function(q){a=q[0];solution=q[1]}
   o.input=function(t,x,y){
     var i=b.at(x,y);
     if(t||i<0)return;

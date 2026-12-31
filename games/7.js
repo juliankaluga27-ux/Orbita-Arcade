@@ -48,6 +48,8 @@ games[7]=function(o){
       check()
     }else sel=i==sel?-1:i
   }
+  o.keep=function(){return [a]}
+  o.restore=function(q){a=q[0];sel=-1}
   o.hint=function(){
     pair=find();
     sel=pair[0]
