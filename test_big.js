@@ -120,20 +120,22 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     },
     async city(){
       const page=await game(93)
-      const r=await page.evaluate(()=>{const p=begin(),W=p.W,me=p.me;p.speed(0)
-        // The widest dry strip next to the river becomes the town.
-        me.land=me.land.map(v=>v===2?0:v);const at=(x,y)=>y*W+x,ok=i=>me.land[i]===0&&!me.b[i]
-        const free=[0,1].map(s=>{let n=0;for(let y=0;y<p.H;y++)for(let x=0;x<8;x++)if(!me.land[at(s?W-1-x:x,y)])n++;return n}),side=free[0]>free[1]?0:1,X=x=>side?W-1-x:x
-        const log=[];for(let x=0;x<8;x++)p.build(at(X(x),4),'road');for(const y of [3,5])for(let x=0;x<8;x++){const k=x===7?(y===3?'coal':'water'):x%4===3?'work':x%4===1&&y===5?'shop':'home';p.build(at(X(x),y),k)}
-        for(let m=0;m<420;m++){p.month();if(m%10===9){for(const q in me.b)if(me.b[q].fire>1)delete me.b[q].fire
-          const v=p.net[0]||{};const g0=g.probe().net[0];const want=!g0?'road':g0.power<g0.use+25?'coal':g0.water<g0.drink+20?'water':g0.people>g0.jobs?(m%20<10?'work':'shop'):'home'
-          // Extend with more streets when there is room.
-          const row=[1,2,7,8,10,11,13].flatMap(y=>[...Array(8)].map((_,x)=>at(X(x),y))),roads=[...Array(13)].map((_,y)=>at(X(0),y+0)).concat([0,9,12].flatMap(y=>[...Array(8)].map((_,x)=>at(X(x),y))))
-          if(me.cash>500){for(const i of roads)if(ok(i)&&me.cash>300)p.build(i,'road');if(m%40===9)for(const k of ['park','school','fire','clinic'])for(const i of row)if(me.cash>900&&ok(i)){p.build(i,k);break}
-            let n=0;for(const i of row)if(ok(i)&&n<3&&me.cash>400){p.build(i,want);n++}}}
-          if(m%60===59)log.push([me.pop,me.mood,Math.round(me.cash)])}
-        paint();const kept=JSON.parse(localStorage.orbitaBig93).pop===me.pop;return {log,best:me.best,goal:me.goal,kept}})
-      console.log('City (people, mood, cash):',JSON.stringify(r));assert.ok(r.best>=150);assert.ok(r.kept);await page.close()
+      const r=await page.evaluate(()=>{const out=[];for(let k=0;k<5;k++){localStorage.removeItem('orbitaBig93');const p=begin(),W=p.W,me=p.me;p.speed(0);const at=(x,y)=>y*W+x
+        // A careful mayor on dry land: homes on the left, industry on the right, services when people ask for them.
+        me.land=me.land.map(()=>0);const streets=[3,7,11],homes=[],works=[];for(let x=1;x<12;x++)for(const y of streets)homes.push(at(x,y-1),at(x,y+1));for(let x=14;x<20;x++)for(const y of streets)works.push(at(x,y-1),at(x,y+1))
+        homes.sort((a,b)=>b%W-a%W||a-b);works.sort((a,b)=>a%W-b%W||a-b)
+        let wantRoads=[];for(let x=11;x<16;x++)wantRoads.push(at(x,3));for(let y=4;y<12;y++)wantRoads.push(at(12,y));for(let d=0;d<12;d++)for(const y of streets){if(12-d>0)wantRoads.push(at(12-d,y));if(12+d<20)wantRoads.push(at(12+d,y))}
+        wantRoads=[...new Set(wantRoads)];const near=i=>[1,-1,W,-W].some(d=>me.b[i+d]&&me.b[i+d].k==='road'),put=(list,kind)=>{const i=list.find(i=>!me.b[i]&&near(i));if(i===undefined)return false;return p.build(i,kind)}
+        const have=kind=>Object.values(me.b).filter(b=>b.k===kind).length,log=[]
+        for(let n=0;n<13;n++)p.build(wantRoads[n],'road');put(works,'coal');put(works,'water')
+        for(let m=0;m<420;m++){
+          for(let n=0;n<3&&me.cash>250;n++){const v=g.probe().net[0];if(v.power<v.use+20){if(me.cash<500)break;put(works,'coal')}else if(v.water<v.drink+16)put(works,'water')
+            else if(me.pop>110&&me.cash>500&&have('school')<Math.ceil(me.pop/350))put(homes,'school');else if(me.pop>40&&me.cash>450&&!have('fire'))put(homes,'fire');else if(me.pop>270&&me.cash>800&&!have('clinic'))put(homes,'clinic');else if(me.pop>380&&me.cash>700&&!have('police'))put(homes,'police')
+            else if(have('park')<have('home')/9)put(homes,'park');else if(v.people>v.jobs)put(have('shop')*2<have('work')?homes:works,have('shop')*2<have('work')?'shop':'work');else if(!put(homes,'home'))break
+            const road=wantRoads.find(i=>!me.b[i]);if(road!==undefined&&me.cash>150)p.build(road,'road')}
+          p.month();if(m%60===59)log.push([me.pop,me.mood,Math.round(me.cash)])}
+        paint();out.push({log,best:me.best,goal:me.goal,kept:JSON.parse(localStorage.orbitaBig93).pop===me.pop})}return out})
+      console.log('City (people, mood, cash):\n '+r.map(q=>JSON.stringify(q)).join('\n '));for(const q of r){assert.ok(q.best>=600);assert.ok(q.kept)}await page.close()
     },
     async rail(){
       const page=await game(94)

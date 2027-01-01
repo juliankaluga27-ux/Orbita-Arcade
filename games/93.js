@@ -86,6 +86,8 @@ games[93]=function(o){
         income+=v.lit&&v.wet?[0,8,18,34][b.lv||0]*me.tax*.085*M.min(1,v.people/(v.jobs+1)+.1):0
       }
     })
+    // A large city costs more to run.
+    cost+=people*people/1800
     me.pop=people;me.mood=count?R(mood/count):60;me.net=R(income-cost);me.cash+=me.net;me.best=M.max(me.best,people)
     // Disasters come only to towns that have grown a little.
     if(people>70&&rand(26)==0){
