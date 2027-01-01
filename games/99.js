@@ -1,16 +1,66 @@
 // A spaceship crew: orders come from everyone, each one is for a control on your own panel. Two bots fly with you.
 games[99]=function(o){
+  liveSaves()
   var lang=english()?1:0,all=bigLoad(99)||{best:0,done:0,clean:0,level:1},view='new',sector=0,hull=100,panel=[],orders=[],left=0,need=0,pause=0,slips=0,made=0,flash=0,good=0,warp=0,held=null,R1=dice(1),shots=0
   var crew=[duo('Kapitan Runo','Captain Runo'),duo('Inżynierka Mila','Engineer Mila'),duo('Robot Bron','Robot Bron')],tint=['#ffcf50','#ff8ad8','#55efd1']
   var words=duo('Pompa|Wentylator|Radar|Osłona|Silnik|Reaktor|Światła|Antena|Filtr|Kotwica|Grzejnik|Kompas|Syrena|Chłodnica|Laser|Żagiel|Turbina|Magnes|Skaner|Śluza|Toster|Czajnik|Dzwonek|Parasol|Wycieraczki|Budzik','Pump|Fan|Radar|Shield|Engine|Reactor|Lights|Antenna|Filter|Anchor|Heater|Compass|Siren|Cooler|Laser|Sail|Turbine|Magnet|Scanner|Airlock|Toaster|Kettle|Bell|Umbrella|Wipers|Alarm Clock').split('|')
   function newSector(){
-    sector++;R1=dice(1+rand(99999));slips=0;made=0;orders=[];need=8+sector*2;left=need;warp=60;shots=0
+    sector++;R1=dice(o.net?(o.net.seed+sector*613)%1000000:1+rand(99999));slips=0;made=0;orders=[];need=8+sector*2;left=need;warp=60;shots=0
     var names0=words.slice(),n=sector<3?6:8
     for(var i=names0.length-1;i>0;i--){var j=R1(i+1),t=names0[i];names0[i]=names0[j];names0[j]=t}
     // Kinds: 0 button, 1 switch, 2 slider 0-4
     panel=seq(n,function(i){var k=i<2?0:i<4?1:i<6?2:R1(3);return {n:names0[i],k:k,v:k==2?R1(5):k==1?R1(2):0,p:0}})
     for(i=panel.length-1;i>0;i--){j=R1(i+1);t=panel[i];panel[i]=panel[j];panel[j]=t}
+    if(o.net){
+      // Everyone gets other controls. All devices know all panels, so an order can speak about any of them.
+      need=left=6+sector*2+o.net.count*2
+      var pool=names0.concat()
+      panels=seq(o.net.count,function(p){
+        var m=sector<3?4:6
+        return seq(m,function(i){var k=i<1?0:i<2?1:i<3?2:R1(3);return {n:pool[(p*m+i)%pool.length],k:k,v:k==2?R1(5):k==1?R1(2):0,p:0,o:p,i:i}})
+      })
+      panel=panels[o.net.side]
+      ready=0
+    }
     view='fly';o.live=true
+  }
+  var panels=[],orderId=0,ready=0
+  o.netEvent=function(type,d,i,own){
+    if(d.s!==sector&&type!='sector')return
+    if(type=='order'){var q=panels[d.o][d.i];orders.push({id:d.id,c:q,to:d.to,show:d.w,who:orders.length%3,t:d.t,all:d.t,text:wording(q,d.to)})}
+    if(type=='set'){
+      q=panels[i][d.i];if(!own)q.v=d.v
+      q.p=8
+      for(var k=0;k<orders.length;k++)if(orders[k].c===q&&(q.k==0||q.v==orders[k].to)){orders.splice(k,1);made++;good=10;left--;sound('point');break}
+      if(left<=0&&view=='fly'){hull=M.min(100,hull+15);view='port';ready=tick;sound('win')}
+    }
+    if(type=='slip'||type=='late'){
+      if(type=='late')orders=orders.filter(function(z){return z.id!=d.id})
+      if(view!='fly')return
+      hull=M.max(0,hull-(type=='late'?10:3));slips++;flash=10;sound('lose')
+      if(hull<=0){view='end';o.net.places(o.net.names.map(function(){return [1,sector]}));say(both('Statek wraca do naprawy.','The ship returns for repairs.'))}
+    }
+    if(type=='sector'&&d.s==sector+1)newSector()
+  }
+  function online(){
+    if(flash)flash--;if(good)good--
+    panel.forEach(function(q){if(q.p)q.p--})
+    if(view=='port'){if(o.net.host()&&tick-ready>110&&o.next!=sector){o.next=sector;o.net.send('sector',{s:sector+1},true)}return}
+    if(view!='fly')return
+    if(warp){warp--;return}
+    orders.forEach(function(q){q.t--})
+    if(!o.net.host())return
+    orders.forEach(function(q){if(q.t<=0&&!q.late){q.late=1;o.net.send('late',{s:sector,id:q.id},true)}})
+    var here=o.net.names.map(function(n,i){return i}).filter(function(i){return o.net.here(i)}),many=M.min(left,here.length+(sector>4?1:0))
+    if(orders.length<many&&tick%30==0){
+      var to=here[rand(here.length)],q=panels[to][rand(panels[to].length)],v=0
+      if(orders.some(function(z){return z.c===q}))return
+      if(q.k==1)v=q.v?0:1
+      if(q.k==2){v=rand(4);if(v>=q.v)v++}
+      // The order is shown to somebody else whenever possible.
+      var others=here.filter(function(i){return i!=to}),w=others.length&&rand(5)?others[rand(others.length)]:to
+      o.net.send('order',{s:sector,id:++orderId,o:to,i:q.i,to:v,w:w,t:R(M.max(9,17-sector*.6)*30)},true)
+    }
   }
   function seconds(){return M.max([6.5,4.6,3.2][all.level],[14,11,8.5][all.level]-sector*.5)}
   function order(){
@@ -19,7 +69,10 @@ games[99]=function(o){
     var q=free[rand(free.length)],to=0
     if(q.k==1)to=q.v?0:1
     if(q.k==2){to=rand(4);if(to>=q.v)to++}
-    orders.push({c:q,to:to,who:rand(3),t:seconds()*30,all:seconds()*30,text:q.k==0?q.n+duo(': naciśnij!',': press!'):q.k==1?q.n+(to?duo(': włącz!',': on!'):duo(': wyłącz!',': off!')):q.n+duo(': ustaw na ',': set to ')+to+'!'})
+    orders.push({c:q,to:to,who:rand(3),t:seconds()*30,all:seconds()*30,text:wording(q,to)})
+  }
+  function wording(q,to){
+    return (q.k==0?q.n+duo(': naciśnij!',': press!'):q.k==1?q.n+(to?duo(': włącz!',': on!'):duo(': wyłącz!',': off!')):q.n+duo(': ustaw na ',': set to ')+to+'!')
   }
   function slip(v){hull=M.max(0,hull-v);slips++;flash=10;sound('lose');if(hull<=0){view='end';o.live=false;all.best=M.max(all.best,sector-1);bigSave(99,all)}}
   function check(q){
@@ -35,6 +88,15 @@ games[99]=function(o){
   }
   function use(q,v){
     if(view!='fly'||warp)return
+    if(o.net){
+      q.p=8
+      if(q.k==2&&q.v==v)return
+      if(q.k==1)q.v=q.v?0:1
+      if(q.k==2)q.v=v
+      sound('tap')
+      if(q.k==0&&!orders.some(function(z){return z.c===q}))return o.net.send('slip',{s:sector},true)
+      return o.net.send('set',{s:sector,i:q.i,v:q.v},true)
+    }
     q.p=8
     if(q.k==0){if(!check(q)){sound('tap');slip(4)}}
     else{if(q.k==1)q.v=q.v?0:1;else{if(q.v==v)return;q.v=v}sound('tap');check(q)}
@@ -45,6 +107,7 @@ games[99]=function(o){
   o.hint=function(){say('Czytaj polecenia u góry. Nie naciskaj przycisków bez potrzeby, bo statek się uszkodzi.')}
   o.cancelInput=function(){held=null}
   o.step=function(){
+    if(o.net)return online()
     if(view!='fly')return
     if(flash)flash--;if(good)good--
     panel.forEach(function(q){if(q.p)q.p--})
@@ -110,9 +173,11 @@ games[99]=function(o){
     sky(78,tall?200:140)
     var y=tall?292:226
     meter(146,tall?250:200,300,14,hull/100,hull<35?red:mint);meter(578,tall?250:200,300,14,1-left/need,gold)
-    if(view=='fly'&&!warp)orders.forEach(function(q,i){
-      var h=orders.length>1?(tall?126:124)/orders.length:tall?110:96,Y=y+i*h
-      box(132,Y,760,h-6,'#101a2e',14,tint[q.who]);if(h>70){dot(172,Y+h/2-3,26,tint[q.who]);dot(163,Y+h/2-6,4,navy);dot(181,Y+h/2-6,4,navy);line(164,Y+h/2+7,180,Y+h/2+7,navy,3);txt(crew[q.who],214,Y+18,16,tint[q.who],'left')}
+    var seen=o.net?orders.filter(function(q){return q.show==o.net.side}):orders
+    if(o.net&&view=='fly'&&!warp&&!seen.length)txt(duo('Słuchaj kolegów: polecenia mogą być u nich.','Listen to the others: they may have your orders.'),512,y+50,24,'#c9d6ea')
+    if(view=='fly'&&!warp)seen.forEach(function(q,i){
+      var h=seen.length>1?(tall?126:124)/seen.length:tall?110:96,Y=y+i*h
+      box(132,Y,760,h-6,'#101a2e',14,tint[q.who]);if(h>70){dot(172,Y+h/2-3,26,tint[q.who]);dot(163,Y+h/2-6,4,navy);dot(181,Y+h/2-6,4,navy);line(164,Y+h/2+7,180,Y+h/2+7,navy,3);txt(o.net?duo('Powiedz: ','Tell: ')+(q.c.o==o.net.side?duo('to Twoje!','this one is yours!'):o.net.names[q.c.o]):crew[q.who],214,Y+18,16,tint[q.who],'left')}
       txt(q.text,h>70?214:156,Y+(h>70?h*.5:h*.4),h>70?33:M.min(27,h*.5),white,'left',h>70?660:720);box(h>70?214:156,Y+h-18,(h>70?660:720)*M.max(0,q.t/q.all),7,q.t<q.all*.3?red:mint,3)
     })
     if(warp)txt(duo('Sektor ','Sector ')+sector,512,y+56,48,gold)
@@ -123,7 +188,9 @@ games[99]=function(o){
       var won=view=='port'
       box(198,220,628,320,fade,26,'#8894bb');txt(won?duo('Sektor ','Sector ')+sector+duo(' pokonany!',' crossed!'):duo('Statek wraca do naprawy','The ship returns for repairs'),512,280,38,won?gold:white,'center',580)
       txt(duo('Wykonane polecenia: ','Orders done: ')+made+duo('     Błędy: ','     Mistakes: ')+slips,512,342,25);txt(won?duo('Kadłub po naprawie: ','Hull after repairs: ')+hull+'%':duo('Rekord: sektor ','Best: sector ')+all.best,512,384,23,mint)
+      if(o.net)return txt(won?duo('Lecimy dalej…','Flying on…'):'',512,470,27,gold)
       slab(232,440,272,70,won?duo('Następny sektor','Next sector'):duo('Jeszcze raz','Again'),won?newSector:begin,gold);slab(520,440,272,70,duo('Koniec lotu','End the flight'),o.menu)
     })
   }
+  if(o.net)begin()
 }

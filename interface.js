@@ -207,7 +207,7 @@ function home(){
 // Shelves above the list: new games and games for two devices. They scroll sideways.
 var rails=[],railPan={}
 function homeShelves(){
-  return [['new','Nowe gry',freshGames.filter(isPublic)],['net','Graj z innymi',netGames.concat([98,95,55,56,57,1]).filter(isPublic)]].filter(function(q){return q[2].length})
+  return [['new','Nowe gry',freshGames.filter(isPublic)],['net','Graj z innymi',netGames.concat([95,57]).filter(isPublic)]].filter(function(q){return q[2].length})
 }
 function paintShelf(q,y,W,H,height,top){
   if(y>H||y+height<top)return

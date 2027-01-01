@@ -11,6 +11,28 @@ games[58]=function(o){
   sides=[{x:170,y:MID,u:0,v:0,tx:170,ty:MID},{x:854,y:MID,u:0,v:0,tx:854,ty:MID}]
   reset()
   var bots=[null,o.local?null:talent(D)]
+  var heard=0,ends=0
+  if(o.net){o.run=true;delay=70}
+  o.netEvent=function(type,d){
+    if(type!='score'||ends)return
+    if(score[0]!=d[0]||score[1]!=d[1]){score=d.slice();o.score=score[o.net.side];burst(512,MID);puck={x:512,y:MID,u:0,v:0};sound('point')}
+    if(score[0]>4||score[1]>4){ends=1;o.winner=score[0]>4?0:1;end(o.winner==o.net.side)}
+  }
+  function hostSide(){return 0}
+  // Both devices move the puck; the one on the left is right when they differ.
+  function online(){
+    var me=o.net.side,his=o.net.other(1-me)
+    if(me==hostSide())o.net.live({m:[R(sides[me].x),R(sides[me].y)],p:[R(puck.x),R(puck.y),R(puck.u*10)/10,R(puck.v*10)/10],d:delay>0?1:0})
+    else o.net.live({m:[R(sides[me].x),R(sides[me].y)]})
+    if(!his)return
+    sides[1-me].tx=his.data.m[0];sides[1-me].ty=his.data.m[1]
+    if(me!=hostSide()&&his.data.p&&his.at!=heard){
+      heard=his.at
+      var q=his.data.p,far=dist(q[0]+q[2]*2-puck.x,q[1]+q[3]*2-puck.y),k=far>160?1:.45
+      puck.x+=(q[0]+q[2]*2-puck.x)*k;puck.y+=(q[1]+q[3]*2-puck.y)*k;puck.u+=(q[2]-puck.u)*(k+.2>1?1:k+.2);puck.v+=(q[3]-puck.v)*(k+.2>1?1:k+.2)
+      delay=his.data.d?3:0
+    }
+  }
   o.probe=function(){return {puck:puck,sides:sides,score:score}}
   o.auto=function(level){bots[0]=talent(level);o.run=true}
   function clamp(n){
@@ -21,7 +43,7 @@ games[58]=function(o){
   o.input=function(t,x,y,a,pointer){
     o.run=true
     if(!t){
-      var n=o.local&&x>512?1:0
+      var n=o.net?o.net.side:o.local&&x>512?1:0
       grips[pointer]={n:n,x:x,y:y,mx:sides[n].x,my:sides[n].y}
     }
     var h=grips[pointer]
@@ -71,6 +93,7 @@ games[58]=function(o){
   }
   o.step=function(){
     if(!o.run)return
+    if(o.net){online();if(ends)return}
     if(delay)delay--
     if(spark)spark--
     sides.forEach(function(q,n){
@@ -103,12 +126,17 @@ games[58]=function(o){
         puck.y=limit(puck.y,Y0+24,Y1-24)
       }
       if(puck.x<X0-16||puck.x>X1+16){
+        if(o.net&&o.net.side!=hostSide()){puck.x=limit(puck.x,X0,X1);puck.u=puck.v=0;break}
         n=puck.x<X0?1:0
         score[n]++
         if(!n)o.score=score[0]
         serve=1-n
         burst(limit(puck.x,40,984),puck.y)
+        if(o.net)o.net.send('score',score.slice())
         if(score[n]==5){
+          ends=1
+          o.winner=n
+          if(o.net)return end(n==o.net.side)
           if(o.local)o.result=n?'Wygrywa prawy gracz!':'Wygrywa lewy gracz!'
           return end(!n)
         }
@@ -138,6 +166,7 @@ games[58]=function(o){
     sides.forEach(function(q,n){
       dot(q.x,q.y+5,43,'rgba(0,0,0,.25)');dot(q.x,q.y,42,n?red:'#21b89a');dot(q.x,q.y,31,n?'#ff9b98':mint);dot(q.x,q.y,15,n?'#c9413f':'#16806b')
     })
+    if(o.net){txt(o.net.names[0],270,128,21,'#16806b','center',330);txt(o.net.names[1],754,128,21,'#c9413f','center',330)}
     if(!o.run)promptBar(o.local?'Każdy prowadzi krążek na swojej połowie':'Przesuwaj palcem, a tłuk pójdzie za nim')
   }
   o.hint=function(){say('Uderzaj krążek w ruchu. Odbicie od bandy najtrudniej obronić. Po ataku wracaj przed bramkę.')}

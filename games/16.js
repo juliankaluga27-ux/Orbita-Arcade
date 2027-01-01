@@ -26,15 +26,20 @@ games[16]=function(o){
     a[[0,1,4,8][L/2-1]]=1;
     a[[4,4,2,0][L/2-1]]=-1
   }
+  o.netTurn=function(){return turn==1?0:1}
+  o.netMove=function(i){if(!a[i])move(i,turn)}
   function move(i,p){
+    if(o.net)o.net.done(i,turn==1?1:0)
     a[i]=p;
     tip=-1;
     var v=res();
     if(v==2){
       o.penalty=2;
       if(o.local)o.result='Remis'
+      o.winner=-1
       end(true)
     }else if(v){
+      o.winner=v==1?0:1
       if(o.local)o.result=v==1?'Wygrywa kółko!':'Wygrywa krzyżyk!'
       end(v==1)
     }else if(o.local)turn=-turn;else if(p==1)delay=13

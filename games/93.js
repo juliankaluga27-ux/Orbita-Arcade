@@ -15,7 +15,14 @@ games[93]=function(o){
     for(var i=0;i<26;i++){var q=R1(W*H);if(!land[q])land[q]=2}
     return {land:land,b:{},cash:2500,tax:9,month:0,pop:0,mood:60,goal:0,log:'',best:0}
   }
+  liveSaves()
   me=bigLoad(93)||fresh()
+  // Online: everybody builds on the same map, and the first one to reach the goal wins.
+  function report(now,goal){
+    live.mine={p:limit(now/goal*100,0,100)}
+    o.net.live({p:R(live.mine.p)})
+    if(now>=goal)o.net.finish(tick)
+  }
   function store(){bigSave(93,me)}
   function near(i){var x=i%W,y=F(i/W),out=[];if(x)out.push(i-1);if(x<W-1)out.push(i+1);if(y)out.push(i-W);if(y<H-1)out.push(i+W);return out}
   function within(i,r,k){var x=i%W,y=F(i/W);for(var q in me.b)if(me.b[q].k==k&&!me.b[q].fire&&dist(q%W-x,F(q/W)-y)<=r&&me.b[q].on!==0)return true;return false}
@@ -132,6 +139,7 @@ games[93]=function(o){
   }
   o.step=function(){
     for(var q in flash)if(!--flash[q])delete flash[q]
+    if(o.net){speed=2;report(me.pop,120)}
     if(speed&&tick%(speed==1?75:22)==0)month()
     if(tick%10==0)dirty=true
   }

@@ -1,10 +1,11 @@
 // Draw dominoes to 50 points. One player at each side, seven tiles each.
 games[83]=function(o){
-  var GOAL=50,hands,stock,chain,left,right,turn=1,points={},wait=0,sel=-1,tip=null,pause=0,passes=0,starter=1,note='',lead=0
+  var GOAL=50,hands,stock,chain,left,right,turn=1,points={},wait=0,sel=-1,tip=null,pause=0,passes=0,starter=1,note='',lead=0,rounds=0,own=o.net&&o.net.side==1?-1:1
   points[1]=points[-1]=0
   function round(){
     var all=[]
     for(var i=0;i<7;i++)for(var j=i;j<7;j++)all.push([i,j])
+    if(o.net)seed=(o.net.seed+7919*++rounds)%2000000000
     all=shuffle(all)
     hands={}
     hands[1]=all.splice(0,7);hands[-1]=all.splice(0,7)
@@ -62,7 +63,11 @@ games[83]=function(o){
     return best[1]
   }
   function fits2(d,a,b){return d[0]==a||d[1]==a||d[0]==b||d[1]==b}
+  o.netTurn=function(){return turn>0?0:1}
+  o.netReady=function(){return !pause&&!wait}
+  o.netMove=function(q){if(q.m)o.play(q.m);else o.draws()}
   o.play=function(m){
+    if(o.net)o.net.done({m:m},(hands[turn].length==1?starter:-turn)>0?0:1)
     var d=hands[turn].splice(m[0],1)[0]
     tip=null;sel=-1;passes=0
     if(!chain.length){chain.push([d[0],d[1]]);left=d[0];right=d[1]}
@@ -76,6 +81,7 @@ games[83]=function(o){
   function pass(){turn=-turn;lead=0;if(turn<0&&!o.local)wait=26}
   o.draws=function(){
     if(o.moves(turn).length)return false
+    if(o.net)o.net.done({d:1},(stock.length?turn:passes?starter:-turn)>0?0:1)
     o.missing[turn]=[left,right]
     if(stock.length){hands[turn].push(stock.pop());sound('tap');dirty=true;return true}
     say((o.local?'Gracz '+(turn>0?1:2):turn>0?'Ty':'Bot')+': brak ruchu')
@@ -100,7 +106,7 @@ games[83]=function(o){
   o.step=function(){
     if(pause){
       dirty=true
-      if(!--pause){if(points[1]>=GOAL||points[-1]>=GOAL)return end(points[1]>points[-1]);round()}
+      if(!--pause){if(points[1]>=GOAL||points[-1]>=GOAL){o.winner=points[1]>points[-1]?0:1;return end(points[1]>points[-1])}round()}
       return
     }
     if(wait&&!--wait){
@@ -156,7 +162,7 @@ games[83]=function(o){
     })
     if(!n)txt(turn>0?'Zacznij dowolną kostką':'',512,344,24,'rgba(255,255,255,.75)')
     else txt('Końce:  '+left+'  i  '+right,512,560,20,'#bfe6d8')
-    var other=o.local?-turn:-1,mineSide=-other,hand=hands[mineSide],hide=hands[other]
+    var other=o.net?-own:o.local?-turn:-1,mineSide=-other,hand=hands[mineSide],hide=hands[other]
     hide.forEach(function(d,i){tile(d,512+(i-(hide.length-1)/2)*M.min(44,560/hide.length),124,pause&&!o.local?30:28,true,null,!pause)})
     txt((o.local?'Gracz '+(other>0?1:2):'Bot')+': '+hide.length,190,190,18,'#bfe6d8')
     txt('Do dobrania: '+stock.length,820,190,18,'#bfe6d8')

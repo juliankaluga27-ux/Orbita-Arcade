@@ -1,6 +1,7 @@
 // Draw and guess: ready drawings appear line by line and the word is spelled from letters, against three bots.
 // Two people can also share one device: one draws, the other guesses.
 games[98]=function(o){
+  liveSaves()
   var lang=english()?1:0,all=bigLoad(98)||{right:0,drawn:0,best:0,bestRow:0,row:0},view='new',pair=false,round=0,word=null,tiles=[],typed=[],time=0,points=[0,0,0,0],got=[],strokes=[],ink=navy,thick=7,choices=[],last=[],used=[],drawer=0,pen=null,after=0,wrong=0
   var people=[duo('Ty','You'),'Bolt',duo('Iskra','Spark'),duo('Rdza','Rusty')],colors=['#3fb6ff','#ff6a5a','#ffc53a','#b06ae0'],inks=[navy,'#e0483c','#2f8a4a','#2f74d0','#e8a020','#8a5a34','#9a4ac0','#ff8ad8']
   // Words with drawings in a 200 x 200 field: p points, c circle x,y,r, a arc x,y,r,from,to in degrees. A letter before @ picks the ink.
@@ -77,11 +78,12 @@ games[98]=function(o){
   function offer(){choices=[pick(),pick(),pick()];view='choose';o.live=false}
   function beginPair(){pair=true;round=1;drawer=0;points=[0,0,0,0];offer()}
   function startDrawing(q){word=q;strokes=[];pen=null;time=30*60;view='draw';o.live=true}
-  function handOver(){if(!strokes.length)return say('Najpierw coś narysuj.');view='pass';o.live=false}
+  function handOver(){if(o.net)return;if(!strokes.length)return say('Najpierw coś narysuj.');view='pass';o.live=false}
   function startGuess(){spell();got=[];time=30*60;after=0;wrong=0;view='guess';o.live=true}
   function answer(){
     var s=typed.map(function(i){return tiles[i].s}).join('')
     if(s!=label(word).replace(/ /g,''))return
+    if(o.net){if(!o.sentGot||o.sentGot!=turn+1){o.sentGot=turn+1;o.net.send('got',{n:turn},true);after=1}return}
     var v=pair?50+F(time/30):M.max(20,100-got.length*20)+F(time/90)
     if(pair){points[1-drawer]+=v;points[drawer]+=F(v*.7);all.drawn++}
     else{points[0]+=v;got.push(0)}
@@ -97,8 +99,81 @@ games[98]=function(o){
   }
   function back(){if(after||!typed.length)return;tiles[typed.pop()].used=false}
   function missed(){all.row=0;bigSave(98,all);after=70;last.won=0;sound('lose')}
-  function shown(){var n=0;strokes.forEach(function(q){n+=q.p.length});return pair?n:F(n*M.min(1,(30*45-time)/(30*26)))}
-  o.probe=function(){return {view:view,word:word,tiles:tiles,typed:typed,press:press,points:points,got:got,round:round,all:all,bots:beginBots,pair:beginPair,choices:choices,start:startDrawing,hand:handOver,guess:startGuess,strokes:strokes,list:list,parse:parse,label:label,time:time}}
+  function shown(){var n=0;strokes.forEach(function(q){n+=q.p.length});return pair||o.net?n:F(n*M.min(1,(30*45-time)/(30*26)))}
+  // ---- Online: everyone draws in turn, the others spell the word. The drawing travels piece by piece. ----
+  var turn=-1,sentAt=0,sentStroke=0,sentPoint=0,turns=0
+  if(o.net){
+    people=o.net.names;colors=colors.concat(['#3fc77a','#ff8ad8','#8ad8ff','#ffa04a'])
+    points=people.map(function(){return 0})
+    turns=people.length<4?people.length*2:people.length
+    time=60;view='next'
+    o.live=true
+  }
+  function nextDrawer(){
+    turn++
+    // Skip those who have left.
+    while(turn<turns&&!o.net.stays(turn%people.length))turn++
+    if(turn>=turns)return -1
+    return turn
+  }
+  o.netEvent=function(type,d,i,own){
+    if(type=='turn'){
+      if(d.n<0||d.n>=turns){
+        view='over';time=0
+        o.net.places(points.map(function(v){return [1+points.filter(function(w){return w>v}).length,v]}))
+        say(both('Koniec gry!','Game over!'))
+        return
+      }
+      turn=d.n;drawer=turn%people.length;got=[];strokes=[];typed=[];word=null;after=0;sentStroke=sentPoint=0;time=30*20
+      view='pick';choices=d.w.map(function(k){return list[k]});return
+    }
+    if(d.n!==turn)return
+    if(type=='word'){word=choices[d.k];strokes=[];pen=null;sentStroke=sentPoint=0;spell();time=30*80;view=drawer==o.net.side?'draw':'guess'}
+    if(type=='ink'&&!own){var s=strokes[d.s]=strokes[d.s]||{k:d.k,w:d.w,p:[]};s.p=s.p.slice(0,d.f).concat(d.p.map(function(v,j){return j%2?null:[v/1000,d.p[j+1]/1000]}).filter(Boolean))}
+    if(type=='undo'&&!own)strokes.length=M.max(0,d.s)
+    if(type=='got'&&got.indexOf(i)<0){
+      got.push(i);points[i]+=M.max(30,110-got.length*15);points[drawer]+=25
+      if(!own){sound('tap')}else{sound('win');last.won=M.max(30,110-got.length*15)}
+      if(got.length>=people.filter(function(s,k){return k!=drawer&&o.net.here(k)}).length)finishWord()
+    }
+    if(type=='stop')finishWord()
+  }
+  function finishWord(){if(view=='draw'||view=='guess'){view='show';time=30*5}}
+  function ship(force){
+    if(!force&&tick-sentAt<5)return
+    sentAt=tick
+    while(sentStroke<strokes.length){
+      var s=strokes[sentStroke],part=s.p.slice(sentPoint,sentPoint+120)
+      if(part.length){var flat=[];part.forEach(function(v){flat.push(R(v[0]*1000),R(v[1]*1000))});o.net.send('ink',{n:turn,s:sentStroke,f:sentPoint,k:s.k,w:s.w,p:flat});sentPoint+=part.length}
+      if(sentPoint<s.p.length)continue
+      if(sentStroke<strokes.length-1){sentStroke++;sentPoint=0}else break
+    }
+  }
+  function online(){
+    var host=o.net.host(),me=o.net.side
+    if(time>0)time--
+    if(wrong&&!--wrong){while(typed.length)back()}
+    if(view=='draw')ship()
+    if(view=='next'||view=='show'){if(!time&&host&&!o.asked){o.asked=1;var n=nextDrawer(),w=[];while(w.length<3){var k=rand(list.length);if(w.indexOf(k)<0&&used.indexOf(k)<0)w.push(k)}used=used.concat(w);if(used.length>list.length-4)used=[];o.net.send('turn',{n:n,w:w},true)}}
+    else o.asked=0
+    // The one who draws says which word; after twenty seconds the first one is taken.
+    if(view=='pick'&&!time&&!o.chosen&&(drawer==me||host&&!o.net.here(drawer))){o.chosen=1;o.net.send('word',{n:turn,k:0},true)}
+    if(view!='pick')o.chosen=0
+    if((view=='draw'||view=='guess')&&!time&&host&&!o.stopped){o.stopped=1;o.net.send('stop',{n:turn},true)}
+    if(view!='draw'&&view!='guess')o.stopped=0
+  }
+  function waitScreen(){
+    box(168,130,688,520,fade,28,'#8894bb')
+    if(view=='pick'&&drawer==o.net.side){
+      txt(duo('Rysujesz! Wybierz hasło:','You draw! Choose a word:'),512,190,32,gold)
+      choices.forEach(function(q,i){slab(252,240+i*100,520,88,label(q),function(){if(!o.chosen){o.chosen=1;o.net.send('word',{n:turn,k:i},true)}},i==1?mint:null)})
+      txt(M.ceil(time/30)+' s',512,580,26);return
+    }
+    txt(view=='pick'?people[drawer]+duo(' wybiera hasło…',' is choosing a word…'):view=='show'?duo('Hasło: ','The word: ')+label(word):view=='over'?duo('Koniec gry!','Game over!'):duo('Zaczynamy!','Here we go!'),512,186,32,gold,'center',620)
+    var order=people.map(function(s,i){return i}).sort(function(a,b){return points[b]-points[a]||a-b}),h=M.min(60,400/order.length)
+    order.forEach(function(i,k){var y=230+k*h;box(232,y,560,h-7,got.indexOf(i)>=0&&view=='show'?'#23563f':'#22314f',12);dot(262,y+h/2-3,12,colors[i]);txt(people[i],290,y+h/2-3,22,white,'left',330);txt(points[i]+'',770,y+h/2-3,24,gold,'right')})
+  }
+  o.probe=function(){return {view:view,drawer:drawer,word:word,tiles:tiles,typed:typed,press:press,points:points,got:got,round:round,all:all,bots:beginBots,pair:beginPair,choices:choices,start:startDrawing,hand:handOver,guess:startGuess,strokes:strokes,list:list,parse:parse,label:label,time:time}}
   o.menu=function(){view='new';o.live=false}
   o.hint=function(){
     if(view!='guess'||after)return say('Im szybciej zgadniesz, tym więcej punktów.')
@@ -108,7 +183,11 @@ games[98]=function(o){
     for(var i=0;i<tiles.length;i++)if(!tiles[i].used&&tiles[i].s==s.charAt(typed.length)){time=M.max(60,time-150);press(i);return}
   }
   o.cancelInput=function(){pen=null}
+  function undo(){if(!strokes.length)return;strokes.pop();if(o.net)cut()}
+  function wipe(){strokes.length=0;if(o.net)cut()}
+  function cut(){pen=null;sentStroke=strokes.length;sentPoint=0;o.net.send('undo',{n:turn,s:strokes.length})}
   o.step=function(){
+    if(o.net)return online()
     if(view=='draw'){if(--time<=0){if(strokes.length)handOver();else{time=30*20}}return}
     if(view!='guess')return
     if(wrong&&!--wrong){while(typed.length)back()}
@@ -145,11 +224,14 @@ games[98]=function(o){
     })
     c.restore()
   }
-  function clock(y){meter(136,y,752,14,time/(30*(pair?60:45)),time<300?red:mint)}
+  function clock(y){meter(136,y,752,14,time/(30*(o.net?80:pair?60:45)),time<300?red:mint)}
   function guessing(){
     var q=paper(),tall=full(),end=boardEnd(),s=label(word),n=s.length,i
     clock(tall?92:88);picture(q,shown())
-    if(!pair){
+    if(o.net){
+      var per0=tall?4:2,small=people.length>4
+      people.forEach(function(s,i){var w=tall?186:120,hh=tall?small?40:56:58,x=tall?132+i%4*191:i<4?134:770,y=tall?q.y+q.s+10+F(i/4)*(hh+4):136+i%4*66,done=got.indexOf(i)>=0;box(x,y,w,hh,i==drawer?'#5a4a1f':done?'#23563f':'#22314f',10,colors[i]);txt((i==drawer?'✎ ':'')+s+(done?' ✓':''),x+w/2,y+hh*.32,tall?17:15,colors[i],'center',w-8);txt(points[i]+'',x+w/2,y+hh*.73,tall?17:16)})
+    }else if(!pair){
       // The others and who has already guessed.
       seq(4,function(i){var w=tall?186:120,x=tall?132+i*191:i<2?134:770,y=tall?q.y+q.s+14:150+i%2*92,done=got.indexOf(i)>=0;box(x,y,w,tall?56:82,done?'#23563f':'#22314f',12,colors[i]);txt(people[i],x+w/2,y+(tall?18:26),tall?20:18,colors[i],'center',w-10);txt(points[i]+(done?'  ✓':''),x+w/2,y+(tall?41:57),tall?20:19,white)})
     }
@@ -161,6 +243,7 @@ games[98]=function(o){
       if(after&&!last.won)txt(s.charAt(i),x+i*w+w/2,y+(tall?39:28),tall?38:30,gold);else if(on)txt(tiles[typed[at]].s,x+i*w+w/2,y+(tall?39:28),tall?38:30)
       at++
     }
+    if(o.net&&after)return txt(duo('Brawo! Czekamy na innych.','Well done! Waiting for the others.'),512,tall?y+150:692,30,mint)
     if(after)return txt(last.won?duo('Brawo!  +','Well done!  +')+last.won:duo('Czas minął','Time is up'),512,tall?y+150:692,40,last.won?mint:red)
     var per=tall?M.ceil((tiles.length+1)/3):tiles.length+1,rows=tall?3:1,tw=760/per,top=tall?y+92:642,h=tall?M.min(112,(end-top)/rows):92
     tiles.concat(0).forEach(function(t,i){
@@ -176,7 +259,7 @@ games[98]=function(o){
     var x=tall?132:716,y=tall?q.y+q.s+18:140,cols=tall?8:2,w=tall?95:88,h=tall?84:64
     inks.forEach(function(k,i){var X=x+i%cols*w,Y=y+F(i/cols)*h;box(X,Y,w-8,h-8,k,12,ink==k?gold:'rgba(255,255,255,.35)');if(ink==k)dot(X+w/2-4,Y+h/2-4,9,gold);hit(X,Y,w-8,h-8,function(){ink=k})})
     y+=h*(tall?1:4)+6
-    var keys=[[duo('Cienka','Thin'),function(){thick=7},thick==7?gold:null],[duo('Gruba','Thick'),function(){thick=18},thick==18?gold:null],[duo('Cofnij','Undo'),function(){strokes.pop()}],[duo('Wyczyść','Clear'),function(){strokes.length=0}],[duo('Gotowe','Done'),handOver,mint]]
+    var keys=[[duo('Cienka','Thin'),function(){thick=7},thick==7?gold:null],[duo('Gruba','Thick'),function(){thick=18},thick==18?gold:null],[duo('Cofnij','Undo'),undo],[duo('Wyczyść','Clear'),wipe]].concat(o.net?[]:[[duo('Gotowe','Done'),handOver,mint]])
     if(tall)return keyRows(keys,3,y,end)
     keys.forEach(function(b,i){slab(x,y+i*58,172,52,b[0],b[1],b[2])})
   }
@@ -202,8 +285,8 @@ games[98]=function(o){
     }
   }
   o.draw=function(){
-    o.info=view=='new'?duo('Rekord ','Best ')+all.best:pair?duo('Runda ','Round ')+M.min(4,round)+' / 4':duo('Rysunek ','Drawing ')+M.min(8,round)+' / 8    '+duo('Punkty ','Points ')+points[0]
+    o.info=o.net?duo('Punkty ','Points ')+points[o.net.side]:view=='new'?duo('Rekord ','Best ')+all.best:pair?duo('Runda ','Round ')+M.min(4,round)+' / 4':duo('Rysunek ','Drawing ')+M.min(8,round)+' / 8    '+duo('Punkty ','Points ')+points[0]
     box(128,78,768,boardEnd()-74,'#1a2740')
-    if(view=='guess')guessing();else if(view=='draw')drawing();else middle(130,650,screens)
+    if(view=='guess')guessing();else if(view=='draw')drawing();else middle(130,650,o.net?waitScreen:screens)
   }
 }

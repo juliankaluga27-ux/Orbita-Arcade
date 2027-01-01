@@ -1,8 +1,13 @@
 games[15]=function(o){
-  var view={},asked=null,story=[],rules=draughtsRules(),N=rules.size,S=632/N,b=board(N,N,S,196,102)
+  var view={},asked=null,story=[],rules=o.net?draughtsVariants[o.net.options.rules||0]||draughtsVariants[0]:draughtsRules(),N=rules.size,S=632/N,b=board(N,N,S,196,102)
   var a=draughtsStart(N),side=1,sel=-1,walked=[],hist=[],past=[],calm=0,tip=null,trail=null,reply,thinking=false,delay=0,info='',coach=null,coachFor=null
   var legal,askedAt=0
   o.freeHints=!!save.arrows
+  var dark=o.net&&o.net.side==1
+  if(dark)b=turnedBoard(b,N*N)
+  o.netTurn=function(){return side>0?0:1}
+  o.netBoard=function(){return b}
+  o.netMove=function(p){var m=legal.filter(function(q){return q.p.join()==p.join()})[0];if(m)finish(m)}
   function refresh(){legal=localEngine.draughts.moves(a,side,rules)}
   refresh()
   // Later stages begin after a few random moves.
@@ -22,6 +27,7 @@ games[15]=function(o){
   }
   function myTurn(){return side>0||o.local}
   function finish(m){
+    if(o.net)o.net.done(m.p,side>0?1:0)
     if(myTurn())hist.push({a:a,side:side,calm:calm,past:past.slice(),steps:story.length})
     if(hist.length>120)hist.shift()
     var man=A(a[m.p[0]])==1
@@ -37,12 +43,14 @@ games[15]=function(o){
     sound('point')
     refresh()
     if(!legal.length){
+      o.winner=side<0?0:1
       if(o.local)o.result=side<0?'Wygrywają jasne!':'Wygrywają ciemne!'
       return end(side<0)
     }
     var same=past.filter(function(q){return q[1]==side&&q[0].join()==a.join()}).length
     if(same>=2||calm>=50){
       o.result='Remis'
+      o.winner=-1
       o.penalty=2
       return end(true)
     }
@@ -57,6 +65,7 @@ games[15]=function(o){
   o.probe=function(){return {a:a,side:side,legal:legal,rules:rules,thinking:thinking,board:b,view:view}}
   // Hidden engine settings: advantage bar and best move for the current position.
   function watch(){
+    if(o.net&&!o.net.mine())return
     if(!(save.lab&&lab('bar'))&&!showBest()||view.a===a||asked===a&&Date.now()-askedAt<5000||delay||thinking||!legal.length)return
     var at=asked=a,who=side
     askedAt=Date.now()
@@ -65,7 +74,7 @@ games[15]=function(o){
   // The finished game, position by position, for the review screen.
   o.review=function(){
     if(!story.length)return null
-    return draughtsReview(story.concat([{a:a,side:side,past:past}]),story.map(function(q){return q.move}),rules,function(side){return o.local||side>0})
+    return draughtsReview(story.concat([{a:a,side:side,past:past}]),story.map(function(q){return q.move}),rules,function(side){return o.net?(side>0)!=!!dark:o.local||side>0},dark)
   }
   function piece(v,x,y,fadeOut){draughtsPiece(v,x,y,S,fadeOut)}
   o.keep=function(){return delay||thinking||reply||walked.length?null:[a,side,hist,past,calm,story]}
@@ -118,12 +127,12 @@ games[15]=function(o){
       if(v&&!(walked.length&&i==sel))piece(v,b.x(i),b.y(i),taken.indexOf(i)>=0)
     })
     if(walked.length)piece(a[sel],b.x(at),b.y(at))
-    if(myTurn()&&mode=='play'){
+    if(myTurn()&&mode=='play'&&(!o.net||o.net.mine())){
       if(sel<0)legal.forEach(function(m){if(m.c.length){c.strokeStyle=mint;c.lineWidth=4;c.beginPath();c.arc(b.x(m.p[0]),b.y(m.p[0]),S*.43,0,TA);c.stroke()}})
       options().forEach(function(m){var q=m.p[walked.length+1];dot(b.x(q),b.y(q),S*.15,mint)})
     }
-    if(view.move){
-      if(save.lab&&lab('bar'))evalBar(150,102,632,view.score,'W')
+    if(view.move&&(!o.net||o.net.mine())){
+      if(save.lab&&lab('bar')&&(!o.net||lab('online')))evalBar(150,102,632,view.score,'W')
       if(showBest()&&view.a===a&&mode=='play'&&!walked.length)draughtsArrow(b,view.move.p,S)
     }
     if(quiet()&&side>0&&!thinking&&legal.length){
@@ -135,7 +144,7 @@ games[15]=function(o){
       txt(rules.name,925,250,19,mint,'center',180)
       if(!o.local&&(info||D==3))txt(D==3?'Bot: Elo '+eloOf(15):info,925,284,18,white,'center',180)
     }
-    btn(849,364,151,55,'Cofnij',function(){
+    if(!o.net)btn(849,364,151,55,'Cofnij',function(){
       if(!hist.length)return
       stopEngine()
       var q=hist.pop()

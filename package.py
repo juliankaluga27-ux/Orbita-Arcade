@@ -11,14 +11,14 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '5.1'
-build = '27'
+version = '5.2'
+build = '28'
 bundle = 'pl.orbita.arcade'
 # The application compares this number with the newest release.
 assert f"var appVersion='{version}'" in Path('settings.js').read_text(encoding='utf-8')
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
-core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'goals.js', 'boot.js']
+core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'goals.js', 'live.js', 'boot.js']
 lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js', 'big.js'] + [f'games/{i}.js' for i in range(100) if i not in (87, 88, 89)]
 # Games in 3D need a faster device, so the ARMv7 packages go without them.
 heavy_scripts = ['space3d.js', 'games/87.js', 'games/88.js', 'games/89.js']

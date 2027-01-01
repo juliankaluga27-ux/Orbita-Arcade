@@ -16,7 +16,14 @@ games[96]=function(o){
     return {ore:ore,hub:hub,b:{},cash:260,order:0,got:0,open:{belt:1,drill:1},total:{},time:0,sold:0}
   }
   function hubs(h){return [h,h+1,h-W,h-W+1]}
+  liveSaves()
   me=bigLoad(96)||fresh()
+  // Online: everybody builds on the same map, and the first one to reach the goal wins.
+  function report(now,goal){
+    live.mine={p:limit(now/goal*100,0,100)}
+    o.net.live({p:R(live.mine.p)})
+    if(now>=goal)o.net.finish(tick)
+  }
   // Factories that had finished every earlier order go on with the new ones.
   if(me.order>10)me.open.battery=1
   function store(){bigSave(96,me)}
@@ -127,6 +134,7 @@ games[96]=function(o){
   o.menu=function(){askAgain('Zbudować fabrykę od nowa? Obecna zniknie.',function(){me=fresh();store();info=null})}
   o.hint=function(){say(!Object.keys(me.b).length?'Postaw wiertnicę na szarym złożu i poprowadź od niej taśmę do centrali.':'Maszyna oddaje wyrób w stronę strzałki. Ramię przenosi rzeczy z pola za sobą na pole przed sobą.')}
   o.step=function(){
+    if(o.net){speed=2;report(me.order+me.got/(orders[me.order]||[0,1])[1]*.99,4)}
     for(var n=0;n<speed;n++)simulate()
     if(tick%150==0)store()
     if(speed)dirty=true

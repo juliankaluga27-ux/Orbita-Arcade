@@ -1,9 +1,13 @@
 games[18]=function(o){
-  var b=board(8,8,79,196,103),view={},asked=null,altered=false,z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess,askedAt=0,clock=null,times=[],before=0
+  var b=board(8,8,79,196,103),view={},asked=null,altered=false,z=chessStart(),sel=-1,tip=-1,hist=[],played=[],delay=0,promo=null,reply=null,thinking=false,last=null,info='',local=!!save.localChess||!!o.net,askedAt=0,clock=null,times=[],before=0
   o.local=local
   o.freeHints=!!save.arrows
   // The clock starts with White's first move, as in the online rooms.
-  function setClock(){clock=local&&save.clockTime?{left:[save.clockTime,save.clockTime],add:save.clockAdd||0}:null}
+  var black=o.net&&o.net.side==1
+  if(black)b=turnedBoard(b,64)
+  o.netTurn=function(){return z.turn>0?0:1}
+  o.netMove=function(m){play(m)}
+  function setClock(){clock=local&&!o.net&&save.clockTime?{left:[save.clockTime,save.clockTime],add:save.clockAdd||0}:null}
   setClock()
   function runClock(){
     var now=Date.now(),gone=(now-before)/1000,k=z.turn>0?0:1
@@ -21,6 +25,7 @@ games[18]=function(o){
   var legal=chessMoves(z)
   if(!local&&stockfishLevel(D))wakeStockfish(function(){})
   function play(m,freeMove){
+    if(o.net)o.net.done(m,z.turn>0?1:0)
     var kingCaptured=A(z.a[m[1]])==6
     hist.push(z);
     played.push(m)
@@ -43,6 +48,7 @@ games[18]=function(o){
     legal=chessMoves(z)
     if(!legal.length&&checked(z)){
       o.result=z.turn<0?'Mat • wygrywają białe':'Mat • wygrywają czarne';
+      o.winner=z.turn<0?0:1
       return end(local||z.turn<0)
     }
     var material=z.a.filter(function(v){
@@ -52,6 +58,7 @@ games[18]=function(o){
       return t.turn==z.turn&&t.castle==z.castle&&t.ep==z.ep&&t.a.join()==z.a.join()
     }).length>=2){
       o.result='Remis';
+      o.winner=-1
       o.penalty=2;
       return end(true)
     }
@@ -63,6 +70,7 @@ games[18]=function(o){
   o.play=play
   // Hidden engine settings: advantage bar and best move for the current position.
   function watch(){
+    if(o.net&&!o.net.mine())return
     if(!(save.lab&&lab('bar'))&&!showBest()||view.z===z||asked===z&&Date.now()-askedAt<5000||delay||thinking||!legal.length)return
     var at=asked=z
     askedAt=Date.now()
@@ -74,7 +82,7 @@ games[18]=function(o){
   // The finished game, position by position, for the review screen.
   o.review=function(){
     if(altered||!played.length)return null
-    return chessReview(hist.concat([z]),played.slice(),function(turn){return local||turn>0})
+    return chessReview(hist.concat([z]),played.slice(),function(turn){return o.net?(turn>0)!=!!black:local||turn>0},black)
   }
   o.keep=function(){return delay||thinking||promo||reply?null:[z,hist,played,altered,clock,times]}
   o.restore=function(q){z=q[0];hist=q[1];played=q[2];altered=q[3];if(q.length>4){clock=q[4];times=q[5]}last=played[played.length-1]||null;legal=chessMoves(z);sel=tip=-1}
@@ -109,7 +117,7 @@ games[18]=function(o){
       return
     }
     if(m.length)return play(m[0]);
-    if(hacketAdmin&&sel>=0&&i!=sel&&z.a[i]*z.turn<=0){
+    if(hacketAdmin&&!o.net&&sel>=0&&i!=sel&&z.a[i]*z.turn<=0){
       return play([sel,i,0],true)
     }
 
@@ -133,9 +141,9 @@ games[18]=function(o){
   }
   o.draw=function(){
     o.info=(z.turn==1?'Białe':local?'Czarne':'Komputer myśli…')+(checked(z)?'  •  Szach':'');
-    drawChess(z,last,null,sel,tip)
-    if(view.move){
-      if(save.lab&&lab('bar'))evalBar(150,103,632,view.score,'M')
+    drawChess(z,last,null,sel,tip,black)
+    if(view.move&&(!o.net||o.net.mine())){
+      if(save.lab&&lab('bar')&&(!o.net||lab('online')))evalBar(150,103,632,view.score,'M')
       if(showBest()&&view.z===z&&mode=='play'&&!promo)moveArrow(b.x(view.move[0]),b.y(view.move[0]),b.x(view.move[1]),b.y(view.move[1]))
     }
     legal.forEach(function(m){
@@ -151,7 +159,7 @@ games[18]=function(o){
         play(m)
       })
     })
-    else{
+    else if(!o.net){
       if((info||D==3)&&!local&&!portrait)txt(D==3?'Bot: Elo '+eloOf(18):info,925,226,18,white,'center',180)
       btn(837,260,175,55,'Cofnij',function(){
         if(hist.length){
@@ -336,21 +344,18 @@ function judgeChess(z,past,line,ms,done){
 function chessSelect(vertical){
   labButton(vertical)
   var x=vertical?34:88,w=vertical?700:848,y=vertical?445:374
-  var choices=[['Z botem','bot'],['Zagadki','puzzles'],['2 osoby','local'],['Online InkDeck','online']]
+  var choices=[['Z botem','bot'],['Zagadki','puzzles'],['2 osoby','local'],['Online','online']]
   var choice=save.chessMode||(save.localChess?'local':'bot')
   choices.forEach(function(option,i){
     btn(x+i*w/4,y,w/4-9,58,option[0],function(){
       if(option[1]=='puzzles')return choose(84)
+      if(option[1]=='online')return openLive(18)
       save.chessMode=option[1]
       save.localChess=option[1]=='local'
       persist()
       dirty=true
     },choice==option[1]?gold:null)
   })
-  if(choice=='online'){
-    if(!readInkRoom('chess'))clockSetup(x,y+80,w-6,56)
-    return inkSelect(vertical,'chess',y+165)
-  }
   if(choice=='local')clockSetup(x,y+80,w-6,56)
   if(choice=='bot'){
     ;[['Łatwy',0],['Normalny',1],['Trudny',2],['Mistrz',4],['Własne Elo',3]].forEach(function(row,n){

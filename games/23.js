@@ -2,6 +2,8 @@ games[23]=function(o){
   var b=board(11,11,57,198.5,102),track=[],colors=[red,'#45b991','#5097ff',gold],pawns=seq(4,function(){
     return [-1,-1,-1,-1]
   }),turn=0,dice=0,delay=0,tip=-1
+  // Online: the colours of the players, in the order of the room.
+  var team=o.net?o.net.count==2?[0,2]:seq(o.net.count,function(i){return i}):null,asked=false,said=null
   function rot(p,n){
     var x=p[0],y=p[1];
     while(n--){
@@ -30,13 +32,24 @@ games[23]=function(o){
   function advance(again){
     tip=-1;
     dice=0;
-    if(!again)turn=(turn+1)%4;
+    // The one who moves says who is next, because others may hear about a player's exit a little later.
+    if(said!==null)turn=said;else if(!again)turn=following(turn);
+    said=null
     delay=human(turn)?0:13;
     dirty=true
   }
+  function following(t){do{t=(t+1)%4}while(team&&(team.indexOf(t)<0||!o.net.stays(team.indexOf(t))&&team.some(function(q,i){return q!=t&&o.net.stays(i)})));return t}
+  o.netTurn=function(){return team.indexOf(turn)}
+  o.netReady=function(){return !delay}
+  o.netEvent=function(type,d){if(type=='roll'&&!dice){asked=false;thrown(d.result[0])}}
+  o.netMove=function(q){said=q.n;if(q.pass){dice=0;advance(false)}else play(q.i)}
   function roll(){
-    if(dice)return;
-    dice=rand(6)+1;
+    if(dice||asked)return;
+    if(o.net){asked=true;return o.net.send('roll',{sides:6,count:1},true)}
+    thrown(rand(6)+1)
+  }
+  function thrown(n){
+    dice=n;
     // The Hacket helper is a little luckier, but only against bots.
     if(quiet()&&!turn&&!o.local&&dice<6&&rand(5)==0)dice=6
     dirty=true;
@@ -46,6 +59,7 @@ games[23]=function(o){
     }else if(!human(turn))delay=16
   }
   function play(i){
+    if(o.net){var n=dice==6?turn:following(turn);o.net.done({i:i,n:n},team.indexOf(n))}
     var p=pawns[turn];
     p[i]=p[i]<0?0:p[i]+dice;
     var k=cell(turn,i)
@@ -57,12 +71,13 @@ games[23]=function(o){
     if(p.every(function(v){
       return v>=40
     })){
+      if(team)o.winner=team.indexOf(turn)
       if(o.local)o.result=['Wygrywa czerwony!','Wygrywa zielony bot','Wygrywa niebieski!','Wygrywa żółty bot'][turn]
       return end(turn==0)
     }
     advance(dice==6)
   }
-  function human(t){return t==0||o.local&&t==2}
+  function human(t){return team?team.indexOf(t)>=0:t==0||o.local&&t==2}
   // How many rival pawns could capture a pawn standing at progress v of colour t.
   function hunters(t,v){
     var n=0
@@ -90,8 +105,16 @@ games[23]=function(o){
     return options().sort(function(i,j){return rank(j)-rank(i)||row[j]-row[i]})[0]
   }
   o.step=function(){
+    if(o.net&&!o.net.stays(team.indexOf(turn))&&!o.net.queued()){
+      var s=o.net.turnNow()
+      if(s>=0&&team[s]!=turn){turn=team[s];dice=delay=0;asked=false;dirty=true}
+    }
     if(delay&&!--delay){
-      if(dice<0)advance(false);else if(!dice)roll();else if(!human(turn)){
+      if(dice<0){
+        // Online the player who cannot move passes the turn on.
+        if(!o.net)return advance(false)
+        if(o.net.mine()&&!o.net.queued()){o.net.done({pass:1,n:following(turn)},team.indexOf(following(turn)));advance(false)}
+      }else if(!dice)roll();else if(!human(turn)){
         var a=options();
         play(rand(100)<[45,80,100][o.local?1:D]?best():a[rand(a.length)])
       }
@@ -133,7 +156,7 @@ games[23]=function(o){
       })
     })
     btn(842,310,156,61,dice?String(A(dice)):'Rzuć',function(){
-      if(human(turn)&&!dice)roll()
+      if(human(turn)&&!dice&&(!o.net||o.net.mine()))roll()
     },human(turn)?gold:null)
   }
 }

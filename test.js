@@ -247,12 +247,7 @@ async function run() {
       await page.evaluate(game=>{D=1;L=6;id=game;startRound();paint()},game)
       await page.screenshot({path:file+'-portrait-review.png'})
     }
-    await page.evaluate(() => {choose(18);save.chessMode='online';paint()})
-    await page.evaluate(() => {
-      const b=buttons.find(b=>b[0]>370&&b[1]===653)
-      if(!b)throw Error('Missing InkDeck join button')
-      b[4]()
-    })
+    await page.evaluate(() => {openLive(18);askRoom()})
     assert(await page.locator('.orbit-dialog input').isVisible())
     await page.getByText('Anuluj').click()
     const onlineChecks = await page.evaluate(() => {

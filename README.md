@@ -1,4 +1,4 @@
-# Orbita Arcade 5.1 beta
+# Orbita Arcade 5.2 beta
 
 Zestaw 97 gier na głównym ekranie, po polsku i angielsku (94 w wersji Legacy). Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
@@ -31,6 +31,28 @@ Stuknij siedem razy w tytuł Orbita Arcade, a potem cztery razy szybko w tytuł 
 | `;etap&mul` | Przywraca etapy w grze MultiplicatingKid. |
 | `;silnik&ust` | Włącza ustawienia silników szachów i warcabów: wybór silnika, czas, głębokość, styl, pasek przewagi i analizę partii online. Wpisany drugi raz wyłącza je i przywraca zwykłe wartości. |
 | `;try&it@on` | Otwiera menu, w którym włączasz i wyłączasz gry 3D zablokowane na słabym urządzeniu. Mogą się tam zacinać albo zamknąć aplikację. |
+
+## Gra online
+
+Wybierz grę, stuknij Online i utwórz pokój albo dołącz sześcioznakowym kodem. Wystarczy pseudonim, konto nie jest potrzebne. Gdy wszyscy stukną Gotowe, gospodarz zaczyna. Po grze można od razu zagrać rewanż. Jeśli zamkniesz aplikację, wróć do pokoju z listy Twoje pokoje.
+
+| Rodzaj | Gry |
+| --- | --- |
+| Na zmianę, 2 osoby | Szachy, Warcaby, Kółko i krzyżyk, Cztery w rzędzie, Piłka na kartce, Bitwa morska, Czarne i białe, Kropki i kwadraty, Domino, Bilard |
+| Na zmianę, 2–4 osoby | Chińczyk |
+| Na żywo, 2 osoby | Pong, Cymbergaj |
+| Na żywo, więcej osób | Arena czołgów (2–4), Rysuj i zgaduj (3–8), Statek w kosmosie (2–4) |
+| Wyścigi, kto pierwszy | Rajd Orbity 3D (2–6), Labirynt strażnika 3D, Wyspa skarbów, Miasto Orbity, Kolejowe imperium, Fabryka (2–4) |
+
+Jeszcze bez gry online: Królestwa, Talia bohatera, Kroniki Orbity i Kosmiczny pilot 3D.
+
+## Zmiany w 5.2
+
+- Gra online w 21 grach przez nowy, szybki serwer. Ruch drugiej osoby widać zwykle od razu. Pełna lista jest w części Gra online.
+- Wspólne pokoje z kodem: gotowość, start, rewanż, propozycja remisu, powrót do trwającej gry, usuwanie, zgłaszanie i blokowanie graczy.
+- Szachy online z zegarem na serwerze i czasem dodawanym. Druga osoba widzi planszę od swojej strony, także w warcabach.
+- W wyścigach widać pozostałych graczy. Miasto, Kolej i Fabryka online startują na nowej mapie i nie zmieniają Twoich zapisów.
+- Rozpoczęte partie na starym serwerze InkDeck można dokończyć, a ośmioznakowe kody nadal działają.
 
 ## Zmiany w 5.1
 

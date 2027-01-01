@@ -1,5 +1,6 @@
 # Historia wersji Orbita Arcade
 
+- 5.2 beta – Gra online w 21 grach: pokoje z kodem dla 2–8 osób, rewanż, remis, powrót do gry i zegar w szachach. Między innymi szachy, warcaby, chińczyk, bilard, Pong, Arena czołgów, Rysuj i zgaduj, Statek w kosmosie i wyścigi.
 - 5.1 beta – Trzy nowe gry: Arena czołgów, Rysuj i zgaduj oraz Statek w kosmosie. Duże gry na cały ekran iPhone'a, z nową zawartością, osiągnięciami i samouczkami. Nowe menu z działem Nowe gry i szybsze odświeżanie prostych gier online.
 - 5.0 beta – Dziesięć dużych gier: Kroniki Orbity, Talia bohatera, Wyspa skarbów, Miasto Orbity, Kolejowe imperium, Królestwa i Fabryka oraz w wersji Modern gry 3D: Rajd Orbity, Kosmiczny pilot i Labirynt strażnika. Kłódka na grach za ciężkich dla urządzenia, znaczek internetu i opisy zmian w źródłach.
 - 4.9 beta – Szachy we dwoje i online z zegarem i czasem dodawanym. Strzałki z najlepszym ruchem w szachach i warcabach. Analiza partii we dwoje i online.

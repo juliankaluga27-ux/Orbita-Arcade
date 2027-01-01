@@ -28,6 +28,7 @@ games[55]=function(o){
       if(ok)return ships
     }
   }
+  if(o.net)seed=(seed+977*(o.net.side+1)+Date.now()%9999)%2000000000
   sides[0].ships=scatter()
   sides[1].ships=scatter()
   function shipAt(side,i){return side.ships.filter(function(s){return cells(s).indexOf(i)>=0})[0]}
@@ -44,6 +45,7 @@ games[55]=function(o){
       sound('win')
       if(side.ships.every(function(q){return side.shots[cells(q)[0]]==3})){
         if(o.local)o.result=who?'Wygrywa gracz 2!':'Wygrywa gracz 1!'
+        if(o.net)o.winner=who?1-o.net.side:o.net.side
         end(!who)
         return 'end'
       }
@@ -96,7 +98,23 @@ games[55]=function(o){
     return o.aim(shots,skill())
   }
   o.probe=function(){return {sides:sides,who:who,phase:phase}}
+  // Online: side 0 is always the player of this device. Fleets travel once; the other one stays hidden on the screen.
+  var fleets=0
+  o.netTurn=function(){return who?1-o.net.side:o.net.side}
+  o.netFree=function(){return phase!='play'}
+  o.netEvent=function(type,d,i){
+    if(type!='fleet')return
+    var k=i==o.net.side?0:1
+    if(fleets&1<<k)return
+    sides[k].ships=d
+    fleets|=1<<k
+    if(!k)phase='wait'
+    if(fleets==3){phase='play';who=o.net.side;dirty=true}
+  }
+  o.netReady=function(){return !delay}
+  o.netMove=function(i,side){who=side==o.net.side?0:1;var r=shoot(i);if(r&&r!='end'){if(r=='water')who=1-who}}
   o.begin=function(){
+    if(o.net){if(phase=='place'){phase='wait';o.net.send('fleet',sides[0].ships,true)}return}
     if(o.local&&who==0&&phase=='place'){who=1;phase='pass';info='placing';return}
     who=0
     phase=o.local?'pass':'play'
@@ -104,10 +122,11 @@ games[55]=function(o){
   }
   function after(result){
     if(result!='water'||mode!='play')return
+    if(o.net){who=1-who;return}
     if(o.local){phase='turn';delay=26}
     else{who=1-who;if(who)delay=20}
   }
-  o.fire=function(i){if(phase=='play'&&!delay&&(!who||o.local)){var r=shoot(i);if(r)after(r)}}
+  o.fire=function(i){if(o.net){if(phase!='play'||who||sides[1].shots[i])return;o.net.done(i,shipAt(sides[1],i)?o.net.side:1-o.net.side)}if(phase=='play'&&!delay&&(!who||o.local)){var r=shoot(i);if(r)after(r)}}
   o.step=function(){
     if(!delay||--delay)return
     dirty=true
@@ -162,6 +181,7 @@ games[55]=function(o){
   o.draw=function(){
     var name=o.local?'Gracz '+(who+1):who?'Rywal celuje':'Twój strzał'
     o.info=phase=='place'?(o.local?name+': ':'')+'Ustaw flotę':phase=='pass'?name:name
+    if(phase=='wait')o.info='Czekam na flotę rywala'
     if(phase=='pass'){
       box(132,86,760,660,fade,24)
       txt('Podaj urządzenie: gracz '+(who+1),512,360,36,gold)

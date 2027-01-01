@@ -77,11 +77,13 @@ games[82]=function(o){
     if(l<0||lines[l]||wait&&turn<0&&!o.local&&!o.bot)return false
     var got=touch[l].filter(function(i){return missing(lines,i)==1})
     lines[l]=turn
+    if(o.net)o.net.done(l,(got.length?turn:-turn)>0?0:1)
     last=l
     tip=-1
     got.forEach(function(i){own[i]=turn;count[turn]++;burst(cx(i),cy(i))})
     sound(got.length?'point':'tap')
     if(count[1]+count[-1]==N*N){
+      o.winner=count[1]==count[-1]?-1:count[1]>count[-1]?0:1
       if(count[1]==count[-1]){o.result='Remis';return end(false),true}
       if(o.local)o.result=count[1]>count[-1]?'Wygrywa gracz 1!':'Wygrywa gracz 2!'
       end(count[1]>count[-1])
@@ -101,6 +103,8 @@ games[82]=function(o){
   o.probe=function(){return {lines:lines,own:own,turn:turn,count:count,wait:wait}}
   o.keep=function(){return wait?null:{lines:lines,own:own,turn:turn,a:count[1],b:count[-1]}}
   o.restore=function(q){lines=q.lines;own=q.own;turn=q.turn;count[1]=q.a;count[-1]=q.b}
+  o.netTurn=function(){return turn>0?0:1}
+  o.netMove=function(l){o.play(l)}
   o.step=function(){if(wait&&!--wait){o.bot=true;o.play(o.choose(D));o.bot=false;dirty=true}}
   function near(x,y){
     var best=-1,far=C*.36

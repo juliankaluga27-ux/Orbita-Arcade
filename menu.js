@@ -139,7 +139,7 @@ function padlock(x,y,s){
   box(x-s*.38,y-s*.02,s*.76,s*.52,'#e8edf5',s*.1)
   dot(x,y+s*.2,s*.08,'#3a475a')
 }
-var netGames=[15,16,18,71]
+var netGames=[15,16,18,1,97,98,99,87,92,79,83,55,56,33,82,23,24,58,89,93,94,96,71]
 // Shown first in the menu; the newest carry a sign.
 var newest=[97,98,99],freshGames=[97,98,99,90,92,87,88,89,91,93,94,95,96]
 function netSign(x,y,r,color){
@@ -238,7 +238,7 @@ addGame(86,'Krzyżówka',2,'Wybierz pole i wpisz odpowiedź na pytanie. Drugie d
 }})
 normalOnly.push(75,76,77,80)
 masterGames.push(79,82,83)
-;[79,82,83].forEach(function(i){boardModes[i]=[['Z botem','bot'],['2 osoby','local']]})
+;[79,82,83].forEach(function(i){boardModes[i]=[['Z botem','bot'],['2 osoby','local'],['Online','online']]})
 // Named variants in place of difficulty levels.
 var packNames={72:['Dobieranie 1','Dobieranie 3'],73:['1 kolor','2 kolory','4 kolory']}
 // Chess puzzles: four themes with pages of ten. D is theme*puzzlePages+page.

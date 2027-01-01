@@ -102,11 +102,13 @@ games[56]=function(o){
     sound('point')
     dirty=true
     turn=-turn
+    if(o.net)o.net.done(i,(options(turn).length?turn:-turn)>0?0:1)
     if(!options(turn).length){
       turn=-turn
       if(!options(turn).length){
         var n=total(1)
         if(!n)o.penalty=2
+        o.winner=n?n>0?0:1:-1
         if(o.local)o.result=n?n>0?'Wygrywają białe!':'Wygrywają czarne!':'Remis'
         end(n>=0)
         return true
@@ -116,6 +118,8 @@ games[56]=function(o){
     if(turn<0&&!o.local)delay=15
     return true
   }
+  o.netTurn=function(){return turn>0?0:1}
+  o.netMove=function(i){o.play(i)}
   o.step=function(){
     if(age){age--;dirty=true}
     if(plan){
@@ -146,7 +150,7 @@ games[56]=function(o){
       dot(0,0,30,(age>4&&fresh.indexOf(i)>=0?-v:v)>0?'#fdf6e8':'#1a2238');dot(0,-3,22,(age>4&&fresh.indexOf(i)>=0?-v:v)>0?white:'#2c3757')
       c.restore()
     })
-    if(!plan&&!delay&&(turn>0||o.local))options(turn).forEach(function(m){dot(b.x(m.i),b.y(m.i),m.i==tip?17:8,m.i==tip?gold:'rgba(255,255,255,.55)')})
+    if(!plan&&!delay&&(turn>0||o.local)&&(!o.net||o.net.mine()))options(turn).forEach(function(m){dot(b.x(m.i),b.y(m.i),m.i==tip?17:8,m.i==tip?gold:'rgba(255,255,255,.55)')})
     if(quiet()&&turn>0&&!plan&&!delay){
       var now=a.join()
       if(coachFor!=now){coachFor=now;coach=o.solve(1,20,130)}

@@ -22,7 +22,14 @@ games[94]=function(o){
     })
     return {land:land,nodes:nodes,rail:{},trains:[],cash:3000,day:0,worth:0,tasks:[],earned:0,next:1,taskN:0}
   }
+  liveSaves()
   me=bigLoad(94)||fresh()
+  // Online: everybody builds on the same map, and the first one to reach the goal wins.
+  function report(now,goal){
+    live.mine={p:limit(now/goal*100,0,100)}
+    o.net.live({p:R(live.mine.p)})
+    if(now>=goal)o.net.finish(tick)
+  }
   function store(){bigSave(94,me)}
   function year(){return 1900+F(me.day/180)}
   function nodeAt(i){for(var n=0;n<me.nodes.length;n++)if(me.nodes[n].at==i)return n;return -1}
@@ -125,6 +132,7 @@ games[94]=function(o){
   o.menu=function(){askAgain('Zacząć na nowej mapie? Obecna kolej zniknie.',function(){me=fresh();while(me.tasks.length<3)me.tasks.push(newTask());sel=null;view='map';plan.a=plan.b=null;store()})}
   o.hint=function(){say(!me.trains.length?'Połącz torem dwa bliskie miasta, a potem kup pociąg między nimi.':'Huta potrzebuje węgla i rudy. Fabryka robi z jej stali i drewna drogie towary dla miast.')}
   o.step=function(){
+    if(o.net){speed=2;report(me.earned,3000)}
     if(view=='map'||view=='buy'){for(var n=0;n<speed;n++){moveTrains();if((tick*speed+n)%6==0)dayPass()}}
     pops=pops.filter(function(q){return --q.t>0})
     if(speed&&(me.trains.length||pops.length))dirty=true

@@ -1,5 +1,6 @@
 // Tank arena: small maps with walls and bonuses, against one to three bots. The first to win three rounds takes the battle.
 games[97]=function(o){
+  liveSaves()
   var T=48,lang=english()?1:0,all=bigLoad(97)||{wins:0,hits:0,bonus:0,maps:{}},view='new',setup={bots:all.bots||2,level:all.level===undefined?1:all.level,map:all.map||0}
   var W,H,cells,tanks=[],shells=[],gifts=[],marks=[],stick=thumbStick(),firing=null,count=0,rest=0,round=0,winner=null,R1=dice(1),shake=0
   var maps=[[duo('Poligon','Training Ground'),'#6a8a4a','#8a6a4a'],[duo('Cegielnia','Brickyard'),'#8a7a5a','#b0583a'],[duo('Jezioro','Lake'),'#5f9a5a','#7a6a5a'],[duo('Pustynia','Desert'),'#d0a860','#9a7440'],[duo('Lodowisko','Ice Rink'),'#c8dcea','#6f8fb0'],[duo('Forteca','Fortress'),'#5a6272','#8a4a4a']]
@@ -34,13 +35,15 @@ games[97]=function(o){
     return d
   }
   function newRound(){
-    R1=dice(1+rand(99999));round++
+    round++;R1=dice(o.net?(o.net.seed+round*911)%1000000:1+rand(99999))
     var homes=makeMap()
     shells=[];gifts=[];marks=[];winner=null;rest=0;count=70
+    mine=o.net?o.net.side:0;shotId=0;giftId=0
     tanks=seq(setup.bots+1,function(i){var q=homes[i],old=tanks[i];return {i:i,x:(q[0]+.5)*T,y:(q[1]+.5)*T,a:M.atan2(H/2-q[1],W/2-q[0]),v:0,hp:3,load:0,shield:0,speed:0,triple:0,won:old?old.won:0,think:i*5,goal:null,hit:0}})
   }
   function begin(){
     // The map takes the shape of the screen on which the battle starts.
+    if(o.net){W=16;H=14;setup.bots=o.net.count-1;setup.map=o.net.options.level||0;people=o.net.names;tanks=[];round=0;view='play';o.live=true;newRound();return}
     W=full()?14:16;H=full()?limit(F((boardEnd()-80-250)/54.8),14,20):14
     all.bots=setup.bots;all.level=setup.level;all.map=setup.map;bigSave(97,all)
     tanks=[];round=0;view='play';o.live=true;newRound()
@@ -55,9 +58,57 @@ games[97]=function(o){
   }
   function shoot(t){
     if(t.load>0||t.hp<=0)return
-    t.load=t.i?[46,34,24][setup.level]:22
+    if(o.net)o.net.send('shot',{x:R(t.x),y:R(t.y),a:R(t.a*1000)/1000,t:t.triple?1:0,r:round})
+    t.load=t.i&&!o.net?[46,34,24][setup.level]:22
     ;(t.triple?[-.22,0,.22]:[0]).forEach(function(s){var a=t.a+s;shells.push({x:t.x+cos(a)*24,y:t.y+sin(a)*24,vx:cos(a)*8.4,vy:sin(a)*8.4,by:t.i,jumps:1,t:150})})
-    if(!t.i)sound('tap')
+    if(t.i==mine)sound('tap')
+  }
+  // Online everybody drives and counts hits on the own tank; the rest arrives as events.
+  var mine=0,shotId=0,giftId=0
+  o.netEvent=function(type,d,i,own){
+    var t=tanks[i]
+    if(d.r!==round&&type!='round'||!t)return
+    if(type=='shot'&&!own){t.x=d.x;t.y=d.y;t.a=d.a;(d.t?[-.22,0,.22]:[0]).forEach(function(s){var a=d.a+s;shells.push({x:d.x+cos(a)*24,y:d.y+sin(a)*24,vx:cos(a)*8.4,vy:sin(a)*8.4,by:i,jumps:1,t:150})})}
+    if(type=='hit'){
+      t.hp=d.hp;t.hit=10;spark(t.x,t.y,colors[i],8)
+      if(t.hp<=0){spark(t.x,t.y,'#ff9a3c',20);sound('jump')}
+    }
+    if(type=='brick'){if(cells[d.c]==2){cells[d.c]=0;spark((d.c%W+.5)*T,(F(d.c/W)+.5)*T,maps[setup.map][2],8)}}
+    if(type=='gift'&&!gifts.some(function(q){return q.id==d.id}))gifts.push({id:d.id,x:d.x,y:d.y,k:d.k})
+    if(type=='take'){
+      // The first one whose message reached the server gets it.
+      var g0=gifts.filter(function(q){return q.id==d.id})[0]
+      if(!g0)return
+      gifts=gifts.filter(function(q){return q!==g0})
+      if(g0.k=='heal')t.hp=M.min(4,t.hp+1);else t[g0.k]=g0.k=='shield'?240:300
+      if(own)sound('point')
+    }
+    if(type=='round'&&d.r==round&&!rest){
+      winner=d.w>=0?tanks[d.w]:null;if(winner)winner.won++
+      rest=60;if(d.w==mine)sound('win')
+    }
+  }
+  function online(){
+    var me=tanks[mine]
+    if(me.hp>0)o.net.live({x:R(me.x),y:R(me.y),a:R(me.a*100)/100,r:round})
+    tanks.forEach(function(t){
+      if(t.i==mine)return
+      var seen=o.net.other(t.i),z=seen&&seen.data
+      if(z&&z.r==round){t.x+=(z.x-t.x)*.35;t.y+=(z.y-t.y)*.35;t.a+=M.atan2(sin(z.a-t.a),cos(z.a-t.a))*.4}
+    })
+    if(rest){
+      if(--rest)return
+      var top=tanks.filter(function(t){return t.won>=3})[0]
+      if(top){o.winner=top.i;if(mode=='play')o.net.places(tanks.map(function(t){return [1+tanks.filter(function(q){return q.won>t.won}).length,t.won]}));say(top.i==mine?both('Wygrywasz!','You win!'):both('Wygrywa ','The winner is ')+people[top.i]);rest=1e9;return}
+      newRound()
+      return
+    }
+    if(o.net.host()){
+      if(tick%170==0&&gifts.length<3)for(var i=0;i<30;i++){var c0=rand(W*H);if(!cells[c0]&&tanks.every(function(t){return dist(t.x-(c0%W+.5)*T,t.y-(F(c0/W)+.5)*T)>90})){o.net.send('gift',{id:round+'-'+(++giftId),x:(c0%W+.5)*T,y:(F(c0/W)+.5)*T,k:['heal','shield','speed','triple'][rand(4)],r:round},true);break}}
+      // A player who has left does not hold up the round.
+      var live0=tanks.filter(function(t){return t.hp>0&&(t.i==mine||o.net.here(t.i))})
+      if(live0.length<2&&shotId!=round){shotId=round;setTimeout(function(){if(g===o)o.net.send('round',{r:round,w:live0.length?live0[0].i:-1},true)},450)}
+    }
   }
   function sees(a,b){var d=dist(a.x-b.x,a.y-b.y),n=F(d/12);for(var i=1;i<n;i++)if(wallAt(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,true))return false;return true}
   function turnTo(t,a,v){var d=M.atan2(sin(a-t.a),cos(a-t.a));t.a+=limit(d,-v,v);return A(d)}
@@ -100,14 +151,15 @@ games[97]=function(o){
     marks=marks.filter(function(q){q.x+=q.vx;q.y+=q.vy;return --q.t>0})
     if(shake)shake--
     if(count>0){count--;if(count==40)sound('tap');return}
-    var me=tanks[0]
+    var me=tanks[mine]
+    if(o.net){online();if(rest)return}
     tanks.forEach(function(t){
       if(t.hp<=0)return
       var x=t.x,y=t.y
       if(t.load>0)t.load--
       ;['shield','speed','triple'].forEach(function(k){if(t[k])t[k]--})
       if(t.hit)t.hit--
-      if(t.i)bot(t)
+      if(t.i!=mine){if(!o.net)bot(t)}
       else{
         var l=dist(stick.x,stick.y)
         if(l>.15){
@@ -115,7 +167,7 @@ games[97]=function(o){
         }
         if(firing!==null){
           // A little help with aiming: the nearest visible tank almost in front.
-          var aim=tanks.filter(function(q){var d=M.atan2(q.y-t.y,q.x-t.x)-t.a;return q.i&&q.hp>0&&cos(d)>.93&&sees(t,q)})[0]
+          var aim=tanks.filter(function(q){var d=M.atan2(q.y-t.y,q.x-t.x)-t.a;return q.i!=mine&&q.hp>0&&cos(d)>.93&&sees(t,q)})[0]
           if(aim&&t.load<=0)t.a=M.atan2(aim.y-t.y,aim.x-t.x)
           shoot(t)
         }
@@ -123,6 +175,7 @@ games[97]=function(o){
       t.mx=t.x-x;t.my=t.y-y
       gifts=gifts.filter(function(q){
         if(dist(q.x-t.x,q.y-t.y)>34)return true
+        if(o.net){if(t.i==mine&&!q.asked){q.asked=1;o.net.send('take',{id:q.id,r:round},true)}return true}
         if(q.k=='heal')t.hp=M.min(4,t.hp+1);else t[q.k]=q.k=='shield'?240:300
         if(!t.i){all.bonus++;sound('point')}
         return false
@@ -134,6 +187,7 @@ games[97]=function(o){
       if(wallAt(nx,s.y,true)||wallAt(s.x,ny,true)||wallAt(nx,ny,true)){
         var cx=F(nx/T),cy=F(ny/T),side=wallAt(nx,s.y,true),up=wallAt(s.x,ny,true)
         if(side)cy=F(s.y/T);else if(up)cx=F(s.x/T)
+        if(at(cx,cy)==2&&o.net){if(s.by==mine)o.net.send('brick',{c:cy*W+cx,r:round},true);return false}
         if(at(cx,cy)==2){cells[cy*W+cx]=0;spark(nx,ny,maps[setup.map][2],8);return false}
         if(!s.jumps--){spark(s.x,s.y,'#dfe6f2',3);return false}
         if(side||!up)s.vx=-s.vx
@@ -143,12 +197,14 @@ games[97]=function(o){
         if(hit||t.hp<=0||dist(t.x-s.x,t.y-s.y)>20||s.by==t.i&&s.t>140)return
         hit=true
         if(t.shield){spark(s.x,s.y,'#4aa8ff',5);return}
+        if(o.net){if(t.i==mine){t.hp--;shake=8;o.net.send('hit',{hp:t.hp,by:s.by,r:round});t.hit=10;spark(s.x,s.y,colors[mine],t.hp?8:24);sound('lose')}return}
         t.hp--;t.hit=10;spark(s.x,s.y,colors[t.i],8)
         if(!t.i)shake=8
         if(t.hp<=0){spark(t.x,t.y,'#ff9a3c',20);sound('jump');if(s.by==0&&t.i)all.hits++}
       })
       return !hit
     })
+    if(o.net)return
     if(tick%170==0&&gifts.length<3)for(var i=0;i<30;i++){var c0=R1(W*H);if(!cells[c0]&&tanks.every(function(t){return dist(t.x-(c0%W+.5)*T,t.y-(F(c0/W)+.5)*T)>90})){gifts.push({x:(c0%W+.5)*T,y:(F(c0/W)+.5)*T,k:['heal','shield','speed','triple'][R1(4)]});break}}
     var live=tanks.filter(function(t){return t.hp>0})
     // With the player out, the bots finish quickly.
@@ -179,6 +235,7 @@ games[97]=function(o){
     box(-17,-12,34,24,t.hit%4>1?'#ffffff':colors[t.i],6,'rgba(0,0,0,.3)')
     box(4,-4,27,8,'#dfe6f2',3);dot(0,0,10,t.hit%4>1?'#ffffff':colors[t.i]);c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=2;c.beginPath();c.arc(0,0,10,0,TA);c.stroke()
     c.restore()
+    if(o.net)txt(people[t.i],t.x,t.y+34,17,white)
     if(t.shield){c.strokeStyle='rgba(74,168,255,.8)';c.lineWidth=3;c.beginPath();c.arc(t.x,t.y,28,0,TA);c.stroke()}
     seq(M.max(0,t.hp),function(i){box(t.x-18+i*13-(t.hp>3?4:0),t.y-36,10,6,t.hp<2?red:'#5fe08a',3)})
   }
@@ -195,7 +252,7 @@ games[97]=function(o){
     gifts.forEach(function(q){var s=18+sin(tick*.12)*2;dot(q.x,q.y+3,s+3,'rgba(0,0,0,.25)');dot(q.x,q.y,s+2,white);dot(q.x,q.y,s,kinds[q.k][1]);txt(kinds[q.k][0],q.x,q.y+1,26,white)})
     tanks.forEach(function(t){if(t.hp>0)tank(t)})
     shells.forEach(function(s){dot(s.x,s.y,6,navy);dot(s.x,s.y,4,'#ffe28a')})
-    for(i=0;i<W*H;i++)if(cells[i]==4){x=i%W*T;y=F(i/W)*T;c.globalAlpha=tanks[0]&&dist(tanks[0].x-x-24,tanks[0].y-y-24)<60?.55:.96;dot(x+14,y+16,15,'#2c6e3a');dot(x+34,y+17,15,'#358046');dot(x+17,y+34,15,'#358046');dot(x+34,y+35,14,'#2c6e3a');c.globalAlpha=1}
+    for(i=0;i<W*H;i++)if(cells[i]==4){x=i%W*T;y=F(i/W)*T;c.globalAlpha=tanks[mine]&&dist(tanks[mine].x-x-24,tanks[mine].y-y-24)<60?.55:.96;dot(x+14,y+16,15,'#2c6e3a');dot(x+34,y+17,15,'#358046');dot(x+17,y+34,15,'#358046');dot(x+34,y+35,14,'#2c6e3a');c.globalAlpha=1}
     marks.forEach(function(q){dot(q.x,q.y,q.t/3,q.k)})
   }
   function table(){
@@ -221,13 +278,14 @@ games[97]=function(o){
     var space=tall?250:0,k=M.min(768/(W*T),(end-80-space)/(H*T)),x=512-W*T*k/2
     zone(x+(shake%2?4:0),80,k,0,0,arena)
     if(count>0)txt(count>40?duo('Runda ','Round ')+round:'START!',512,80+H*T*k/2,64,gold)
-    if(rest&&winner)txt(winner.i?people[winner.i]+duo(' wygrywa rundę',' wins the round'):duo('Runda dla Ciebie!','The round is yours!'),512,80+H*T*k/2,46,colors[winner.i],'center',720)
+    if(rest&&winner)txt(winner.i!=mine?people[winner.i]+duo(' wygrywa rundę',' wins the round'):duo('Runda dla Ciebie!','The round is yours!'),512,80+H*T*k/2,46,colors[winner.i],'center',720)
     // Held sideways, the controls lie beside the arena.
     var y=tall?end-118:portrait?end-94:600,fx=tall?754:portrait?814:958
     stick.draw(tall?270:portrait?214:66,y)
     dot(fx,y,tall?84:60,firing!==null?red:'rgba(255,90,80,.6)');txt(duo('Ogień','Fire'),fx,y+1,tall?28:22)
-    var me=tanks[0],left=['shield','speed','triple'].filter(function(q){return me[q]})
+    var me=tanks[mine],left=['shield','speed','triple'].filter(function(q){return me[q]})
     left.forEach(function(q,i){dot(tall?512:portrait?160+i*40:66,tall?y-50+i*50:portrait?110:130+i*44,17,kinds[q][1]);txt(kinds[q][0],tall?512:portrait?160+i*40:66,tall?y-49+i*50:portrait?111:131+i*44,20)})
     if(view=='end')middle(180,610,table)
   }
+  if(o.net)begin()
 }

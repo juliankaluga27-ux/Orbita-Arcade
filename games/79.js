@@ -10,6 +10,18 @@ games[79]=function(o){
     return out
   }
   balls=rack()
+  var shooter=true
+  o.netTurn=function(){return turn>0?0:1}
+  o.netReady=function(){return phase!='roll'}
+  // The player who shoots sends the strike, and then the table as it stopped. Others only watch the balls roll.
+  o.netMove=function(q,i,own){
+    if(q.end){balls=q.balls;o.winner=q.w;return end(!q.w)}
+    if(q.k){o.restore(JSON.parse(JSON.stringify(q.k)));if(q.k.phase=='place'&&!own)say('Faul! Ustaw białą bilę, gdzie chcesz.');return}
+    var w=find(balls,0)
+    w.x=q.c[0];w.y=q.c[1];angle=q.a;phase='aim'
+    o.shoot(q.a,q.p)
+    shooter=own
+  }
   function find(list,n){for(var i=0;i<list.length;i++)if(list[i].n==n)return list[i]}
   function kind(n){return n==8?0:n<8?1:2}
   // Moves a list of balls by one step. The report collects the first ball touched, potted balls and cushions.
@@ -118,6 +130,8 @@ games[79]=function(o){
   o.shoot=function(a,p){
     if(phase!='aim')return false
     var q=find(balls,0)
+    shooter=true
+    if(o.net)o.net.done({a:a,p:p,c:[q.x,q.y]},turn>0?0:1)
     q.u=cos(a)*p;q.v=sin(a)*p
     o.before=copy(balls)
     o.report=report()
@@ -129,6 +143,7 @@ games[79]=function(o){
   }
   function free(x,y){return x>X+r&&y>Y+r&&x<X+W-r&&y<Y+H-r&&balls.every(function(q){return !q.n||dist(q.x-x,q.y-y)>r*2.1})}
   function settle(){
+    if(o.net&&(!shooter||o.net.queued())){phase='hold';return}
     var t=o.report,g=sides[turn],foul=foulOf(o.before,t),mine=turn>0,again=false
     var mustBlack=targets(o.before,turn)[0].n==8
     if(t.pots.indexOf(0)>=0)balls.unshift({n:0,x:X+W*.25,y:Y+H/2,u:0,v:0})
@@ -137,6 +152,8 @@ games[79]=function(o){
       else{
         var won=mustBlack&&!foul
         if(o.local)o.result=(won?turn>0:turn<0)?'Wygrywa gracz 1!':'Wygrywa gracz 2!'
+        o.winner=(won?turn:-turn)>0?0:1
+        if(o.net)o.net.done({end:1,w:o.winner,balls:balls},turn>0?0:1)
         return end(won==mine)
       }
     }
@@ -165,6 +182,7 @@ games[79]=function(o){
     }
     var near=targets(balls,turn)[0],me=find(balls,0)
     angle=M.atan2(near.y-me.y,near.x-me.x)
+    if(o.net)o.net.done({k:{balls:balls,turn:turn,sides:sides,phase:phase,opening:opening,angle:angle}},turn>0?0:1)
   }
   o.probe=function(){return {balls:balls,turn:turn,phase:phase,sides:sides,X:X,Y:Y,W:W,H:H,busy:phase=='roll'||!!think||!!plan}}
   o.keep=function(){return phase=='roll'||think||plan?null:{balls:balls,turn:turn,sides:sides,phase:phase,opening:opening,angle:angle}}
@@ -180,7 +198,7 @@ games[79]=function(o){
     if(phase!='roll')return
     for(var n=0;n<4;n++)if(!advance(balls,o.report)){settle();break}
   }
-  function mine(){return phase!='roll'&&!think&&!plan&&(turn>0||o.local)}
+  function mine(){return (!o.net||o.net.mine())&&phase!='roll'&&phase!='hold'&&!think&&!plan&&(turn>0||o.local)}
   o.input=function(t,x,y){
     if(!mine()){pull=grabbed=null;return}
     var cue=find(balls,0)

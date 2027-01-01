@@ -1,5 +1,6 @@
 // 3D rally: six tracks, four cars, upgrades, rivals, turbo and time trials.
 games[87]=function(o){
+  liveSaves()
   var S=open3d(),me=bigLoad(87)||{coins:0,car:0,own:[1,0,0,0],up:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],best:{},place:{}},view='garage',track=0,trial=false,race=null,held={},turboHeld=false
   if(!S){o.draw=function(){txt('Ta przeglądarka nie ma grafiki 3D, więc gry się nie uruchomią.',512,380,24,white,'center',740)};return}
   S.clean()
@@ -94,15 +95,18 @@ games[87]=function(o){
     race={w:w,x:p.x+cos(p.a)*2,z:p.z-sin(p.a)*2,y:p.y,a:p.a,i:0,v:0,slip:0,lap:0,laps:trial?2:3,go:100,time:0,turbo:40,shake:0,from:0,done:0,lapTime:0,best:null,steer:0,cam:p.a}
     // Start a few metres before the line.
     race.i=w.n-6;var back=w.p[race.i];race.x=back.x+cos(back.a)*2;race.z=back.z-sin(back.a)*2;race.a=race.cam=back.a;race.y=back.y
-    race.others=seq(grid,function(n){return {s:-4-n*3.2+2,off:n%2?2.4:-2.4,want:n%2?2.4:-2.4,v:0,skill:.865+M.min(track,6)*.022+n*.022,lap:0,m:n,done:0}})
+    if(o.net)race.others=seq(o.net.count,function(i){return i}).filter(function(i){return i!=o.net.side}).map(function(i,n){return {net:i,s:-4-n*3.2,off:n%2?2.4:-2.4,v:0,m:n%5,done:0}})
+    else race.others=seq(grid,function(n){return {s:-4-n*3.2+2,off:n%2?2.4:-2.4,want:n%2?2.4:-2.4,v:0,skill:.865+M.min(track,6)*.022+n*.022,lap:0,m:n,done:0}})
     view='race'
     o.live=true
   }
+  if(o.net){track=o.net.options.level||0;trial=false;startRace();race.go=70}
   function speedMax(){return (.92+me.up[me.car][0]*.035)*cars[me.car].v}
   function grip(){return (1+me.up[me.car][1]*.07)*cars[me.car].g*(race.w.t.ice?.74:race.w.t.rain?.84:1)}
   function total(){return (race.lap-1)*race.w.n+race.i}
   function order(){var mine=race.done?1e9-race.time:total();return 1+race.others.filter(function(q){return (q.done?1e9-q.done:q.s)>mine}).length}
   function finish(){
+    if(o.net){if(!race.done){race.done=1;o.net.finish(race.time);sound('win')}return}
     var place=order(),t=race.time/30,k=track+'',gain
     race.done=1
     if(trial){
@@ -159,7 +163,20 @@ games[87]=function(o){
     race.cam+=M.atan2(sin(race.a-race.cam),cos(race.a-race.cam))*.16
     if(M.cos(race.a-p.a)<-.3&&tick%60==0)say('Jedziesz w złą stronę!')
     var mine=total()
+    if(o.net){
+      live.mine={p:limit(mine/(race.laps*w.n)*100,0,100)}
+      o.net.live({x:R(race.x*100)/100,z:R(race.z*100)/100,y:R(race.y*100)/100,a:R(race.a*100)/100,s:R(mine),v:R(race.v*100)/100,p:R(live.mine.p)})
+    }
     race.others.forEach(function(q){
+      if(q.net!==undefined){
+        var seen=o.net.other(q.net),z=seen&&seen.data
+        if(!z||z.x===undefined)return
+        // Between messages the car keeps its speed.
+        if(q.at!=seen.at){q.at=seen.at;q.px=z.x+sin(z.a)*z.v*3;q.pz=z.z+cos(z.a)*z.v*3;if(q.x===undefined){q.x=z.x;q.z=z.z;q.a=z.a}}
+        else{q.px+=sin(z.a)*z.v;q.pz+=cos(z.a)*z.v}
+        q.x+=(q.px-q.x)*.25;q.z+=(q.pz-q.z)*.25;q.y=z.y;q.a+=M.atan2(sin(z.a-q.a),cos(z.a-q.a))*.25;q.s=z.s
+        return
+      }
       var here=w.p[((F(q.s)%w.n)+w.n)%w.n],ahead=w.p[((F(q.s)+9)%w.n+w.n)%w.n],limitV=M.min(1.02,.155/M.sqrt(A(ahead.c)+.014))*(w.t.ice?.88:w.t.rain?.94:1)
       // Rivals far ahead ease off a little, those behind push.
       var v=q.skill*limitV*(q.s>mine+70?.93:q.s<mine-70?1.05:1)
@@ -193,7 +210,7 @@ games[87]=function(o){
     if(view=='race'){
       w=race.w
       var back=race.boosting?8.6:7.2,t=w.t,sh=race.shake?(race.shake%2?.1:-.1):0
-      o.info=(trial?duo('Próba czasowa','Time trial'):duo('Miejsce ','Place ')+order()+' / 6')+'    '+duo('Okrążenie ','Lap ')+M.max(1,race.lap)+' / '+race.laps
+      o.info=(trial?duo('Próba czasowa','Time trial'):duo('Miejsce ','Place ')+order()+' / '+(race.others.length+1))+'    '+duo('Okrążenie ','Lap ')+M.max(1,race.lap)+' / '+race.laps
       S.begin({x:race.x-sin(race.cam)*back+sh,y:race.y+3.1,z:race.z-cos(race.cam)*back,yaw:race.cam,pitch:-.19,fov:race.boosting?1.28:1.14,near:.3,far:t.rain?150:t.night?170:260,fog:rgb(t.sky),light:t.light,sunlight:t.sun,lamp:t.night?52:0,cone:t.night?.86:0},z[0],z[1])
       S.draw(w.road,0,0,0);S.draw(w.things,0,0,0)
       race.others.forEach(function(q){if(q.x===undefined){var e=w.p[((F(q.s)%w.n)+w.n)%w.n];q.x=e.x+cos(e.a)*q.off;q.z=e.z-sin(e.a)*q.off;q.y=e.y;q.a=e.a}S.draw(rivalMesh[q.m],q.x,q.y+.05,q.z,q.a)})
@@ -211,6 +228,7 @@ games[87]=function(o){
       txt(F(race.v*190)+' km/h',150,742+E,30,white,'left')
       slab(412,660+E,200,86,'TURBO',null,race.turbo>12?gold:'#3b465c')
       meter(424,730+E,176,9,race.turbo/100,red)
+      if(o.net)race.others.forEach(function(q){if(q.x===undefined)return;var p=S.spot(q.x,q.y+2.3,q.z);if(p[2]>1&&p[2]<90)txt(o.net.names[q.net],f.x+(p[0]+1)/2*f.w,f.y+(p[1]+1)/2*f.h,limit(190/p[2],13,24))})
       if(race.go>10)txt(race.go>100?'3':''+M.ceil((race.go-10)/30),512,330+E/3,130,gold)
       else if(race.go>0||race.time<25)txt('START!',512,330+E/3,96,mint)
       if(race.time<150){arrow(200,560+E,PI,'rgba(255,255,255,.6)',34);arrow(824,560+E,0,'rgba(255,255,255,.6)',34)}

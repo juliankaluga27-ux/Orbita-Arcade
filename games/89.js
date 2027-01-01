@@ -133,6 +133,8 @@ games[89]=function(o,k){
     sound('jump')
     if(!hit)say('W pobliżu nie ma robota.')
   }
+  // Caught online: back to the start, but keys and opened doors stay.
+  o.netFail=function(){hearts=3;me.x=me.z=1.5;hurt=60;say(both('Złapany! Wracasz na start.','Caught! Back to the start.'))}
   o.probe=function(){return {me:me,keys:keys,doors:doors,plates:plates,gems:gems,robots:robots,exit:exit,N:N,cells:cells,spread:spread,next:nextPlate,hearts:hearts,start:startAt}}
   o.goal=function(){
     // The next thing that can be reached: a key, a plate in order, or the exit.
@@ -156,6 +158,10 @@ games[89]=function(o,k){
     if(hurt)hurt--
     if(flash)flash--
     o.walk(-stick.y,stick.x*.8,0)
+    if(o.net){
+      if(tick%15==0){var way=o.toExit||(o.toExit=spread(exit));o.far=M.max(o.far||1,way[startAt]);live.mine={p:limit(100-way[F(me.z)*N+F(me.x)]/o.far*100,0,99)}}
+      o.net.live({x:R(me.x*100)/100,z:R(me.z*100)/100,a:R(me.a*100)/100,p:live.mine?R(live.mine.p):0})
+    }
     q=F(me.z)*N+F(me.x)
     for(var y=-1;y<2;y++)for(var x=-1;x<2;x++)seen[q+y*N+x]=1
     keys.forEach(function(w){if(!w.got&&w.at==q){w.got=1;sound('win');say('Masz klucz. Otworzy drzwi w tym samym kolorze.')}})
@@ -230,6 +236,8 @@ games[89]=function(o,k){
     S.draw(exitMesh,exit%N+.5,0,F(exit/N)+.5,at(exit%N-1,F(exit/N))&&at(exit%N+1,F(exit/N))?0:PI/2)
     if(gateShut())S.draw(gateMesh,exit%N+.5,0,F(exit/N)+.5,at(exit%N-1,F(exit/N))&&at(exit%N+1,F(exit/N))?0:PI/2)
     robots.forEach(function(r){S.draw(robotMesh,r.x,r.stun?-.06:0,r.z,r.a,0,r.stun?.35:0,1,r.stun?[.5,.6,.9]:r.chase?[1.3,.75,.75]:null)})
+    var mates=o.net?o.net.names.map(function(s,i){var q=i!=o.net.side&&o.net.other(i);return q&&q.data.x!==undefined?{x:q.data.x,z:q.data.z,a:q.data.a,s:s}:null}).filter(Boolean):[]
+    mates.forEach(function(q){S.draw(robotMesh,q.x,0,q.z,q.a,0,0,.85,[.6,1.25,.8])})
     show3d(S)
     // Dots above the plates tell their order.
     plates.forEach(function(q){
@@ -247,6 +255,7 @@ games[89]=function(o,k){
     if(tipWay)tipWay.forEach(function(q){dot(mx+(q%N+.5)*s,my+(F(q/N)+.5)*s,s*.28,gold)})
     if(seen[exit])box(mx+exit%N*s,my+F(exit/N)*s,s,s,mint)
     robots.forEach(function(r){if(seen[F(r.z)*N+F(r.x)])dot(mx+r.x*s,my+r.z*s,s*.4,red)})
+    mates.forEach(function(q){dot(mx+q.x*s,my+q.z*s,s*.45,'#7dffb0')})
     arrow(mx+me.x*s,my+me.z*s,PI/2-me.a,white,M.max(5,s*.8))
     var mk=E?410:340
     keys.forEach(function(q,i){box(mk+i*52,92,44,44,q.got?colors[q.k]:'rgba(20,28,44,.7)',10,colors[q.k]);var k=q.got?navy:colors[q.k],x=mk+22+i*52;c.strokeStyle=k;c.lineWidth=4;c.beginPath();c.arc(x,105,6,0,TA);c.stroke();line(x,111,x,128,k,4);line(x,126,x+8,126,k,4);line(x,119,x+6,119,k,4)})

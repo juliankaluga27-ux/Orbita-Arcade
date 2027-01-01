@@ -110,15 +110,19 @@ games[24]=function(o){
   o.solve=solve
   o.probe=function(){return {p:p,turn:turn,opts:opts(p),used:used,wall:wall}}
   o.play=play
+  o.netTurn=function(){return turn}
+  o.netMove=play
   function play(j){
     edges[edge(p,j)]=1
     lines.push([p,j,turn])
     used[p]=1
     p=j
+    if(o.net)o.net.done(j,used[j]||wall(j)?turn:1-turn)
     tip=-1
     coach=null
     dirty=true
     function finish(won){
+      o.winner=won?0:1
       if(o.local)o.result=won?'Wygrywa zielony!':'Wygrywa czerwony!'
       end(won)
     }
@@ -158,7 +162,7 @@ games[24]=function(o){
     for(var i=9;i<108;i++)dot(x(i),y(i),4,white)
     lines.forEach(function(e){line(x(e[0]),y(e[0]),x(e[1]),y(e[1]),e[2]?red:mint,5)})
     if(lines.length){var e=lines[lines.length-1];line(x(e[0]),y(e[0]),x(e[1]),y(e[1]),gold,3)}
-    if(mine)opts(p).forEach(function(j){
+    if(mine&&(!o.net||o.net.mine()))opts(p).forEach(function(j){
       // A ring marks a point that gives another move.
       if(used[j]||wall(j)){c.strokeStyle=gold;c.lineWidth=3;c.beginPath();c.arc(x(j),y(j),14,0,TA);c.stroke()}
       dot(x(j),y(j),j==tip?17:9,j==tip?gold:turn?'#ffb3b0':'#8ed5ff')

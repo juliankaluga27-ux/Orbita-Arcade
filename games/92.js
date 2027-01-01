@@ -70,6 +70,8 @@ games[92]=function(o){
     var v=at(F(px/T),F(py/T))
     return v==1||v==4||v==2&&down&&feet!==undefined&&feet<=F(py/T)*T+1
   }
+  // Online a lost life costs only time.
+  o.netFail=function(){me.hearts=3;dead=0;hurt=70;me.x=me.safe;me.vx=me.vy=0;var y=0;while(y<ROWS&&at(F(me.x/T),y)!=1)y++;me.y=y*T-24}
   o.probe=function(){return {me:me,cols:cols,at:at,foes:foes,items:items,king:king,movers:movers,T:T,ROWS:ROWS,grid:grid}}
   function pain(){
     if(hurt||dead)return
@@ -92,6 +94,7 @@ games[92]=function(o){
     heldKeys().forEach(function(X){if(X<550)dir=X<163?-1:1;else hold=true})
     if(o.move){dir=o.move.dir;if(o.move.jump)jump=true;hold=o.move.hold}
     if(hurt)hurt--
+    if(o.net){live.mine={p:limit(me.x/(cols*T)*104,0,99)};o.net.live({x:R(me.x),y:R(me.y),f:me.face,p:R(live.mine.p)})}
     me.vx+=(dir*7.6-me.vx)*(me.ground?.35:.2)
     if(D==2&&me.ground&&!dir)me.vx*=1.18
     if(dir)me.face=dir
@@ -178,7 +181,7 @@ games[92]=function(o){
     var edge=phonePads()?178:0
     cam+=(limit(me.x-430,-edge,cols*T-1024+edge)-cam)*.16
   }
-  var puffs=[]
+  var puffs=[],ghosts={}
   function burstSmall(x,y){for(var i=0;i<6;i++)puffs.push([x,y,(i-2.5)*1.4,14])}
   var ability=[duo('Skacz na wrogów. Klejnoty bywają ukryte za ścianą.','Jump on enemies. Some gems hide behind a wall.'),duo('Nowa umiejętność: drugi skok w powietrzu!','New ability: a second jump in the air!'),duo('Nowa umiejętność: trzymaj Skok, żeby szybować!','New ability: hold Jump to glide!'),duo('Nowa umiejętność: odbijaj się od ścian i depcz kolczaste stwory!','New ability: jump off walls and stomp spiky creatures!')][D]
   o.hint=function(){say(boss?duo('Skacz bossowi na głowę. Po trafieniu chwilę jest oszołomiony.','Jump on the boss. After a hit it is dazed for a moment.'):duo('Jeden klejnot jest za fałszywą ścianą pagórka. Wejdź w nią z prawej strony.','One gem is behind the false wall of the hill. Walk into it from the right.'))}
@@ -224,6 +227,14 @@ games[92]=function(o){
     }
     shots.forEach(function(q){dot(q.x,q.y,15,D==2?'#bfe8ff':'#ff8a3c');dot(q.x,q.y,8,white)})
     puffs=puffs.filter(function(q){q[0]+=q[2];dot(q[0],q[1],q[3]/2,'rgba(255,255,255,.7)');return --q[3]>0})
+    if(o.net)o.net.names.forEach(function(s,i){
+      var q=i!=o.net.side&&o.net.other(i),z=q&&q.data
+      if(!z||z.x===undefined)return
+      var w=ghosts[i]=ghosts[i]||{x:z.x,y:z.y}
+      w.x+=(z.x-w.x)*.35;w.y+=(z.y-w.y)*.35
+      c.save();c.globalAlpha=.55;c.translate(w.x,w.y);c.scale(z.f,1);line(-6,12,-7,23,'#3a4a5a',7);line(6,12,7,23,'#3a4a5a',7);box(-14,-6,28,22,['#2f7ad0','#d0583a','#2f9255','#8a4ab0'][i%4],8);dot(0,-12,15,'#f6c49a');dot(6,-15,2.8,navy);dot(13,-8,2.4,navy);c.restore()
+      txt(s,w.x,w.y-44,17,white)
+    })
     if(!(hurt%6>2)){
       c.save();c.translate(me.x,me.y);c.scale(me.face,1)
       if(me.glide){c.fillStyle='#ffd24a';c.beginPath();c.arc(0,-34,34,PI,TA);c.fill();line(-30,-34,-8,-8,white,2);line(30,-34,8,-8,white,2)}

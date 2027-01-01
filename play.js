@@ -253,6 +253,9 @@ function choose(i){
   if(locked(i))return explainLock()
   daily=0;
   id=i;
+  // Online games have their own screen now; only MultiplicatingKid keeps the choice.
+  if(i!=71&&save['boardMode'+i]=='online')save['boardMode'+i]='bot'
+  if(i==18&&save.chessMode=='online')save.chessMode='bot'
   inkModeFor=boardModes[i]&&boardMode()=='online'?i:-1
   rememberGame(i)
   D=save['d'+id]||0;
@@ -317,7 +320,7 @@ function startRound(){
   if(classic(id))L=0
   seed=1111+id*251+D*103+L*17;
   tick=hints=0;
-  if(classic(id))seed+=Date.now()%1000000;else save['l'+id+D]=L;
+  if(classic(id))seed+=Date.now()%1000000;else if(!liveRound)save['l'+id+D]=L;
   if(daily)seed=1000+daily*7919%2000000000;
   if(back)seed=back.seed;
   roundSeed=seed;
@@ -325,9 +328,12 @@ function startRound(){
   g={score:0,lives:3-D,time:0,draw:function(){},step:function(){},input:function(){},hint:function(){
     say(desc[id])
   }};
-  if(pairMode())g.local=true
+  var online=liveRound
+  liveRound=false
+  if(online)liveAttach(g);else if(pairMode())g.local=true
   if(daily)g.daily=true
   games[id](g,L+10*D)
+  if(online)return liveWire(g)
   if(!back)dropKept(id)
   else if(g.restore&&g.restore(back.data)!==false){
     tick=back.tick
@@ -441,7 +447,7 @@ function paintOld(){
     },gold)
     var data=(!paused||g.local)&&g.review&&!g.online?g.review():null
     if(data)btn(520,458,230,55,'Analiza partii',function(){openReview(data)},mint)
-    btn(274,458,data?230:476,55,!isPublic(id)?'Hacket':(hasModes(id)||g.online)?'Wybór trybu':daily?'Ustawienia gry':'Wybór etapów',function(){
+    btn(274,458,data?230:476,55,!isPublic(id)?'Hacket':g.net?'Pokój':(hasModes(id)||g.online)?'Wybór trybu':daily?'Ustawienia gry':'Wybór etapów',function(){
       go(!isPublic(id)?'hacket':'select')
     });
     btn(274,532,476,55,'Wszystkie gry',function(){
@@ -648,4 +654,14 @@ function adjacent(i,n){
   var a=[];
   for(var j=0;j<n*n;j++)if(j!=i&&A(i%n-j%n)<=1&&A(F(i/n)-F(j/n))<=1)a.push(j);
   return a
+}
+// The same board seen from the other side: every field changes place with the opposite one.
+function turnedBoard(b,n){
+  var q={}
+  for(var k in b)q[k]=b[k]
+  q.x=function(i){return b.x(n-1-i)}
+  q.y=function(i){return b.y(n-1-i)}
+  q.tile=function(i,color){return b.tile(n-1-i,color)}
+  q.at=function(x,y){var i=b.at(x,y);return i<0?i:n-1-i}
+  return q
 }

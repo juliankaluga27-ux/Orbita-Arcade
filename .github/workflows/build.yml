@@ -51,6 +51,10 @@ jobs:
       - run: node test_offline.js sport
       - run: node test_big.js lock rally pilot maze story deck city rail kingdoms factory
       - run: node test_big.js island tanks draw ship phone goals
+      - run: node test_live.js ttt four plain checkers chess domino ships
+      - run: node test_live.js reversi boxes football pool ludo pong hockey
+      - run: node test_live.js tanks draw ship city rail factory
+      - run: node test_live.js rally maze island
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

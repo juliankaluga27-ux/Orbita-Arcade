@@ -44,10 +44,53 @@ games[1]=function(o){
     if(!plan.close&&x>720){plan.close=true;plan.at=choose(true)}
     return plan.at
   }
+  // Online each side decides about its own paddle: it says where it returned the ball or that the ball went in.
+  var waiting=false
+  if(o.net){o.run=true;delay=70}
+  o.netEvent=function(type,d,i){
+    waiting=false
+    if(type=='hit'){x=i?956:68;y=d.y;u=d.u;v=d.v;rally=d.r;best=M.max(best,rally);sound('tap');burst(x,y)}
+    if(type=='goal'){
+      if(i)o.score=score=d.a;else bot=d.a
+      sound('point')
+      if(d.a>4){o.winner=i?0:1;return end(o.winner==o.net.side)}
+      x=512;y=414;u=d.u;v=d.v;delay=40;rally=0;trail=[]
+    }
+  }
+  function online(){
+    var me=o.net.side,his=o.net.other(1-me)
+    o.net.live({y:R(me?b:p)})
+    if(his){if(me)p+=(his.data.y-p)*.5;else b+=(his.data.y-b)*.5}
+    if(delay-->0){oldP=p;oldB=b;return}
+    time++
+    if(!waiting){
+      trail.unshift([x,y]);if(trail.length>7)trail.pop()
+      x+=u;y+=v
+      if(y<TOP||y>LOW){y=limit(y,TOP,LOW);v=-v}
+    }
+    var mine=me?u>0:u<0
+    if(!mine){
+      // The other side will say what happened; the ball waits at the line until then.
+      if(u<0?x<68:x>956){x=u<0?68:956;waiting=true}
+    }else if(me?x>956:x<68){
+      var at=me?b:p,moved=me?b-oldB:p-oldP
+      if(A(at-y)<size(me)+13&&(me?x<990:x>34)){
+        strike(me,at,moved);x=me?956:68
+        o.net.send('hit',{y:R(y),u:R(u*100)/100,v:R(v*100)/100,r:rally})
+        sound('tap')
+      }else if(x<0||x>1024){
+        // The side that lost the point serves towards the other one.
+        var all=(me?score:bot)+1,d={a:all,u:me?-10:10,v:(rand(2)?1:-1)*(2+rand(4))}
+        o.net.send('goal',d)
+        o.netEvent('goal',d,me)
+      }
+    }
+    oldP=p;oldB=b
+  }
   o.probe=function(){return {x:x,y:y,u:u,v:v,p:p,b:b,bot:bot,land:u<0?landing(y,v,(68-x)/u):415}}
   o.input=function(t,X,Y){
     o.run=true
-    if(o.local&&X>512)b=limit(Y,84+size(1),752-size(1))
+    if(o.net?o.net.side:o.local&&X>512)b=limit(Y,84+size(1),752-size(1))
     else p=limit(Y,84+size(0),752-size(0))
   }
   function strike(side,at,moved){
@@ -77,6 +120,7 @@ games[1]=function(o){
     reset()
   }
   o.step=function(){
+    if(o.net)return online()
     if(!o.run)return
     if(saved)saved--
     for(var i=0;i<2;i++)if(grow[i])grow[i]--
@@ -120,6 +164,7 @@ games[1]=function(o){
     box(32,p-size(0),19,size(0)*2,mint,9)
     box(973,b-size(1),19,size(1)*2,red,9)
     dot(x,y,18,saved?'#5bc8ff':gold)
+    if(o.net){txt(o.net.names[0],256,112,21,mint,'center',300);txt(o.net.names[1],768,112,21,'#ff9b98','center',300);if(time<1)txt(o.net.side?both('Twoja paletka jest po prawej','Your paddle is on the right'):both('Twoja paletka jest po lewej','Your paddle is on the left'),512,300,28)}
     if(quiet()&&u<0)whisper(41,landing(y,v,(68-x)/u))
     if(!o.run)promptBar(o.local?'Każdy przesuwa palcem po swojej połowie':'Przeciągnij paletkę po lewej')
   }

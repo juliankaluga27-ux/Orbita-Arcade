@@ -236,15 +236,15 @@ function heldKeys(){return Object.keys(active).map(function(k){return active[k][
 
 // Board games share one row: bot, stages, two people on one device, two people over InkDeck.
 var boardModes={
-  1:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
-  23:[['Z botami','bot'],['Etapy','stages'],['2 osoby','local']],
-  24:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
+  1:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
+  23:[['Z botami','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
+  24:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
   15:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
   16:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
-  33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local']],
-  55:[['Z botem','bot'],['2 osoby','local']],
-  56:[['Z botem','bot'],['2 osoby','local']],
-  58:[['Z botem','bot'],['2 osoby','local']],
+  33:[['Z botem','bot'],['Etapy','stages'],['2 osoby','local'],['Online','online']],
+  55:[['Z botem','bot'],['2 osoby','local'],['Online','online']],
+  56:[['Z botem','bot'],['2 osoby','local'],['Online','online']],
+  58:[['Z botem','bot'],['2 osoby','local'],['Online','online']],
   71:[['Na rekord','bot'],['Etapy','stages'],['Online','online']]
 }
 // Draughts rules: long kings fly along the whole diagonal, most makes the largest capture obligatory.
@@ -293,6 +293,7 @@ function boardModeButtons(vertical){
   var w=(vertical?714:776)/options.length
   options.forEach(function(option,i){
     btn((vertical?34:193)+i*w,vertical?540:23,w-10,vertical?60:55,option[0],function(){
+      if(option[1]=='online'&&id!=71)return openLive(id)
       save['boardMode'+id]=option[1]
       inkModeFor=option[1]=='online'?id:-1
       if(option[1]!='online')chooseMode(option[1]=='stages')
@@ -639,26 +640,27 @@ function askOrbita(question,kind,done){
   label.textContent=tr(question)
   form.appendChild(label)
   var field=null
-  if(kind=='code'||kind=='secret'||kind=='elo'){
+  if(kind=='code'||kind=='secret'||kind=='elo'||kind=='nick'||kind=='room'){
     field=document.createElement('input')
     field.type='text'
-    field.maxLength=kind=='code'?8:kind=='elo'?4:28
-    field.autocapitalize=kind=='code'?'characters':'none'
+    field.maxLength=kind=='code'||kind=='room'?8:kind=='elo'?4:kind=='nick'?20:28
+    field.autocapitalize=kind=='code'||kind=='room'?'characters':'none'
     field.autocomplete='off'
     field.setAttribute('autocorrect','off')
     field.spellcheck=false
     field.required=true
-    field.setAttribute('aria-label',tr(kind=='code'?'Kod pokoju':kind=='elo'?'Elo bota':'Kod Hacketu'))
-    field.placeholder=tr(kind=='code'?'8 znaków':kind=='elo'?''+eloOf(id):'Kod')
+    field.setAttribute('aria-label',tr(kind=='nick'?'Pseudonim':kind=='code'||kind=='room'?'Kod pokoju':kind=='elo'?'Elo bota':'Kod Hacketu'))
+    field.placeholder=tr(kind=='nick'?'Pseudonim bez spacji':kind=='room'?'6 znaków':kind=='code'?'8 znaków':kind=='elo'?''+eloOf(id):'Kod')
     if(kind=='elo'){field.pattern='[0-9]*';field.setAttribute('inputmode','numeric')}
     if(kind=='code')field.pattern='[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz]{8}'
+    if(kind=='nick')field.value=liveMe.nick||''
     form.appendChild(field)
   }
   var cancel=document.createElement('button'),ok=document.createElement('button')
   cancel.type='button'
   cancel.textContent=tr('Anuluj')
   ok.type='submit'
-  ok.textContent=tr(kind=='code'?'Dołącz':kind=='secret'||kind=='elo'||kind=='info'?'OK':'Opuść')
+  ok.textContent=tr(kind=='code'||kind=='room'?'Dołącz':kind=='secret'||kind=='elo'||kind=='info'||kind=='nick'||kind=='yes'?'OK':'Opuść')
   if(kind!='info')form.appendChild(cancel)
   form.appendChild(ok)
   function close(value){

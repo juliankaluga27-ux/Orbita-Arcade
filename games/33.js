@@ -54,6 +54,7 @@ games[33]=function(o){
   function drop(col,p){
     var i=landing(col)
     if(i<0||fall||finish)return false
+    if(o.net)o.net.done(col,p==1?1:0)
     put(i,p,1)
     tip=-1
     fall={i:i,y:88,v:0,p:p}
@@ -84,6 +85,9 @@ games[33]=function(o){
     else while(added.length){var last=added.pop();put(last[0],last[1],-1)}
   }
   if(L%2&&!o.local)delay=14
+  o.netTurn=function(){return turn==1?0:1}
+  o.netReady=function(){return !fall&&!finish}
+  o.netMove=function(col){drop(col,turn)}
   o.play=function(col){return !delay&&!plan&&drop(col,turn)}
   o.step=function(){
     if(fall){
@@ -93,6 +97,7 @@ games[33]=function(o){
     }else if(finish){
       if(!--finish){
         if(!winner)o.penalty=2
+        o.winner=winner==1?0:winner?1:-1
         if(o.local)o.result=winner?winner==1?'Wygrywa zielony!':'Wygrywa czerwony!':'Remis'
         end(winner!=-1)
       }
