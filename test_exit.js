@@ -10,7 +10,7 @@ await Promise.all(sizes.map(async([w,h])=>{
    if(!r)return null;const box=cv.getBoundingClientRect();return [box.left+r[0]*box.width/cv.width,box.top+r[1]*box.height/cv.height]},label)
   if(!at)return false;if(at[0]<0||at[1]<0||at[0]>w||at[1]>h){bad.push(cur+' offscreen '+label+at);return false}
   await p.touchscreen.tap(at[0],at[1]);await p.waitForTimeout(30);return true}
- for(let i=0;i<97;i++)for(const how of ['play','won','lost']){cur=w+'x'+h+' g'+i+' '+how
+ for(let i=0;i<100;i++)for(const how of ['play','won','lost']){cur=w+'x'+h+' g'+i+' '+how
   await p.evaluate(i=>{choose(i);save.chessMode='bot';start()},i)
   try{await p.waitForFunction(()=>mode==='play',null,{timeout:4000})}catch(e){bad.push(cur+' no start '+await p.evaluate(()=>mode));continue}
   if(how==='play'){await p.waitForTimeout(120);if(!await tap('II'))bad.push(cur+' no II');const m=await p.evaluate(()=>mode);if(m!=='pause')bad.push(cur+' II -> '+m)}

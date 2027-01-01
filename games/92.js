@@ -175,7 +175,8 @@ games[92]=function(o){
     shots=shots.filter(function(q){q.x+=q.vx;if(A(q.x-me.x)<26&&A(q.y-me.y)<30){pain();return false}return --q.t>0&&q.x>T&&q.x<(cols-1)*T})
     if(mode!='play')return
     if(o.shake)o.shake--
-    cam+=(limit(me.x-430,0,cols*T-1024)-cam)*.16
+    var edge=phonePads()?178:0
+    cam+=(limit(me.x-430,-edge,cols*T-1024+edge)-cam)*.16
   }
   var puffs=[]
   function burstSmall(x,y){for(var i=0;i<6;i++)puffs.push([x,y,(i-2.5)*1.4,14])}
@@ -188,7 +189,7 @@ games[92]=function(o){
     dot(840-X*.03,170,46,D==3?'#ff9a5a':'#fff3b0')
     for(i=0;i<9;i++){var hx=(i*260-X*.25)%2340;if(hx<-300)hx+=2340;c.fillStyle=land.k;c.globalAlpha=.35;c.beginPath();c.moveTo(hx-200,768);c.quadraticCurveTo(hx,300+i%3*90,hx+220,768);c.fill();c.globalAlpha=1}
     c.save();c.translate(-X+sh,top)
-    for(j=0;j<ROWS;j++)for(i=F(X/T);i<=F((X+1024)/T);i++){
+    for(j=0;j<ROWS;j++)for(i=M.max(0,F(X/T));i<=F((X+1024)/T);i++){
       var v=at(i,j),x=i*T,y=j*T
       if(!v||i>=cols)continue
       if(v==1||v==5){
@@ -233,7 +234,7 @@ games[92]=function(o){
     }
     c.restore()
     if(king){txt(duo('Władca krainy','Lord of the land'),512,104,20);meter(312,118,400,18,king.hp/king.max,red)}
-    if(tick<150)txt(ability,512,king?160:128,24,D==3?white:navy,'center',960)
+    if(tick<150)txt(ability,512,king?160:128,24,D==3?white:navy,'center',phonePads()?640:960)
     paintPads(touchPanel[92])
   }
 }

@@ -140,6 +140,8 @@ function padlock(x,y,s){
   dot(x,y+s*.2,s*.08,'#3a475a')
 }
 var netGames=[15,16,18,71]
+// Shown first in the menu; the newest carry a sign.
+var newest=[97,98,99],freshGames=[97,98,99,90,92,87,88,89,91,93,94,95,96]
 function netSign(x,y,r,color){
   c.strokeStyle=color;c.lineWidth=M.max(1.3,r*.16)
   c.beginPath();c.arc(x,y,r,0,TA);c.stroke()
@@ -298,4 +300,13 @@ addBig(95,'Królestwa',3,'Zakładaj miasta, prowadź badania, armie i dyplomacj�
 })
 addBig(96,'Fabryka',3,'Stawiaj wiertnice, taśmy, maszyny i ramiona robotów. Zamówienia odblokowują nowe technologie.',function(){
   box(-42,18,84,18,'#4a5568',8);[-30,-10,10,30].forEach(function(x){dot(x,27,6,'#8a94a8')});box(-34,0,20,16,'#cfd8e6',3);box(-2,0,20,16,'#4fc07a',3);line(28,-38,28,-16,gold,7);line(28,-38,6,-30,gold,7);dot(6,-28,6,'#ffe9a8')
+})
+addBig(97,'Arena czołgów',1,'Jedź czołgiem przez arenę, odbijaj pociski od ścian i zbieraj bonusy. Do trzech botów, sześć map.',function(){
+  box(-40,6,80,24,'#2a3142',11);[-26,-9,9,26].forEach(function(x){dot(x,18,7,'#77839a')});box(-28,-12,54,22,'#3fb6ff',8);box(-12,-27,32,18,'#2f8fd0',7);line(18,-19,44,-27,'#dfe6f2',7);dot(-32,-30,7,'#ffcf50');dot(-20,-38,4,red)
+})
+addBig(98,'Rysuj i zgaduj',2,'Zgadnij, co powstaje na kartce, i ułóż hasło z liter. Z botami albo we dwoje: jedno rysuje, drugie zgaduje.',function(){
+  box(-36,-36,58,72,'#fffdf6',6);c.strokeStyle='#2f8a4a';c.lineWidth=5;c.beginPath();c.arc(-8,2,15,0,TA);c.stroke();line(-8,17,-8,28,'#8a5a34',5);c.save();c.translate(20,2);c.rotate(.6);box(-6,-36,12,50,gold,2);box(-6,-42,12,8,'#ff8ad8',3);c.fillStyle='#f4dfbd';c.beginPath();c.moveTo(-6,14);c.lineTo(0,28);c.lineTo(6,14);c.fill();c.restore()
+})
+addBig(99,'Statek w kosmosie',1,'Załoga woła polecenia, a Ty obsługujesz przyciski, przełączniki i suwaki. Zdąż, zanim statek się rozpadnie.',function(){
+  box(-40,-34,80,68,'#26364f',12);dot(-20,-12,12,red);dot(-23,-16,3,white);box(6,-22,26,18,'#2f8a5a',9);dot(23,-13,8,mint);for(var i=0;i<5;i++)box(-32+i*13,10,11,15,i==3?gold:'#50648a',3)
 })

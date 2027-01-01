@@ -11,15 +11,15 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '5.0'
-build = '26'
+version = '5.1'
+build = '27'
 bundle = 'pl.orbita.arcade'
 # The application compares this number with the newest release.
 assert f"var appVersion='{version}'" in Path('settings.js').read_text(encoding='utf-8')
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
-core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'boot.js']
-lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js', 'big.js'] + [f'games/{i}.js' for i in range(97) if i not in (87, 88, 89)]
+core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'goals.js', 'boot.js']
+lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js', 'big.js'] + [f'games/{i}.js' for i in range(100) if i not in (87, 88, 89)]
 # Games in 3D need a faster device, so the ARMv7 packages go without them.
 heavy_scripts = ['space3d.js', 'games/87.js', 'games/88.js', 'games/89.js']
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
@@ -78,7 +78,7 @@ Maintainer: Orbita Arcade
 Section: Games
 Depends: firmware (>= 9.0), firmware (<< 11.0)
 Conflicts: pl.orbita.arcade.modern
-Description: 91 gier arcade, logicznych, karcianych i planszowych po polsku i angielsku. Wersja ARMv7 dla iPada z iOS 9-10.
+Description: 94 gry arcade, logiczne, karciane i planszowe po polsku i angielsku. Wersja ARMv7 dla iPada z iOS 9-10.
  Duże gry z zapisem postępu: RPG, budowanie talii, platformówka, miasto, kolej, strategia i fabryka.
  Działa bez internetu. Szachy, warcaby oraz kółko i krzyżyk mają też tryb online.
 ''', encoding='utf-8')
@@ -155,7 +155,7 @@ Depends: firmware (>= {minimum})
 Conflicts: {bundle}
 Replaces: {bundle}
 Installed-Size: {sum(map(len, signed_files.values())) // 1024 + 1}
-Description: 94 gry arcade, logiczne, karciane i planszowe po polsku i angielsku. Wersja ARM64 na iPhone'a i iPada.
+Description: 97 gier arcade, logicznych, karcianych i planszowych po polsku i angielsku. Wersja ARM64 na iPhone'a i iPada.
  Duże gry z zapisem postępu oraz gry 3D dla iPhone'a 7 i nowszych urządzeń.
  Działa bez internetu. Szachy, warcaby oraz kółko i krzyżyk mają też tryb online.
 ''', encoding='utf-8')

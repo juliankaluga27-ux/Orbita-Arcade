@@ -1,5 +1,5 @@
 // The big games of 5.0, played by simple bots, and the padlock for weak devices.
-// Usage: node test_big.js [part ...] with parts lock rally pilot maze story deck island city rail kingdoms factory
+// Usage: node test_big.js [part ...] with parts tanks draw ship phone goals lock rally pilot maze story deck island city rail kingdoms factory
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
 const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1],html='file://'+path.resolve('Orbita-'+version+'.html')
 ;(async()=>{
@@ -10,6 +10,58 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     await page.evaluate(i=>{window.begin=(d,l)=>{id=i;daily=0;save.unlock={87:1,88:1,89:1};D=d===undefined?levelPacks(i)[0]:d;L=l||0;startRound();return g.probe()};window.run=(n,each)=>{for(;n-->0&&mode==='play';){tick++;if(each)each();if(mode==='play')g.step()}}},i);return page}
   const press=(page,label)=>page.evaluate(label=>{const real=btn;let hitIt=null;btn=function(x,y,w,h,s,fn,q){if(s===label&&!hitIt)hitIt=fn;real(x,y,w,h,s,fn,q)};paint();btn=real;if(!hitIt)throw Error('No button '+label+' in '+mode);hitIt();dirty=true;paint()},label)
   const parts={
+    async tanks(){
+      const page=await game(97)
+      const r=await page.evaluate(()=>{const out=[];for(let m=0;m<6;m++){begin();const s=g.probe().setup;s.map=m;s.bots=1+m%3;s.level=m%3;g.probe().begin();let n=0
+        // The player turns to the nearest enemy in sight and fires, otherwise follows the way to it.
+        while(g.probe().view==='play'&&n++<30*900){const p=g.probe(),t=p.tanks[0],f=p.tanks.filter(q=>q.i&&q.hp>0).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];p.stick.x=p.stick.y=0
+          if(f&&t.hp>0){if(p.sees(t,f)){t.a=Math.atan2(f.y-t.y,f.x-t.x);p.shoot(t)}else{const d=p.spread(Math.floor(f.x/48),Math.floor(f.y/48),true),at=Math.floor(t.y/48)*p.W+Math.floor(t.x/48),to=[1,-1,p.W,-p.W].map(s=>at+s).filter(q=>d[q]!==undefined).sort((a,b)=>d[a]-d[b])[0];if(to!==undefined){const x=(to%p.W+.5)*48-t.x,y=(Math.floor(to/p.W)+.5)*48-t.y,l=Math.hypot(x,y)||1;p.stick.x=x/l;p.stick.y=y/l;if(p.cells[to]===2){t.a=Math.atan2(y,x);p.shoot(t)}}}}
+          tick++;g.step()}
+        paint();const p=g.probe();out.push([p.view,p.round,...p.tanks.map(t=>t.won)])}return out})
+      console.log('Tanks (view, rounds, wins):',JSON.stringify(r));for(const q of r){assert.equal(q[0],'end');assert.equal(Math.max(...q.slice(2)),3)}await page.close()
+    },
+    async draw(){
+      const page=await game(98)
+      const r=await page.evaluate(()=>{const p=begin(),out={words:p.list.length,bad:[]};for(const q of p.list){const s=p.parse(q[2]);if(!s.length||s.some(z=>z.p.some(v=>!(v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1))))out.bad.push(q[1])}
+        p.bots();let n=0;while(g.probe().view==='guess'&&n++<30*900){if(n%30===0)g.hint();tick++;g.step();if(n%90===0)paint()}
+        out.end=g.probe().view;out.mine=g.probe().points[0];out.right=g.probe().all.right;paint()
+        // Two people on one device: a drawn line, the handing over and the guess.
+        p.pair();for(let k=0;k<2;k++){const q=g.probe();q.start(q.choices[1]);paint();g.input(0,400,300,null,1);g.input(1,450,350,null,1);g.input(2,450,350,null,1);q.hand();paint();g.probe().guess();while(g.probe().view==='guess'){g.hint();tick++;g.step()}paint()}
+        out.pair=g.probe().points.slice(0,2);return out})
+      console.log('Draw and guess:',JSON.stringify(r));assert.deepEqual(r.bad,[]);assert.equal(r.end,'end');assert.equal(r.right,8);assert.ok(r.mine>300);assert.ok(r.pair[0]>50&&r.pair[1]>50);await page.close()
+    },
+    async ship(){
+      const page=await game(99)
+      const r=await page.evaluate(()=>{const out=[];for(let level=0;level<3;level++){const p=begin();p.all.level=level;p.begin();let n=0,wait=0
+        // A player who needs a second and a half for every order.
+        while(n++<30*1500){const q=g.probe();if(q.view==='port'){if(q.sector>=12)break;q.next();continue}if(q.view!=='fly')break;const t=q.orders.slice().sort((a,b)=>a.t-b.t)[0];if(t&&++wait>45){wait=0;q.use(t.c,t.to)}tick++;g.step();if(n%200===0)paint()}
+        paint();out.push([g.probe().view,g.probe().sector,g.probe().hull])}
+        // Doing nothing ends the flight.
+        g.probe().begin();for(let n=0;n<30*300&&g.probe().view==='fly';n++){tick++;g.step()}out.push(g.probe().view);return out})
+      console.log('Ship (view, sector, hull):',JSON.stringify(r));for(const q of r.slice(0,3))assert.ok(q[1]>=10);assert.equal(r[3],'end');await page.close()
+    },
+    async phone(){
+      // On an upright phone the boards fill the screen and a touch lands on the field under the finger.
+      const page=await game(93,{viewport:{width:393,height:852},hasTouch:true,isMobile:true})
+      const r=await page.evaluate(()=>{const out={};const tap=(x,y)=>{input(0,x,y,1);input(2,x,y,1)},find=(fn)=>{let at=null;const real=box;box=function(x,y,w,h,...q){if(fn(x,y,w,h))at=[x*scale+ox+w*scale/2,y*scale+oy+h*scale/2];return real(x,y,w,h,...q)};paint();box=real;return at}
+        const p=begin();p.me.land=p.me.land.map(()=>0);p.tool('road');let n=0;out.city=find((x,y,w,h)=>w===38&&h===38&&n++===47);tap(...out.city);out.built=Object.keys(p.me.b)
+        out.end=boardEnd();out.height=cv.height;return out})
+      assert.deepEqual(r.built,['47']);assert.ok(r.height-r.end<80);await page.close()
+      for(const [i,w] of [[94,32],[96,46]]){const p=await game(i,{viewport:{width:375,height:667},hasTouch:true,isMobile:true});const hit=await p.evaluate(([i,w])=>{const q=begin();let k=0,at=null;const me=q.me,free=[...Array(q.W*q.H).keys()].find(n=>n>40&&(i===94?!me.land[n]&&q.nodeAt(n)<0:!me.ore[n]&&!q.isHub(n)));const real=box;box=function(x,y,a,b,...z){if(a===w+(i===94?.5:0)&&b===a&&k++===free)at=[x*scale+ox+a*scale/2,y*scale+oy+b*scale/2];return real(x,y,a,b,...z)};paint();box=real;input(0,at[0],at[1],1);input(2,at[0],at[1],1);return [free,+Object.keys(i===94?me.rail:me.b)[0]]},[i,w]);assert.equal(hit[0],hit[1],'field in '+i);await p.close()}
+      // Every screen of the full-screen games draws without an error, and turning the phone keeps the game.
+      for(const i of [87,88,89,90,91,92,93,94,95,96,97,98,99]){const p=await game(i,{viewport:{width:393,height:852},hasTouch:true,isMobile:true});await p.evaluate(()=>{begin();paint();if(mode==='play')pause();paint();go('play');paint()});await p.setViewportSize({width:852,height:393});await p.evaluate(()=>{resize();paint();go('play');paint()});await p.close()}
+      console.log('Full-screen phone boards OK')
+    },
+    async goals(){
+      const page=await game(93)
+      const r=await page.evaluate(()=>{const out={};begin();out.start=save.lessons&&save.lessons[93]||0;paint();const p=g.probe();p.me.cash=90000;p.me.land=p.me.land.map(()=>0);for(let x=0;x<6;x++)p.build(x+40,'road');notice='';paint();out.road=save.lessons[93];p.build(20,'coal');p.build(21,'water');for(const x of [22,23,24])p.build(x,'home');p.build(60,'work');notice='';paint();out.done=save.lessons[93]
+        p.me.best=320;p.me.cash=90000;p.month();out.goals=checkGoals(93);begin();g.probe().me.best=0;out.kept=checkGoals(93,true);openGoals(93);paint();openGoals();paint();out.mode=mode;out.plays=playCount(93)
+        out.all=goalGames.map(i=>{const s=goalState(i);openGoals(i);paint();return s.length&&s.every(q=>q.now>=0&&q.to>0&&q.text)});return out})
+      console.log('Lessons and achievements:',JSON.stringify({...r,all:r.all.length}));assert.equal(r.start,0);assert.equal(r.road,1);assert.equal(r.done,5);assert.ok(r.goals>=3);assert.ok(r.kept>=3);assert.equal(r.mode,'goals');assert.ok(r.plays>=2);assert.ok(r.all.every(Boolean))
+      // The shelf of new games moves sideways and its cards open games.
+      const home=await page.evaluate(()=>{go('home');pan=0;paint();paint();const y=rails[0][1]+120;input(0,700,y,1);input(1,500,y,1);input(1,300,y,1);input(2,300,y,1);paint();const moved=railPan.new;railPan.new=0;paint();input(0,90,y,1);input(2,90,y,1);return [moved,mode,id]})
+      assert.ok(home[0]>300);assert.deepEqual(home.slice(1),['select',97]);await page.close()
+    },
     async lock(){
       const device=q=>{window.orbitaDevice=q}
       const agent=v=>`Mozilla/5.0 (iPhone; CPU iPhone OS ${v}_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`
@@ -27,7 +79,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
         }
         await page.close()
       }
-      const old=await open({userAgent:agent(10)});assert.deepEqual(await old.evaluate(()=>[87,88,89,90,92].map(isPublic)),[false,false,false,true,true]);assert.equal(await old.evaluate(()=>publicGames.length),91);await old.close()
+      const old=await open({userAgent:agent(10)});assert.deepEqual(await old.evaluate(()=>[87,88,89,90,92].map(isPublic)),[false,false,false,true,true]);assert.equal(await old.evaluate(()=>publicGames.length),94);await old.close()
       console.log('Padlock by device model, its switches and Legacy without 3D OK')
     },
     async rally(){

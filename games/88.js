@@ -6,12 +6,15 @@ games[88]=function(o){
   var planets=[
     {pl:'Zielnik',en:'Verdant',k:['#3f9e5a','#2b6fae','#d8f0e0'],x:0,y:0,z:0,r:34},{pl:'Rdzawka',en:'Rustor',k:['#c0643a','#8d4427','#e8b27a'],x:520,y:60,z:260,r:28},
     {pl:'Lodowiec',en:'Glacia',k:['#bfe3f5','#7fb4dc','#ffffff'],x:-430,y:-50,z:480,r:30},{pl:'Kuźnia',en:'Forge',k:['#6a5a78','#3d344c','#ff9a4a'],x:180,y:-90,z:860,r:32},
-    {pl:'Orbita Prime',en:'Orbita Prime',k:['#d6b65a','#a8843a','#fff0c0'],x:-620,y:110,z:-380,r:40}]
+    {pl:'Orbita Prime',en:'Orbita Prime',k:['#d6b65a','#a8843a','#fff0c0'],x:-620,y:110,z:-380,r:40},
+    {pl:'Neonia',en:'Neonia',k:['#3fd0c0','#26407a','#ff8ad8'],x:760,y:-40,z:-420,r:30},{pl:'Burzowiec',en:'Stormhold',k:['#8a78c8','#4a4a8a','#d8d0ff'],x:-880,y:40,z:220,r:36}]
   // goods: names, base price, and the factor on each planet
-  var goods=[[duo('Żywność','Food'),12,[.6,1.5,1.3,1.35,1.1]],[duo('Woda','Water'),8,[.9,1.7,.5,1.4,1.2]],[duo('Ruda','Ore'),26,[1.3,.6,1.15,1.25,1.2]],[duo('Maszyny','Machines'),60,[1.2,1.15,1.3,.65,1.1]],[duo('Kryształy','Crystals'),120,[1.25,1.1,.7,1.15,1.35]],[duo('Leki','Medicine'),80,[.8,1.3,1.2,1.35,.95]]]
+  var goods=[[duo('Żywność','Food'),12,[.6,1.5,1.3,1.35,1.1,1.45,1.2]],[duo('Woda','Water'),8,[.9,1.7,.5,1.4,1.2,1.3,.7]],[duo('Ruda','Ore'),26,[1.3,.6,1.15,1.25,1.2,1.35,.8]],[duo('Maszyny','Machines'),60,[1.2,1.15,1.3,.65,1.1,.75,1.35]],[duo('Kryształy','Crystals'),120,[1.25,1.1,.7,1.15,1.35,1.45,.85]],[duo('Leki','Medicine'),80,[.8,1.3,1.2,1.35,.95,.7,1.4]]]
   var parts=[[duo('Ładownia','Cargo hold'),5,400],[duo('Silnik','Engine'),5,450],[duo('Lasery','Lasers'),5,500],[duo('Tarcze','Shields'),5,450]]
   function fresh(){return {cash:300,hold:[0,0,0,0,0,0],up:[0,0,0,0],x:0,y:12,z:-70,a:0,p:0,hull:100,shield:50,day:0,job:null,kills:0,trades:0,rank:0,seed:5,flux:seq(30,function(){return 1})}}
   me=bigLoad(88)||fresh()
+  // Progress from before the last planets were added has shorter price lists.
+  while(me.flux.length<planets.length*6)me.flux.push(1)
   function store(){bigSave(88,me)}
   function room(){return 10+me.up[0]*8}
   function load(){return me.hold.reduce(function(a,b){return a+b},0)+(me.job&&me.job.kind==0?me.job.n:0)}
@@ -44,7 +47,7 @@ games[88]=function(o){
   function offers(at){
     var R1=dice(me.seed*3+me.day*31+at*7),out=[]
     for(var i=0;i<3;i++){
-      var to=(at+1+R1(4))%5,d=gap(planets[at],planets[to])
+      var to=(at+1+R1(planets.length-1))%planets.length,d=gap(planets[at],planets[to])
       if(i==2)out.push({kind:1,n:1+R1(2)+F(me.kills/8>3?3:me.kills/8),to:at,pay:0})
       else out.push({kind:0,n:3+R1(4)+me.up[0]*2,to:to,pay:0})
       var q=out[i];q.pay=q.kind?q.n*(130+me.rank*30):R(q.n*d*.085+60);q.left=q.n
@@ -152,15 +155,15 @@ games[88]=function(o){
   }
   o.input=function(t,x,y,a,k){
     if(view!='space')return
+    y-=extra()
     if(t==0){
-      if(x>880-0&&x<=1024||x>806&&x<896&&portrait){}
       if(x>=780&&y>=430&&y<=620){thrust=limit((612-y)/170,0,1);o.slide=k;return}
       if(x>=620&&y>600){fire=k;return}
-      if(x<560&&y>260)stick.down(k,x,y)
+      if(x<560&&y>260)stick.down(k,x,y+extra())
       return
     }
     if(o.slide===k){if(t==1)thrust=limit((612-y)/170,0,1);else o.slide=null;return}
-    if(stick.id===k){if(t==1)stick.move(k,x,y);else stick.up(k);return}
+    if(stick.id===k){if(t==1)stick.move(k,x,y+extra());else stick.up(k);return}
     if(t==2&&fire===k)fire=null
   }
   function mark(x,y,z,color,label){
@@ -170,11 +173,11 @@ games[88]=function(o){
       var u=p[0],v=p[1]
       if(p[2]<0){u=u||.01;v=v||.01}
       var a=M.atan2(v,u)
-      arrow(512+cos(a)*290,400+sin(a)*240,a,color,18)
+      arrow(512+cos(a)*290,f.y+f.h/2-22+sin(a)*(full()?400:240),a,color,18)
     }
   }
   function space(){
-    var z=size3d(),d=dir(me.a,me.p),sh=o.shake?(tick%2?.35:-.35):0,lang=duo('pl','en'),f=frame3d()
+    var z=size3d(),d=dir(me.a,me.p),sh=o.shake?(tick%2?.35:-.35):0,lang=duo('pl','en'),f=frame3d(),E=extra(),mid=full()?f.y+f.h/2-56:372
     var eye={x:me.x-d[0]*9+sh,y:me.y-d[1]*9+2.6,z:me.z-d[2]*9,yaw:me.a,pitch:me.p-.08,fov:1.15,near:.5,far:1600,fog:[.015,.02,.05],light:.34,sunlight:.85,sun:[700,260,-500]}
     S.begin(eye,z[0],z[1])
     S.draw(stars,eye.x,eye.y,eye.z)
@@ -187,24 +190,24 @@ games[88]=function(o){
     if(thrust>.05)[-.4,.4].forEach(function(s){S.draw(flame,me.x+cos(me.a)*s-d[0]*1.5,me.y-d[1]*1.5,me.z-sin(me.a)*s-d[2]*1.5,me.a,me.p,0,.6+thrust*1.3+rand(3)*.1)})
     S.alpha(.75);booms.forEach(function(q){S.draw(spark,q.x,q.y,q.z,0,0,0,q.s*q.t/22)});S.alpha(1)
     show3d(S)
-    dot(512,372,3,mint);c.strokeStyle='rgba(85,239,209,.7)';c.lineWidth=2;c.beginPath();c.arc(512,372,20,0,TA);c.stroke()
+    dot(512,mid,3,mint);c.strokeStyle='rgba(85,239,209,.7)';c.lineWidth=2;c.beginPath();c.arc(512,mid,20,0,TA);c.stroke()
     var t=planets[target]
     mark(t.sx,t.sy,t.sz,gold,t[lang])
     foes.forEach(function(q){mark(q.x,q.y,q.z,red,duo('Pirat','Pirate'))})
     meter(144,92,190,16,me.shield/shieldMax(),'#4aa8ff');meter(144,114,190,16,me.hull/100,me.hull<35?red:mint)
     txt(duo('Tarcza','Shield'),342,101,16,white,'left');txt(duo('Kadłub','Hull'),342,123,16,white,'left')
     if(me.job)txt(jobText(me.job),144,150,18,gold,'left',420)
-    slab(672,88,212,56,t[lang],function(){target=(target+1)%5},null,duo('zmień cel','change target'))
-    stick.draw(250,630)
-    box(818,436,48,176,'rgba(10,18,34,.6)',14);box(824,606-thrust*164,36,M.max(8,thrust*164),gold,10);txt(duo('Gaz','Gas'),842,420,16)
-    dot(700,682,58,fire?red:'rgba(255,90,80,.55)');txt(duo('Ogień','Fire'),700,683,22)
-    if(near!==null)slab(382,640,216,76,duo('Dokuj','Dock'),function(){dock(near)},mint)
+    slab(672,88,212,56,t[lang],function(){target=(target+1)%planets.length},null,duo('zmień cel','change target'))
+    stick.draw(250,630+E)
+    box(818,436+E,48,176,'rgba(10,18,34,.6)',14);box(824,606+E-thrust*164,36,M.max(8,thrust*164),gold,10);txt(duo('Gaz','Gas'),842,420+E,16)
+    dot(700,682+E,58,fire?red:'rgba(255,90,80,.55)');txt(duo('Ogień','Fire'),700,683+E,22)
+    if(near!==null)slab(382,(E?470:640)+E,216,76,duo('Dokuj','Dock'),function(){dock(near)},mint)
   }
   o.draw=function(){
     o.info=duo('Kredyty  ','Credits  ')+me.cash+'    '+ranks[rank()][duo(1,2)]
     if(view=='space')return space()
-    var p=planets[here],lang=duo('pl','en')
-    box(128,78,768,688,'#101a30')
+    var p=planets[here],lang=duo('pl','en'),end=boardEnd(),E=extra()
+    box(128,78,768,end-76,'#101a30')
     box(128,78,768,86,p.k[1]);dot(190,121,32,p.k[0]);dot(180,112,10,p.k[2])
     txt(p[lang],240,110,32,white,'left');txt(duo('Ładownia ','Hold ')+load()+' / '+room()+duo('   Dzień ','   Day ')+me.day,240,144,18,white,'left')
     ;[duo('Handel','Trade'),duo('Zlecenia','Jobs'),duo('Statek','Ship')].forEach(function(q,i){slab(144+i*184,176,176,52,q,function(){tab=i},tab==i?gold:null)})
@@ -212,32 +215,33 @@ games[88]=function(o){
     if(tab==0){
       txt(duo('Cena','Price'),404,252,17,'#8fa6c2');txt(duo('Masz','Owned'),496,252,17,'#8fa6c2')
       goods.forEach(function(q,g){
-        var y=268+g*78,v=cost(g,here),r=v/q[1]
-        box(144,y,736,70,'#1b2b46',12)
+        var P=E?M.min(150,(end-330)/6):78,h=P-8,y=268+g*P,v=cost(g,here),r=v/q[1]
+        box(144,y,736,h,'#1b2b46',12)
+        y+=h/2-35
         txt(q[0],162,y+36,23,white,'left',190);txt(v+'',404,y+36,25,r<.85?mint:r>1.2?red:white);txt(me.hold[g]+'',496,y+36,25)
-        ;[['+1',1],['+5',5],['−1',-1],['−5',-5]].forEach(function(w,i){slab(546+i*83,y+10,76,50,w[0],function(){o.trade(g,w[1])},i<2?null:me.hold[g]?'#7a4a2e':'#2a3346')})
+        ;[['+1',1],['+5',5],['−1',-1],['−5',-5]].forEach(function(w,i){slab(546+i*83,y+35-(h/2-10),76,h-20,w[0],function(){o.trade(g,w[1])},i<2?null:me.hold[g]?'#7a4a2e':'#2a3346')})
       })
-      txt(duo('Zielona cena: tanio, kupuj. Czerwona: drogo, sprzedawaj.','Green price: cheap, buy. Red: high, sell.'),512,750,18,'#afc3dc')
+      txt(duo('Zielona cena: tanio, kupuj. Czerwona: drogo, sprzedawaj.','Green price: cheap, buy. Red: high, sell.'),512,end-22,E?22:18,'#afc3dc')
     }else if(tab==1){
       txt(me.job?duo('Masz zlecenie: ','Your job: ')+jobText(me.job):duo('Wybierz jedno zlecenie.','Choose one job.'),512,262,22,gold,'center',720)
       list.forEach(function(q,i){
-        var y=296+i*112
+        var y=296+i*(E?M.min(180,(end-440)/list.length):112)
         box(144,y,736,100,'#1b2b46',14)
         txt(jobText(q),164,y+34,23,white,'left',500);txt(duo('Nagroda ','Reward ')+q.pay,164,y+70,20,mint,'left')
         slab(716,y+20,146,58,duo('Przyjmij','Accept'),function(){if(me.job)return say('Najpierw skończ obecne zlecenie.');if(!q.kind&&load()+q.n>room())return say('Ładownia jest pełna.');me.job=q;list.splice(i,1);store()},me.job?null:gold)
       })
-      if(me.job)slab(372,652,280,58,duo('Porzuć zlecenie','Drop the job'),function(){me.job=null;store()})
+      if(me.job)slab(372,end-112,280,58,duo('Porzuć zlecenie','Drop the job'),function(){me.job=null;store()})
     }else{
       parts.forEach(function(q,i){
-        var lv=me.up[i],v=q[2]*(lv+1),y=262+i*88
+        var lv=me.up[i],v=q[2]*(lv+1),y=262+i*(E?M.min(170,(end-430)/parts.length):88)
         box(144,y,736,78,'#1b2b46',14);txt(q[0],164,y+40,23,white,'left')
         seq(5,function(n){box(360+n*38,y+28,30,22,n<lv?gold:'#31425f',6)})
         slab(648,y+12,216,54,lv<5?duo('Ulepsz ','Upgrade ')+v:duo('Maksimum','Maximum'),lv<5?function(){if(me.cash<v)return say('Za mało pieniędzy.');me.cash-=v;me.up[i]++;me.shield=shieldMax();sound('point');store()}:null,lv<5&&me.cash>=v?mint:null)
       })
       var fix=(100-me.hull)*3
-      txt(duo('Kadłub ','Hull ')+R(me.hull)+'%',164,650,23,white,'left')
-      if(fix>0)slab(648,622,216,54,duo('Napraw ','Repair ')+R(fix),function(){if(me.cash<fix)return say('Za mało pieniędzy.');me.cash-=R(fix);me.hull=100;sound('point');store()},gold)
-      txt(duo('Pokonani piraci ','Pirates defeated ')+me.kills+duo('     Transakcje ','     Trades ')+me.trades,512,722,20,'#afc3dc')
+      txt(duo('Kadłub ','Hull ')+R(me.hull)+'%',164,end-114,23,white,'left')
+      if(fix>0)slab(648,end-142,216,54,duo('Napraw ','Repair ')+R(fix),function(){if(me.cash<fix)return say('Za mało pieniędzy.');me.cash-=R(fix);me.hull=100;sound('point');store()},gold)
+      txt(duo('Pokonani piraci ','Pirates defeated ')+me.kills+duo('     Transakcje ','     Trades ')+me.trades,512,end-42,20,'#afc3dc')
     }
   }
   if(me.at!==undefined&&me.at!==null){here=me.at;list=offers(here);view='station'}

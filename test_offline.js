@@ -41,7 +41,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
       const page=await open();await page.evaluate(()=>paint());await page.screenshot({path:'home-new-review.png'})
       // Favourites come first and stay after a restart.
       await page.evaluate(()=>{const w=(1024-52)/3;toggleFavourite(83);paint()});assert.equal(await page.evaluate(()=>listedGames()[0]),83)
-      const star=await page.evaluate(()=>{const b=buttons.filter(q=>Math.abs(q[2]-54)<1&&Math.abs(q[3]-50)<1)[1];return [b[0]+20,b[1]+20]});await page.mouse.click(star[0],star[1]);await page.waitForTimeout(80)
+      const star=await page.evaluate(()=>{pan=600;speedY=0;paint();const b=buttons.filter(q=>Math.abs(q[2]-54)<1&&Math.abs(q[3]-50)<1)[1];return [b[0]+20,b[1]+20]});await page.mouse.click(star[0],star[1]);await page.waitForTimeout(80)
       assert.equal(await page.evaluate(()=>save.fav.length+mode),'2home');await page.reload();await page.waitForFunction(()=>menuReady&&window.loaded===1);assert.equal(await page.evaluate(()=>save.fav.length),2)
       await page.evaluate(()=>{window.onblur=null;paint()});await page.screenshot({path:'home-favourites-review.png'})
       // The game of the day: the same board twice, stars, days in a row, and the next day another game.

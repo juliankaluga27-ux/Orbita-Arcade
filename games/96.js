@@ -3,12 +3,12 @@ games[96]=function(o){
   var W=16,H=12,T=47,X0=136,Y0=84,lang=english()?1:0,me,tool='belt',dir=0,drag=null,last=null,info=null,speed=1,page=0
   var steps=[1,W,-1,-W],angle=[0,PI/2,PI,-PI/2]
   // name, colour, value, shape
-  var items={ironore:[['Ruda żelaza','Iron ore'],'#7f8ea8',1,0],copperore:[['Ruda miedzi','Copper ore'],'#d07a3a',1,0],coal:[['Węgiel','Coal'],'#2b2f3a',1,0],iron:[['Żelazo','Iron'],'#cfd8e6',3,1],copper:[['Miedź','Copper'],'#f0985a',3,1],steel:[['Stal','Steel'],'#8fb4e0',9,1],gear:[['Zębatka','Gear'],'#b8c2d2',8,2],wire:[['Przewód','Wire'],'#ffb36a',2,3],chip:[['Układ','Circuit'],'#4fc07a',16,4],motor:[['Silnik','Motor'],'#e0604c',34,5],panel:[['Panel','Solar panel'],'#4a7fe0',48,4],robot:[['Robot','Robot'],'#ffd24a',120,6]}
+  var items={ironore:[['Ruda żelaza','Iron ore'],'#7f8ea8',1,0],copperore:[['Ruda miedzi','Copper ore'],'#d07a3a',1,0],coal:[['Węgiel','Coal'],'#2b2f3a',1,0],iron:[['Żelazo','Iron'],'#cfd8e6',3,1],copper:[['Miedź','Copper'],'#f0985a',3,1],steel:[['Stal','Steel'],'#8fb4e0',9,1],gear:[['Zębatka','Gear'],'#b8c2d2',8,2],wire:[['Przewód','Wire'],'#ffb36a',2,3],chip:[['Układ','Circuit'],'#4fc07a',16,4],motor:[['Silnik','Motor'],'#e0604c',34,5],panel:[['Panel','Solar panel'],'#4a7fe0',48,4],robot:[['Robot','Robot'],'#ffd24a',120,6],battery:[['Bateria','Battery'],'#8ae05a',22,5],drone:[['Dron','Drone'],'#ff8ad8',190,6]}
   // what goes in, what comes out, time
-  var recipes={gear:[{iron:2},1,40],wire:[{copper:1},2,26],chip:[{iron:1,wire:3},1,60],motor:[{gear:1,wire:2,steel:1},1,90],panel:[{chip:1,copper:2,steel:1},1,100],robot:[{chip:2,motor:1,steel:1},1,150]}
+  var recipes={gear:[{iron:2},1,40],wire:[{copper:1},2,26],chip:[{iron:1,wire:3},1,60],motor:[{gear:1,wire:2,steel:1},1,90],panel:[{chip:1,copper:2,steel:1},1,100],robot:[{chip:2,motor:1,steel:1},1,150],battery:[{copper:2,coal:2},1,70],drone:[{battery:1,motor:1,chip:1},1,170]}
   var makes={belt:[['Taśma','Belt'],2],drill:[['Wiertnica','Drill'],30],oven:[['Piec','Furnace'],45],arm:[['Ramię','Arm'],20],shop:[['Montaż','Assembler'],80],split:[['Rozdzielacz','Splitter'],15],box:[['Magazyn','Chest'],25]}
   // orders: item, amount, reward, what opens
-  var orders=[['ironore',15,60,['oven']],['iron',20,120,['arm']],['copper',20,140,['shop','gear']],['gear',20,220,['wire','split']],['wire',40,260,['chip','box']],['chip',20,420,['steel']],['steel',25,520,['motor']],['motor',15,800,['panel']],['panel',15,1100,['robot']],['robot',10,2500,['fast']],['robot',60,6000,[]]]
+  var orders=[['ironore',15,60,['oven']],['iron',20,120,['arm']],['copper',20,140,['shop','gear']],['gear',20,220,['wire','split']],['wire',40,260,['chip','box']],['chip',20,420,['steel']],['steel',25,520,['motor']],['motor',15,800,['panel']],['panel',15,1100,['robot']],['robot',10,2500,['fast']],['robot',60,6000,['battery']],['battery',25,3500,['drone']],['drone',20,12000,[]]]
   function fresh(){
     var R1=dice(1+rand(9999)),ore={},hub=F(H/2)*W+W-3
     ;[['ironore',3,2],['ironore',8,9],['copperore',3,9],['copperore',9,2],['coal',5,6]].forEach(function(q){var cx=limit(q[1]+R1(3)-1,1,W-5),cy=limit(q[2]+R1(3)-1,1,H-2);for(var i=0;i<W*H;i++)if(dist(i%W-cx,F(i/W)-cy)<1.5+R1()*.35&&!ore[i])ore[i]=q[0]})
@@ -17,6 +17,8 @@ games[96]=function(o){
   }
   function hubs(h){return [h,h+1,h-W,h-W+1]}
   me=bigLoad(96)||fresh()
+  // Factories that had finished every earlier order go on with the new ones.
+  if(me.order>10)me.open.battery=1
   function store(){bigSave(96,me)}
   function isHub(i){return hubs(me.hub).indexOf(i)>=0}
   function next(i,d){var x=i%W,y=F(i/W);if(d==0&&x==W-1||d==2&&x==0||d==1&&y==H-1||d==3&&y==0)return -1;return i+steps[d]}
@@ -129,7 +131,17 @@ games[96]=function(o){
     if(tick%150==0)store()
     if(speed)dirty=true
   }
-  function field(x,y){var i=F((x-X0)/T),j=F((y-Y0)/T);return i<0||j<0||i>=W||j>=H?-1:j*W+i}
+  // On an upright phone the map is turned, so its long side fills the screen.
+  function col(i){return full()?F(i/W):i%W}
+  function row(i){return full()?i%W:F(i/W)}
+  function turn(d){return full()?PI/2-angle[d]:angle[d]}
+  function spread(){return mapZone(X0,Y0,H*T,W*T,340)}
+  function field(x,y){
+    if(full()){var p=unzone(spread(),x,y);x=p[0];y=p[1]}
+    var i=F((x-X0)/T),j=F((y-Y0)/T)
+    if(full()){var z=i;i=j;j=z}
+    return i<0||j<0||i>=W||j>=H?-1:j*W+i
+  }
   o.input=function(t,x,y){
     if(info!==null)return
     var i=field(x,y)
@@ -167,16 +179,21 @@ games[96]=function(o){
     else{box(x-s*.34,y-s*.1,s*.68,s*.5,col,3);box(x-s*.25,y-s*.48,s*.5,s*.36,white,3);dot(x-s*.1,y-s*.3,s*.07,navy);dot(x+s*.1,y-s*.3,s*.07,navy)}
   }
   o.draw=function(){
-    var i,x,y,b
+    var end=boardEnd()
     o.info=duo('Pieniądze ','Money ')+me.cash
-    box(128,78,768,690,'#16202f')
+    box(128,78,768,end-74,'#16202f')
+    if(full()){var z=spread();zone(z.x,z.y,z.k,z.sx,z.sy,map);panel(z.end+6,end)}else{map();panel()}
+    if(info!==null)middle(130,560,choice)
+  }
+  function map(){
+    var i,x,y
     for(i=0;i<W*H;i++){
-      x=X0+i%W*T;y=Y0+F(i/W)*T
+      x=X0+col(i)*T;y=Y0+row(i)*T
       box(x,y,T-1,T-1,(i+F(i/W))%2?'#2a3a4c':'#2d3e51')
       if(me.ore[i]){var k=items[me.ore[i]][1];dot(x+14,y+16,7,k);dot(x+31,y+20,8,k);dot(x+20,y+33,7,k)}
     }
     Object.keys(me.b).forEach(function(q){
-      var b=me.b[q],x=X0+q%W*T,y=Y0+F(q/W)*T,X=x+23,Y=y+23,a=angle[b.d]
+      var b=me.b[q],x=X0+col(q)*T,y=Y0+row(q)*T,X=x+23,Y=y+23,a=turn(b.d)
       if(b.k=='belt'||b.k=='split'){
         box(x+1,y+1,T-3,T-3,b.k=='split'?'#6a5a8a':'#4a5568',5)
         c.save();c.translate(X,Y);c.rotate(a);var s=speed?(me.time*.8)%15:0;c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=3;for(var n=-1;n<2;n++){var z=n*15+s-7;if(A(z)>18)continue;c.beginPath();c.moveTo(z-4,-8);c.lineTo(z+4,0);c.lineTo(z-4,8);c.stroke()}c.restore()
@@ -194,35 +211,49 @@ games[96]=function(o){
     })
     // Items move on top of the belts.
     Object.keys(me.b).forEach(function(q){
-      var b=me.b[q],x=X0+q%W*T+23,y=Y0+F(q/W)*T+23
-      if(b.k=='arm'&&b.hold){var a=angle[b.d],u=(b.a||0)*2-1,ax=x+cos(a)*u*30,ay=y+sin(a)*u*30;if(A(u)<.5){ax+=sin(a)*12;ay-=cos(a)*12}thing(b.hold,ax,ay,18)}
+      var b=me.b[q],x=X0+col(q)*T+23,y=Y0+row(q)*T+23
+      if(b.k=='arm'&&b.hold){var a=turn(b.d),u=(b.a||0)*2-1,ax=x+cos(a)*u*30,ay=y+sin(a)*u*30;if(A(u)<.5){ax+=sin(a)*12;ay-=cos(a)*12}thing(b.hold,ax,ay,18)}
       if(!b.item)return
-      var p=b.p,fx=b.from>=0?(b.from%W-q%W):-(steps[b.d]%W),fy=b.from>=0?F(b.from/W)-F(q/W):0,ix,iy
-      if(p<.5){ix=x+fx*T*(.5-p);iy=y+fy*T*(.5-p)}else{ix=x+cos(angle[b.d])*T*(p-.5);iy=y+sin(angle[b.d])*T*(p-.5)}
+      var p=b.p,fx=b.from>=0?col(b.from)-col(q):0,fy=b.from>=0?row(b.from)-row(q):0,ix,iy
+      if(p<.5){ix=x+fx*T*(.5-p);iy=y+fy*T*(.5-p)}else{ix=x+cos(turn(b.d))*T*(p-.5);iy=y+sin(turn(b.d))*T*(p-.5)}
       thing(b.item,ix,iy,20)
     })
-    var hx=X0+(me.hub%W)*T,hy=Y0+(F(me.hub/W)-1)*T
-    box(hx+2,hy+2,T*2-5,T*2-5,'#23806a',14,mint);txt(duo('Centrala','Hub'),hx+46,hy+30,18);var q=orders[me.order]
+    var hx=X0+col(me.hub-W)*T,hy=Y0+row(me.hub-W)*T
+    box(hx+2,hy+2,T*2-5,T*2-5,'#23806a',14,mint);var q=orders[me.order];txt(duo('Centrala','Hub'),hx+46,hy+30,18)
     if(q)thing(q[0],hx+46,hy+62,30);else txt('★',hx+46,hy+62,34,gold)
+  }
+  function panel(top,end){
+    var q=orders[me.order]
+    var list=['belt','drill','oven','arm','shop','split','box'],keys=list.map(function(k){var can=me.open[k];return [can?makes[k][0][lang]:'?',function(){if(!can)return say('Odblokujesz to, wykonując zamówienia.');tool=k},tool==k?gold:can?null:'#232c3e',can?makes[k][1]+'':duo('zamów.','orders')]})
+    function pace(){speed=speed==1?3:speed==3?0:1}
+    if(top){
+      box(132,top,760,66,'#22314a',12)
+      if(q){thing(q[0],166,top+33,36);txt(duo('Zamówienie ','Order ')+(me.order+1)+': '+items[q[0]][0][lang]+'  '+me.got+' / '+q[1],196,top+22,24,white,'left',500);txt(duo('premia ','bonus ')+q[2],880,top+22,22,gold,'right',180);meter(196,top+44,684,10,me.got/q[1],mint)}
+      else txt(duo('Wszystkie zamówienia wykonane! Sprzedano za ','All orders complete! Sold for ')+me.sold,512,top+33,24,gold,'center',740)
+      var h=M.min(96,(end-top-74)/3)
+      keyRows(keys.concat([[duo('Kierunek','Direction'),function(){dir=(dir+1)%4}],[duo('Usuń','Erase'),function(){tool='clear'},tool=='clear'?gold:null],[duo('Info','Info'),function(){tool='look'},tool=='look'?gold:null],[speed==1?'▶':speed==3?'▶▶':duo('Pauza','Paused'),pace,speed?mint:null]]),4,top+74,end)
+      box(132+3*190,top+74+h,183,h-7,'#304568',12,'rgba(255,255,255,.28)');arrow(132+3*190+91,top+74+h*1.5-3,turn(dir),gold,24)
+      return
+    }
     box(132,652,760,34,'#22314a',9)
     if(q){thing(q[0],154,669,22);txt(duo('Zamówienie ','Order ')+(me.order+1)+': '+items[q[0]][0][lang]+'  '+me.got+' / '+q[1],174,670,18,white,'left',330);txt(duo('premia ','bonus ')+q[2]+(q[3].length?duo('   nowe: ','   new: ')+q[3].map(function(k){return k=='fast'?duo('szybsze taśmy','faster belts'):makes[k]?makes[k][0][lang]:items[k][0][lang]}).join(', '):''),880,670,16,gold,'right',370)}
     else txt(duo('Wszystkie zamówienia wykonane! Sprzedano za ','All orders complete! Sold for ')+me.sold,512,670,18,gold)
-    var list=['belt','drill','oven','arm','shop','split','box']
-    list.forEach(function(k,i){var can=me.open[k];slab(132+i*81,690,77,74,can?makes[k][0][lang]:'?',function(){if(!can)return say('Odblokujesz to, wykonując zamówienia.');tool=k},tool==k?gold:can?null:'#232c3e',can?makes[k][1]+'':duo('zamów.','orders'))})
+    keys.forEach(function(q,i){slab(132+i*81,690,77,74,q[0],q[1],q[2],q[3])})
     box(699,690,50,74,'#304568',12);arrow(724,727,angle[dir],gold,18);hit(699,690,50,74,function(){dir=(dir+1)%4})
     slab(753,690,68,35,duo('Usuń','Erase'),function(){tool='clear'},tool=='clear'?gold:null);slab(753,729,68,35,duo('Info','Info'),function(){tool='look'},tool=='look'?gold:null)
-    slab(825,690,67,74,speed==1?'▶':speed==3?'▶▶':'II',function(){speed=speed==1?3:speed==3?0:1},speed?mint:null)
-    if(info!==null){
-      b=me.b[info];if(!b){info=null;return}
+    slab(825,690,67,74,speed==1?'▶':speed==3?'▶▶':'II',pace,speed?mint:null)
+  }
+  function choice(){
+    var b=me.b[info]
+    if(!b){info=null;return}
       box(188,130,648,430,fade,24,'#8894bb');txt(duo('Co ma robić ten montaż?','What should this assembler make?'),512,166,24,gold)
       Object.keys(recipes).forEach(function(k,i){
-        var can=me.open[k],y=194+i*50,r=recipes[k]
-        box(208,y,608,45,b.r==k?'#2f6a4a':can?'#304568':'#232c3e',10)
-        if(!can)return txt(duo('jeszcze zamknięte','still locked'),512,y+23,17,'#7d8ba3')
-        thing(k,234,y+22,26);txt(items[k][0][lang]+(r[1]>1?' ×'+r[1]:''),256,y+23,19,white,'left');txt(Object.keys(r[0]).map(function(z){return r[0][z]+' × '+items[z][0][lang]}).join(',  '),800,y+23,16,gold,'right',380)
-        hit(208,y,608,45,function(){b.r=k;b.in={};b.job=null;b.out=null;b.left=0;info=null;sound('tap');store()})
+        var can=me.open[k],y=188+i*38,r=recipes[k]
+        box(208,y,608,35,b.r==k?'#2f6a4a':can?'#304568':'#232c3e',10)
+        if(!can)return txt(duo('jeszcze zamknięte','still locked'),512,y+18,16,'#7d8ba3')
+        thing(k,234,y+17,24);txt(items[k][0][lang]+(r[1]>1?' ×'+r[1]:''),256,y+18,18,white,'left');txt(Object.keys(r[0]).map(function(z){return r[0][z]+' × '+items[z][0][lang]}).join(',  '),800,y+18,16,gold,'right',380)
+        hit(208,y,608,35,function(){b.r=k;b.in={};b.job=null;b.out=null;b.left=0;info=null;sound('tap');store()})
       })
       slab(402,500,220,48,duo('Zamknij','Close'),function(){info=null},gold)
-    }
   }
 }

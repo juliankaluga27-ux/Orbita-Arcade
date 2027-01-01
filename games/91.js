@@ -12,14 +12,16 @@ games[91]=function(o){
     fang:['Kieł','Fang',1,1,'a',1,{d:7,w:1},{d:9,w:2}],venom:['Jadowity oddech','Venom Breath',2,1,'p',2,{q:3},{q:4}],boost:['Katalizator','Catalyst',1,1,'s',2,{y:2,k:1},{y:3,k:1}],storm:['Burza ostrzy','Blade Storm',2,1,'a',2,{d:4,n:5},{d:5,n:5}],
     bolt:['Piorun','Bolt',1,2,'a',0,{d:9},{d:12}],ice:['Lodowa tarcza','Ice Shield',1,2,'s',0,{b:7,w:1},{b:9,w:2}],nova:['Nova','Nova',2,2,'a',1,{d:13,all:1},{d:18,all:1}],focus:['Skupienie','Focus',0,2,'s',1,{e:1,c:1,k:1},{e:2,c:1,k:1}],drain:['Wyssanie','Drain',2,2,'a',1,{d:10,h:4},{d:14,h:6}],
     meteor:['Meteor','Meteor',3,2,'a',2,{d:32,k:1},{d:42,k:1}],mirror:['Lustro','Mirror',1,2,'s',1,{b:5,c:1},{b:7,c:2}],wisdom:['Mądrość','Wisdom',1,2,'p',2,{g:1},{g:1,c:2}],frost:['Zamarznięcie','Deep Freeze',2,2,'s',2,{w:3,v:3,all:1},{w:4,v:4,all:1}],
-    bandage:['Bandaż','Bandage',1,-1,'s',1,{h:6,k:1},{h:9,k:1}],charge:['Szarża','Charge',1,-1,'a',1,{d:9,c:1},{d:12,c:1}],breath:['Oddech','Breather',0,-1,'s',1,{c:2,k:1},{c:3,k:1}],trap:['Pułapka','Trap',1,-1,'s',1,{v:2,w:2},{v:3,w:3}],last:['Ostatni cios','Final Blow',2,-1,'a',2,{d:16,v:1},{d:21,v:2}]}
+    bandage:['Bandaż','Bandage',1,-1,'s',1,{h:6,k:1},{h:9,k:1}],charge:['Szarża','Charge',1,-1,'a',1,{d:9,c:1},{d:12,c:1}],breath:['Oddech','Breather',0,-1,'s',1,{c:2,k:1},{c:3,k:1}],trap:['Pułapka','Trap',1,-1,'s',1,{v:2,w:2},{v:3,w:3}],last:['Ostatni cios','Final Blow',2,-1,'a',2,{d:16,v:1},{d:21,v:2}],
+    bastion:['Bastion','Bastion',2,0,'s',2,{b:18,t:2},{b:23,t:3}],fury:['Furia','Fury',1,0,'a',1,{d:4,n:3},{d:5,n:3}],net:['Sieć','Net',1,1,'s',1,{w:2,p:2},{w:3,p:4}],aim:['Celny strzał','Aimed Shot',2,1,'a',1,{d:17},{d:23}],
+    sparks:['Iskry','Sparks',1,2,'a',1,{d:3,n:3},{d:4,n:3}],stars:['Tarcza gwiazd','Star Shield',2,2,'s',1,{b:12,c:1},{b:16,c:2}],sip:['Łyk zdrowia','Healing Sip',0,-1,'s',1,{h:4,k:1},{h:7,k:1}],rush:['Zryw','Rush',0,-1,'s',2,{e:1,k:1},{e:2,k:1}]}
   var heroes=[[duo('Strażniczka','Guardian'),80,'#e0654c',['hit','hit','hit','hit','def','def','def','def','bash','double'],duo('Mocne ciosy i gruby pancerz.','Heavy blows and thick armour.')],[duo('Tropiciel','Ranger'),70,'#4fae6b',['hit','hit','hit','def','def','def','def','dart','dart','roll'],duo('Trucizna i wiele szybkich ataków.','Poison and many quick attacks.')],[duo('Zaklinaczka','Spellbinder'),64,'#7a7cff',['bolt','hit','hit','hit','def','def','def','ice','ice','focus'],duo('Potężna magia i dobieranie kart.','Mighty magic and drawing cards.')]]
-  var relics=[[duo('Podkowa','Horseshoe'),duo('Na początku walki 6 osłony.','6 block at the start of a fight.')],[duo('Stary miecz','Old Sword'),duo('Na początku walki 1 siły.','1 strength at the start of a fight.')],[duo('Latarnia','Lantern'),duo('W pierwszej turze 1 energii więcej.','1 more energy in the first turn.')],[duo('Ciepły chleb','Warm Bread'),duo('Po walce leczysz 6.','Heal 6 after a fight.')],[duo('Worek kupca','Trader Bag'),duo('Więcej monet za walki.','More coins from fights.')],[duo('Jadowity kolec','Venom Spike'),duo('Wrogowie zaczynają z 2 trucizny.','Enemies start with 2 poison.')],[duo('Lupa','Magnifier'),duo('W pierwszej turze 2 karty więcej.','2 more cards in the first turn.')],[duo('Kamienne serce','Stone Heart'),duo('12 zdrowia więcej na stałe.','12 more health for good.')],[duo('Srebrny dzwonek','Silver Bell'),duo('Co 3. tura: 1 energii więcej.','Every 3rd turn: 1 more energy.')],[duo('Kolczuga jeża','Hedgehog Mail'),duo('Atakujący dostaje 2 obrażeń.','Attackers take 2 damage.')],[duo('Zwój','Scroll'),duo('W nagrodę 4 karty do wyboru.','4 reward cards to choose from.')],[duo('Gwiazda','Star'),duo('Pierwszy atak w walce zadaje 8 więcej.','The first attack of a fight deals 8 more.')]]
+  var relics=[[duo('Podkowa','Horseshoe'),duo('Na początku walki 6 osłony.','6 block at the start of a fight.')],[duo('Stary miecz','Old Sword'),duo('Na początku walki 1 siły.','1 strength at the start of a fight.')],[duo('Latarnia','Lantern'),duo('W pierwszej turze 1 energii więcej.','1 more energy in the first turn.')],[duo('Ciepły chleb','Warm Bread'),duo('Po walce leczysz 6.','Heal 6 after a fight.')],[duo('Worek kupca','Trader Bag'),duo('Więcej monet za walki.','More coins from fights.')],[duo('Jadowity kolec','Venom Spike'),duo('Wrogowie zaczynają z 2 trucizny.','Enemies start with 2 poison.')],[duo('Lupa','Magnifier'),duo('W pierwszej turze 2 karty więcej.','2 more cards in the first turn.')],[duo('Kamienne serce','Stone Heart'),duo('12 zdrowia więcej na stałe.','12 more health for good.')],[duo('Srebrny dzwonek','Silver Bell'),duo('Co 3. tura: 1 energii więcej.','Every 3rd turn: 1 more energy.')],[duo('Kolczuga jeża','Hedgehog Mail'),duo('Atakujący dostaje 2 obrażeń.','Attackers take 2 damage.')],[duo('Zwój','Scroll'),duo('W nagrodę 4 karty do wyboru.','4 reward cards to choose from.')],[duo('Gwiazda','Star'),duo('Pierwszy atak w walce zadaje 8 więcej.','The first attack of a fight deals 8 more.')],[duo('Rubin','Ruby'),duo('Co turę 2 osłony.','2 block every turn.')],[duo('Skarbonka','Coin Jar'),duo('Od razu 90 monet.','90 coins at once.')],[duo('Róg','Horn'),duo('Wrogowie zaczynają osłabieni.','Enemies start weakened.')]]
   // name, health, pattern of [kind, value, times], colour, shape
   var foes=[
-    [[duo('Grzybek','Mushroom'),22,[['a',6],['b',5],['a',8]],'#d97a5a',0],[duo('Wrona','Crow'),19,[['a',3,2],['w',1],['a',7]],'#4a5470',1],[duo('Dzik','Boar'),34,[['a',7],['a',10],['b',7]],'#8a6a4a',2],[duo('Ślimak','Snail'),28,[['b',8],['a',9]],'#8fae5a',0]],
-    [[duo('Harpia','Harpy'),44,[['a',6,2],['w',2],['a',14]],'#b06fa0',1],[duo('Kamienny brat','Stone Brother'),58,[['b',12],['a',15],['s',2]],'#8f959f',2],[duo('Zielarz','Herbalist'),42,[['v',2],['a',12],['h',9]],'#5aa08a',0],[duo('Nietoperze','Bats'),38,[['a',4,3],['a',5,3]],'#5d4a78',1]],
-    [[duo('Rycerz cienia','Shadow Knight'),78,[['a',18],['b',16],['a',9,2],['s',3]],'#5a5078',2],[duo('Płomień','Flame'),64,[['a',7,3],['v',2],['a',22]],'#ff7a3c',0],[duo('Oko','Eye'),70,[['w',2],['v',2],['a',24]],'#d8d2f0',1]]]
+    [[duo('Grzybek','Mushroom'),22,[['a',6],['b',5],['a',8]],'#d97a5a',0],[duo('Wrona','Crow'),19,[['a',3,2],['w',1],['a',7]],'#4a5470',1],[duo('Dzik','Boar'),34,[['a',7],['a',10],['b',7]],'#8a6a4a',2],[duo('Ślimak','Snail'),28,[['b',8],['a',9]],'#8fae5a',0],[duo('Jeż','Hedgehog'),25,[['a',5],['s',1],['a',5,2]],'#a08a6a',0]],
+    [[duo('Harpia','Harpy'),44,[['a',6,2],['w',2],['a',14]],'#b06fa0',1],[duo('Kamienny brat','Stone Brother'),58,[['b',12],['a',15],['s',2]],'#8f959f',2],[duo('Zielarz','Herbalist'),42,[['v',2],['a',12],['h',9]],'#5aa08a',0],[duo('Nietoperze','Bats'),38,[['a',4,3],['a',5,3]],'#5d4a78',1],[duo('Kozioł','Goat'),50,[['s',1],['a',11],['b',9],['a',13]],'#b8a890',2]],
+    [[duo('Rycerz cienia','Shadow Knight'),78,[['a',18],['b',16],['a',9,2],['s',3]],'#5a5078',2],[duo('Płomień','Flame'),64,[['a',7,3],['v',2],['a',22]],'#ff7a3c',0],[duo('Oko','Eye'),70,[['w',2],['v',2],['a',24]],'#d8d2f0',1],[duo('Cień','Shade'),68,[['b',14],['a',10,2],['w',1],['a',19]],'#3f3a5a',0]]]
   var elites=[[duo('Stary Niedźwiedź','Old Bear'),74,[['a',11],['s',2],['a',8,2],['b',10]],'#7a5436',2],[duo('Wiedźma','Witch'),112,[['v',2],['a',20],['w',2],['a',8,3]],'#8a4a9a',0],[duo('Kat','Executioner'),160,[['a',26],['s',4],['a',12,2],['b',20]],'#8a2f3a',2]]
   var bosses=[[duo('Król Puszczy','Forest King'),140,[['s',2],['a',15],['a',6,3],['b',16],['v',2]],'#4f8a3c',2],[duo('Smok Skał','Rock Dragon'),170,[['v',1],['a',20],['b',16],['a',6,3],['s',2]],'#c0643a',1],[duo('Pani Nocy','Lady of Night'),235,[['w',2],['a',26],['a',8,4],['b',24],['s',4],['v',3]],'#6a3cc4',0]]
   function store(){all.run=run;bigSave(91,all)}
@@ -63,6 +65,7 @@ games[91]=function(o){
     fight={kind:k,foes:list,draw:shuffle(run.deck.slice()),hand:[],drop:[],e:0,b:0,s:0,w:0,v:0,t:has(9)?2:0,r:0,q:0,g:0,turn:0,sel:-1,wait:0,first:has(11)}
     if(has(1))fight.s=1
     if(has(5))list.forEach(function(q){q.p=2})
+    if(has(14))list.forEach(function(q){q.w=2})
     view='fight';run.stay=null;store();newTurn()
   }
   function take(n){while(n--){if(!fight.draw.length){fight.draw=shuffle(fight.drop);fight.drop=[]}if(!fight.draw.length||fight.hand.length>=9)return;fight.hand.push(fight.draw.pop())}}
@@ -70,7 +73,7 @@ games[91]=function(o){
     var f=fight
     f.turn++
     f.e=3+(f.turn==1&&has(2)?1:0)+(has(8)&&f.turn%3==0?1:0)
-    f.b=(f.turn==1&&has(0)?6:0)+f.r
+    f.b=(f.turn==1&&has(0)?6:0)+(has(12)?2:0)+f.r
     if(f.q)f.foes.forEach(function(q){if(q.hp>0)q.p+=f.q})
     take(5+f.g+(f.turn==1&&has(6)?2:0));f.sel=-1
   }
@@ -131,7 +134,7 @@ games[91]=function(o){
     return out.map(function(q){return rand(8-run.act*2)==0?q+'+':q})
   }
   function newRelic(){var left=relics.map(function(q,i){return i}).filter(function(i){return !has(i)});return left.length?left[rand(left.length)]:-1}
-  function gainRelic(n){if(n<0)return;run.relics.push(n);if(n==7){run.max+=12;run.hp+=12}note=duo('Artefakt: ','Relic: ')+relics[n][0]+'. '+relics[n][1]}
+  function gainRelic(n){if(n<0)return;run.relics.push(n);if(n==7){run.max+=12;run.hp+=12}if(n==13)run.gold+=90;note=duo('Artefakt: ','Relic: ')+relics[n][0]+'. '+relics[n][1]}
   function wonFight(){
     var k=fight.kind,g=(k=='boss'?90:k=='elite'?45:16)+rand(12)+(has(4)?12:0)
     note='';run.gold+=g
@@ -156,7 +159,9 @@ games[91]=function(o){
     [duo('Stara studnia błyszczy od monet. Woda jest lodowata.','An old well glitters with coins. The water is ice cold.'),[duo('Sięgnij: +70 monet, −9 zdrowia','Reach in: +70 coins, −9 health'),function(){run.gold+=70;run.hp=M.max(1,run.hp-9)}],[duo('Odejdź','Walk away'),function(){}]],
     [duo('Kapliczka w lesie prosi o dar.','A forest shrine asks for a gift.'),[duo('Oddaj kartę na zawsze','Give a card for good'),function(){return 'remove'}],[duo('Zostaw 30 monet: +6 zdrowia na stałe','Leave 30 coins: +6 health for good'),function(){if(run.gold<30){say('Za mało monet.');return 'stay'}run.gold-=30;run.max+=6;run.hp+=6}]],
     [duo('Na drodze leży skrzynia. Coś w niej tyka.','A chest lies on the road. Something ticks inside.'),[duo('Otwórz: artefakt, −12 zdrowia','Open: a relic, −12 health'),function(){run.hp=M.max(1,run.hp-12);gainRelic(newRelic());say(note)}],[duo('Nie ryzykuj','Do not risk it'),function(){}]],
-    [duo('Mistrz szermierki proponuje trening.','A fencing master offers training.'),[duo('Trenuj: ulepsz kartę za 25 monet','Train: upgrade a card for 25 coins'),function(){if(run.gold<25){say('Za mało monet.');return 'stay'}run.gold-=25;return 'upgrade'}],[duo('Odpocznij: +8 zdrowia','Rest: +8 health'),function(){run.hp=M.min(run.max,run.hp+8)}]]]
+    [duo('Mistrz szermierki proponuje trening.','A fencing master offers training.'),[duo('Trenuj: ulepsz kartę za 25 monet','Train: upgrade a card for 25 coins'),function(){if(run.gold<25){say('Za mało monet.');return 'stay'}run.gold-=25;return 'upgrade'}],[duo('Odpocznij: +8 zdrowia','Rest: +8 health'),function(){run.hp=M.min(run.max,run.hp+8)}]],
+    [duo('Zagubiony jeżyk nie może znaleźć domu.','A lost little hedgehog cannot find its home.'),[duo('Pomóż: +40 monet od rodziny','Help: +40 coins from the family'),function(){run.gold+=40}],[duo('Daj mu jeść: +4 zdrowia na stałe','Feed it: +4 health for good'),function(){run.max+=4;run.hp+=4}]],
+    [duo('Stary most trzeszczy. Obok jest długa ścieżka.','An old bridge creaks. There is a long path next to it.'),[duo('Biegnij mostem: artefakt, −16 zdrowia','Run across: a relic, −16 health'),function(){run.hp=M.max(1,run.hp-16);gainRelic(newRelic());say(note)}],[duo('Ścieżką: znajdujesz 20 monet','Take the path: you find 20 coins'),function(){run.gold+=20}]]]
   function pickCard(kind){choice={pick:kind,page:0};view='deck';run.stay='deck';run.choice=choice;store()}
   function takeCard(i){
     var q=run.deck[i]
@@ -247,7 +252,19 @@ games[91]=function(o){
   o.draw=function(){
     var i,f=fight
     o.info=run?duo('Akt ','Act ')+(run.act+1)+duo('   Piętro ','   Floor ')+run.floor:duo('Najdalej: ','Furthest: ')+all.best
-    box(128,78,768,690,'#1a2136')
+    var E=extra(),end=boardEnd()
+    box(128,78,768,690+E,'#1a2136')
+    if(view=='hero'&&E){
+      txt(duo('Wybierz bohatera','Choose a hero'),512,126,42,gold)
+      heroes.forEach(function(q,i){
+        var h=M.min(400,(end-290)/3),y=170+i*h,m=y+(h-18)/2
+        box(144,y,736,h-18,'#243150',24,q[2]);dot(256,m,84,q[2]);dot(256,m-14,48,'#ffdfc0');c.fillStyle=q[2];c.beginPath();c.arc(256,m-26,52,PI,TA);c.fill();dot(241,m-8,5.5,navy);dot(271,m-8,5.5,navy)
+        txt(q[0],376,m-h*.3,38,white,'left',300);txt('❤ '+q[1],856,m-h*.3,28,'#ff8f8a','right');lines(q[4],376,m-h*.13,470,25,'#c9d6ea','left')
+        txt(duo('Wygrane: ','Wins: ')+all.wins[i],376,m+h*.27,25,mint,'left');slab(640,m+h*.27-36,216,72,duo('Graj','Play'),function(){begin(i)},gold)
+      })
+      lines(duo('Przejdź trzy akty. Po każdej walce dokładasz kartę do talii. Zapis robi się sam.','Get through three acts. After every fight you add a card to your deck. Progress saves itself.'),512,end-84,720,24,'#afc3dc')
+      return
+    }
     if(view=='hero'){
       txt(duo('Wybierz bohatera','Choose a hero'),512,130,36,gold)
       heroes.forEach(function(q,i){
@@ -260,17 +277,45 @@ games[91]=function(o){
       lines(duo('Przejdź trzy akty. Po każdej walce dokładasz kartę do talii. Zapis robi się sam.','Get through three acts. After every fight you add a card to your deck. Progress saves itself.'),512,660,700,20,'#afc3dc')
       return
     }
-    if(view=='over'){
+    if(view=='over')return middle(210,540,function(){
       box(198,210,628,330,fade,26,'#8894bb');txt(choice.won?duo('Świt wrócił do krainy!','Dawn returns to the land!'):duo('Koniec wyprawy','The journey ends'),512,290,38,choice.won?gold:white,'center',590);txt(duo('Piętra: ','Floors: ')+choice.floor+duo('     Rekord: ','     Best: ')+all.best,512,352,25)
-      slab(372,430,280,66,duo('Nowa wyprawa','New journey'),function(){view='hero'},gold);return
-    }
+      slab(372,430,280,66,duo('Nowa wyprawa','New journey'),function(){view='hero'},gold)
+    })
     if(view=='fight'&&f){
-      box(128,78,768,400,['#4f7f5a','#6a5a50','#3a2f58'][run.act]);box(128,330,768,148,['#3d6646','#50443c','#2a2244'][run.act])
+      // On a phone the battlefield is taller and the hand lies in two rows of larger cards.
+      var hand=E?M.min(500,(end-78)*.42):0,dy=E?(end-hand-478)*.55:0
+      box(128,78,768,690+E,['#4f7f5a','#6a5a50','#3a2f58'][run.act]);box(128,330+dy,768,440+E-dy,['#3d6646','#50443c','#2a2244'][run.act])
       bar()
+      zone(128,78+dy,1,128,78,function(){field(f)})
+      if(hurt)box(128,78,768,690+E,'rgba(255,50,50,'+hurt/40+')')
+      if(E)handTall(f,end-hand-84,end);else handWide(f)
+      zone(128,78+dy,1,128,78,function(){pops.forEach(function(q){txt(q.s,q.x,q.y-(26-q.t)*1.6,30,q.k)})})
+      return
+    }
+    bar()
+    if(view=='map')return path(end)
+    if(view=='reward')middle(200,690,screens);else if(view=='deck')middle(170,730,screens);else middle(190,720,screens)
+  }
+  function handTall(f,top,end){
+    box(128,top,768,end-top+6,'#141b2d')
+    dot(178,top+42,34,'#e0a52c');txt(f.e+'',178,top+43,32,navy)
+    txt(duo('Dobieranie ','Draw ')+f.draw.length+duo('   Odrzucone ','   Discard ')+f.drop.length,228,top+26,20,'#8fa6c2','left',380)
+    txt(f.sel>=0?duo('Dotknij wroga albo karty jeszcze raz.','Tap an enemy or the card again.'):duo('Wybierz kartę.','Choose a card.'),228,top+58,21,white,'left',390)
+    slab(634,top+10,250,66,duo('Koniec tury','End turn'),function(){if(!f.wait)foeTurn()},f.e&&f.hand.some(function(q){return card(q)[2]<=f.e})?null:gold)
+    var n=f.hand.length,per=n>6?5:3,rows=n>per?2:1,space=(end-top-96)/rows,w=M.min(736/per-10,(space-10)/1.38)
+    f.hand.forEach(function(q,i){
+      var r=F(i/per),count=M.min(per,n-r*per),x=512+(i%per-(count-1)/2)*(w+10)-w/2,y=top+90+r*space,on=i==f.sel
+      face(q,x,y-(on?8:0),w,on,!on&&card(q)[2]>f.e)
+      hit(x,y,w,w*1.38,function(){if(on)return useCard(f,i);if(card(q)[2]>f.e)return say('Za mało energii.');f.sel=i})
+    })
+  }
+  // A second tap plays the card, unless it still needs a target.
+  function useCard(f,s){var e=fx(f.hand[s]),alive=f.foes.filter(function(q){return q.hp>0}).length;if(alive==1||e.all||card(f.hand[s])[4]!='a'&&!e.w&&!e.v&&!e.p&&!e.y)o.play(s);else f.sel=-1}
+  function field(f){
       f.foes.forEach(function(q,i){
         var x=px(i),m=q.plan[q.at],big=f.kind!='fight'
         if(q.hp<=0)return
-        shapeFoe(q,x+20,300,big?1.7:1.25)
+        shapeFoe(q,x+20,300,(big?1.7:1.25)*(extra()?1.2:1))
         var label=m[0]=='a'?intent(q)+(m[2]?'×'+m[2]:''):m[0]=='b'?m[1]+'':m[0]=='h'?'+'+m[1]:m[0]=='s'?'↑':'↓'
         box(x-26,172,92,34,m[0]=='a'?'#a8342c':m[0]=='b'?'#2f6a9e':'#6a4aa0',10);txt((m[0]=='a'?duo('atak ','hits '):m[0]=='b'?duo('blok ','block '):m[0]=='h'?duo('leczy ','heals '):m[0]=='s'?duo('siła ','power '):duo('czar ','curse '))+label,x+20,190,16,white,'center',86)
         txt(q.n,x+20,222,17,white,'center',200)
@@ -285,7 +330,8 @@ games[91]=function(o){
       if(f.b){box(150,386,66,34,'#2f6a9e',10);txt(f.b+'',183,404,22)}
       var own=[];if(f.s)own.push(duo('siła ','strength ')+f.s);if(f.t)own.push(duo('kolce ','thorns ')+f.t);if(f.r)own.push(duo('pancerz ','armour ')+f.r);if(f.w)own.push(duo('osłabienie ','weak ')+f.w);if(f.v)own.push(duo('podatność ','vulnerable ')+f.v)
       txt(own.join('   '),144,452,17,gold,'left',520)
-      if(hurt)box(128,78,768,690,'rgba(255,50,50,'+hurt/40+')')
+  }
+  function handWide(f){
       box(128,478,768,290,'#141b2d')
       dot(178,522,34,'#e0a52c');txt(f.e+'',178,523,32,navy)
       txt(duo('Dobieranie ','Draw ')+f.draw.length+duo('   Odrzucone ','   Discard ')+f.drop.length,232,512,17,'#8fa6c2','left')
@@ -297,24 +343,25 @@ games[91]=function(o){
         if(i==f.sel)return
         face(q,x,y,w,false,card(q)[2]>f.e);hit(x,y,gap&&i<n-1?gap:w,178,function(){if(card(q)[2]>f.e)return say('Za mało energii.');f.sel=i})
       })
-      if(f.sel>=0){var x=512-(gap*(n-1)+w)/2+f.sel*gap,s=f.sel;face(f.hand[s],x-6,560,w+12,true);hit(x-6,560,w+12,200,function(){var e=fx(f.hand[s]),alive=f.foes.filter(function(q){return q.hp>0}).length;if(alive==1||e.all||card(f.hand[s])[4]!='a'&&!e.w&&!e.v&&!e.p&&!e.y)o.play(s);else f.sel=-1})}
-      pops.forEach(function(q){txt(q.s,q.x,q.y-(26-q.t)*1.6,30,q.k)})
-      return
-    }
-    bar()
-    if(view=='map'){
-      txt([duo('Puszcza','The Forest'),duo('Góry','The Mountains'),duo('Zamek Nocy','Night Castle')][run.act],512,190,28,gold)
-      var open=targets(),pos=function(r,i){return [512+(i-(run.map[r].length-1)/2)*150+(r%2?18:-18),716-r*68]}
+      if(f.sel>=0){var x=512-(gap*(n-1)+w)/2+f.sel*gap,s=f.sel;face(f.hand[s],x-6,560,w+12,true);hit(x-6,560,w+12,200,function(){useCard(f,s)})}
+  }
+  function path(end){
+      var big=end>764,step=big?M.min(150,(end-375)/(run.map.length-1)):68,size=big?1.35:1
+      txt([duo('Puszcza','The Forest'),duo('Góry','The Mountains'),duo('Zamek Nocy','Night Castle')][run.act],512,big?200:190,big?34:28,gold)
+      var open=targets(),pos=function(r,i){return [512+(i-(run.map[r].length-1)/2)*(big?185:150)+(r%2?18:-18),end-(big?90:48)-r*step]}
       run.map.forEach(function(row,r){row.forEach(function(q,i){var a=pos(r,i);q.to.forEach(function(t){var b=pos(r+1,t),on=run.row==r&&run.col==i;line(a[0],a[1],b[0],b[1],on?gold:'#3d4c6e',on?5:3)})})})
       run.map.forEach(function(row,r){row.forEach(function(q,i){
         var a=pos(r,i),can=r==run.row+1&&open.indexOf(i)>=0,here=r==run.row&&i==run.col,k={fight:'#a8433c',elite:'#c4702c',boss:'#8a2fb0',rest:'#2f8a5a',shop:'#b08a1e',event:'#3a6ab0'}[q.k]
-        if(can)dot(a[0],a[1],30+sin(tick*.15)*2,gold)
-        dot(a[0],a[1],q.k=='boss'?30:24,r<run.row?'#39435c':k);if(here)dot(a[0],a[1],12,white)
-        else mark(q.k,a[0],a[1],1)
-        if(can)hit(a[0]-38,a[1]-34,76,68,function(){visit(i)})
+        if(can)dot(a[0],a[1],30*size+sin(tick*.15)*2,gold)
+        dot(a[0],a[1],(q.k=='boss'?30:24)*size,r<run.row?'#39435c':k);if(here)dot(a[0],a[1],12,white)
+        else mark(q.k,a[0],a[1],size)
+        if(can)hit(a[0]-38*size,a[1]-34*size,76*size,68*size,function(){visit(i)})
       })})
-      ;[['fight',duo('walka','fight')],['elite',duo('trudna','hard')],['rest',duo('odpoczynek','rest')],['shop',duo('sklep','shop')],['event',duo('przygoda','event')]].forEach(function(q,i){var x=166+i*148;mark(q[0],x,755,.62);txt(q[1],x+16,756,16,'#afc3dc','left')})
-    }else if(view=='reward'){
+      ;[['fight',duo('walka','fight')],['elite',duo('trudna','hard')],['rest',duo('odpoczynek','rest')],['shop',duo('sklep','shop')],['event',duo('przygoda','event')]].forEach(function(q,i){var x=166+i*148;mark(q[0],x,end-(big?24:9),big?.8:.62);txt(q[1],x+16,end-(big?23:8),big?21:16,'#afc3dc','left',124)})
+  }
+  function screens(){
+    var i
+    if(view=='reward'){
       txt(duo('Zwycięstwo!  +','Victory!  +')+choice.gold+duo(' monet',' coins'),512,214,34,gold);if(note)lines(note,512,258,700,20,mint)
       txt(duo('Dobierz jedną kartę do talii','Add one card to your deck'),512,318,23)
       choice.cards.forEach(function(q,i){var n=choice.cards.length,x=512+(i-(n-1)/2)*184-84;face(q,x,350,168);hit(x,350,168,232,function(){run.deck.push(q);sound('point');onward()})})

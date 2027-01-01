@@ -5,14 +5,18 @@ games[87]=function(o){
   S.clean()
   var cars=[
     {pl:'Żuczek',en:'Beetle',k:'#ff5a52',v:1,g:1,cost:0},{pl:'Błysk',en:'Flash',k:'#3aa0ff',v:1.07,g:1.02,cost:900},
-    {pl:'Wicher',en:'Gale',k:'#ffc53a',v:1.13,g:1.08,cost:2400},{pl:'Kometa',en:'Comet',k:'#a45cff',v:1.2,g:1.14,cost:5200}]
+    {pl:'Wicher',en:'Gale',k:'#ffc53a',v:1.13,g:1.08,cost:2400},{pl:'Kometa',en:'Comet',k:'#a45cff',v:1.2,g:1.14,cost:5200},
+    {pl:'Huragan',en:'Hurricane',k:'#22c7a9',v:1.26,g:1.17,cost:9000},{pl:'Supernowa',en:'Supernova',k:'#ff8ad8',v:1.33,g:1.22,cost:15000}]
+  cars.forEach(function(q,i){if(!me.up[i])me.up[i]=[0,0,0]})
   var tracks=[
     {pl:'Zielona Dolina',en:'Green Valley',seed:3,n:9,r:120,hill:3,sky:'#9fd4f5',land:'#62a84f',tree:'#2f7a3c',light:.6,sun:.6},
     {pl:'Złote Wydmy',en:'Golden Dunes',seed:11,n:10,r:135,hill:6,sky:'#f5d9a0',land:'#d9a956',tree:'#6f9a4a',light:.62,sun:.62},
     {pl:'Nocne Miasto',en:'Night City',seed:5,n:10,r:125,hill:1,sky:'#101632',land:'#28324d',tree:'#3a4668',light:.28,sun:.1,night:1},
     {pl:'Deszczowy Las',en:'Rainy Forest',seed:23,n:12,r:140,hill:5,sky:'#77899a',land:'#3f6b46',tree:'#1f4d33',light:.5,sun:.28,rain:1},
     {pl:'Śnieżna Przełęcz',en:'Snowy Pass',seed:31,n:12,r:145,hill:9,sky:'#cfe0f0',land:'#e6eef7',tree:'#3f6f66',light:.62,sun:.5,ice:1},
-    {pl:'Burzowa Noc',en:'Stormy Night',seed:47,n:13,r:155,hill:7,sky:'#0c1120',land:'#1f2f33',tree:'#183a30',light:.24,sun:.08,night:1,rain:1}]
+    {pl:'Burzowa Noc',en:'Stormy Night',seed:47,n:13,r:155,hill:7,sky:'#0c1120',land:'#1f2f33',tree:'#183a30',light:.24,sun:.08,night:1,rain:1},
+    {pl:'Czerwony Kanion',en:'Red Canyon',seed:59,n:14,r:160,hill:11,sky:'#f2b38a',land:'#b9603c',tree:'#8a5a34',light:.6,sun:.64},
+    {pl:'Zorza Polarna',en:'Northern Lights',seed:71,n:15,r:170,hill:8,sky:'#123a4a',land:'#a9c4d8',tree:'#2f6f78',light:.34,sun:.2,night:1,ice:1}]
   var parts=[['Silnik','Engine'],['Opony','Tyres'],['Turbo','Turbo']]
   function price(p){return 150+me.up[me.car][p]*220+me.car*120}
   function store(){bigSave(87,me)}
@@ -90,7 +94,7 @@ games[87]=function(o){
     race={w:w,x:p.x+cos(p.a)*2,z:p.z-sin(p.a)*2,y:p.y,a:p.a,i:0,v:0,slip:0,lap:0,laps:trial?2:3,go:100,time:0,turbo:40,shake:0,from:0,done:0,lapTime:0,best:null,steer:0,cam:p.a}
     // Start a few metres before the line.
     race.i=w.n-6;var back=w.p[race.i];race.x=back.x+cos(back.a)*2;race.z=back.z-sin(back.a)*2;race.a=race.cam=back.a;race.y=back.y
-    race.others=seq(grid,function(n){return {s:-4-n*3.2+2,off:n%2?2.4:-2.4,want:n%2?2.4:-2.4,v:0,skill:.865+track*.022+n*.022,lap:0,m:n,done:0}})
+    race.others=seq(grid,function(n){return {s:-4-n*3.2+2,off:n%2?2.4:-2.4,want:n%2?2.4:-2.4,v:0,skill:.865+M.min(track,6)*.022+n*.022,lap:0,m:n,done:0}})
     view='race'
     o.live=true
   }
@@ -179,13 +183,13 @@ games[87]=function(o){
   }
   o.input=function(t,x,y,a,k){
     if(view!='race')return
-    if(t==0){if(y>640&&x>400&&x<624){turboHeld=k;held['t'+k]=undefined;delete held['t'+k];return}held[k]=x}
+    if(t==0){if(y>640+extra()&&x>400&&x<624){turboHeld=k;held['t'+k]=undefined;delete held['t'+k];return}held[k]=x}
     else if(t==1){if(held[k]!==undefined)held[k]=x}
     else{delete held[k];if(turboHeld===k)turboHeld=false}
   }
   function stamp(t){t/=30;return F(t/60)+':'+(t%60<10?'0':'')+(t%60).toFixed(1).replace('.',english()?'.':',')}
   o.draw=function(){
-    var z=size3d(),w,f=frame3d()
+    var z=size3d(),w,f=frame3d(),E=extra()
     if(view=='race'){
       w=race.w
       var back=race.boosting?8.6:7.2,t=w.t,sh=race.shake?(race.shake%2?.1:-.1):0
@@ -204,43 +208,49 @@ games[87]=function(o){
       race.others.forEach(function(q){dot(mx+q.x*s,my-q.z*s,4,'#ffb347')});dot(mx+race.x*s,my-race.z*s,6,mint)
       txt(stamp(race.time),150,110,28,white,'left')
       if(race.best)txt(duo('Najlepsze ','Best ')+stamp(race.best),150,142,19,gold,'left')
-      txt(F(race.v*190)+' km/h',150,742,30,white,'left')
-      slab(412,660,200,86,'TURBO',null,race.turbo>12?gold:'#3b465c')
-      meter(424,730,176,9,race.turbo/100,red)
-      if(race.go>10)txt(race.go>100?'3':''+M.ceil((race.go-10)/30),512,330,130,gold)
-      else if(race.go>0||race.time<25)txt('START!',512,330,96,mint)
-      if(race.time<150){arrow(200,560,PI,'rgba(255,255,255,.6)',34);arrow(824,560,0,'rgba(255,255,255,.6)',34)}
+      txt(F(race.v*190)+' km/h',150,742+E,30,white,'left')
+      slab(412,660+E,200,86,'TURBO',null,race.turbo>12?gold:'#3b465c')
+      meter(424,730+E,176,9,race.turbo/100,red)
+      if(race.go>10)txt(race.go>100?'3':''+M.ceil((race.go-10)/30),512,330+E/3,130,gold)
+      else if(race.go>0||race.time<25)txt('START!',512,330+E/3,96,mint)
+      if(race.time<150){arrow(200,560+E,PI,'rgba(255,255,255,.6)',34);arrow(824,560+E,0,'rgba(255,255,255,.6)',34)}
       return
     }
     o.info=duo('Monety  ','Coins  ')+me.coins
     S.begin({x:0,y:2.7,z:-7.6,yaw:0,pitch:-.45,fov:.95,far:40,fog:rgb('#16233b'),light:.55,sunlight:.75},z[0],z[1])
     S.draw(floor,0,0,0);S.draw(carMesh[me.car],0,.05,0,2.5,0,0,1,me.own[me.car]?null:[.35,.35,.4])
     show3d(S)
-    if(view=='result'){
+    if(view=='result')return middle(150,590,outcome)
+    garage(E)
+  }
+  function outcome(){
       box(218,150,588,440,fade,26,'#8894bb')
       txt(trial?race.record?duo('Nowy rekord toru!','New track record!'):duo('Koniec próby','Trial finished'):duo('Miejsce ','Place ')+race.place,512,212,46,race.place<4||trial?gold:white)
       txt(tracks[track][duo('pl','en')],512,268,26)
       txt(duo('Czas  ','Time  ')+stamp(race.time)+(race.best?duo('     Okrążenie  ','     Lap  ')+stamp(race.best):''),512,318,25)
       txt(duo('Nagroda  ','Prize  ')+'+'+race.gain,512,366,28,mint)
-      if(!trial&&race.place<4&&track<5)txt(duo('Następny tor jest otwarty.','The next track is open.'),512,408,22)
+      if(!trial&&race.place<4&&track<tracks.length-1)txt(duo('Następny tor jest otwarty.','The next track is open.'),512,408,22)
       slab(258,450,238,70,duo('Jeszcze raz','Again'),startRace,gold)
       slab(528,450,238,70,duo('Garaż','Garage'),o.menu)
-      return
-    }
+  }
+  function garage(E){
     var q=cars[me.car],lang=duo('pl','en')
     txt(q[lang],512,118,38,gold)
-    slab(200,300,66,90,'‹',function(){me.car=(me.car+3)%4;store()})
-    slab(758,300,66,90,'›',function(){me.car=(me.car+1)%4;store()})
-    if(!me.own[me.car])slab(372,412,280,64,duo('Kup za ','Buy for ')+q.cost,function(){if(me.coins<q.cost)return say('Za mało monet. Wygrywaj wyścigi.');me.coins-=q.cost;me.own[me.car]=1;sound('win');store()},me.coins>=q.cost?gold:null)
+    slab(E?140:200,300+E*.45,66,90,'‹',function(){me.car=(me.car+cars.length-1)%cars.length;store()})
+    slab(E?818:758,300+E*.45,66,90,'›',function(){me.car=(me.car+1)%cars.length;store()})
+    // The controls sit at the bottom; taller rows use the room of a phone.
+    var k=E?M.min(1.35,1+E/900):1,top=E?boardEnd()-346*k:404
+    function Y(y){return E?top+(y-404)*k:y}
+    if(!me.own[me.car])slab(372,Y(412),280,64,duo('Kup za ','Buy for ')+q.cost,function(){if(me.coins<q.cost)return say('Za mało monet. Wygrywaj wyścigi.');me.coins-=q.cost;me.own[me.car]=1;sound('win');store()},me.coins>=q.cost?gold:null)
     else parts.forEach(function(p,i){
       var lv=me.up[me.car][i],cost=price(i)
-      slab(208+i*206,404,196,74,p[duo(0,1)]+' '+lv+'/5',lv<5?function(){if(me.coins<cost)return say('Za mało monet. Wygrywaj wyścigi.');me.coins-=cost;me.up[me.car][i]++;sound('point');store()}:null,lv<5&&me.coins>=cost?mint:null,lv<5?duo('Ulepsz: ','Upgrade: ')+cost:duo('Maksimum','Maximum'))
+      slab(E?144+i*250:208+i*206,Y(404),E?236:196,74*k,p[duo(0,1)]+' '+lv+'/5',lv<5?function(){if(me.coins<cost)return say('Za mało monet. Wygrywaj wyścigi.');me.coins-=cost;me.up[me.car][i]++;sound('point');store()}:null,lv<5&&me.coins>=cost?mint:null,lv<5?duo('Ulepsz: ','Upgrade: ')+cost:duo('Maksimum','Maximum'))
     })
     tracks.forEach(function(t,i){
-      var can=opened(i),x=144+i%3*248,y=500+F(i/3)*78
-      slab(x,y,240,70,can?t[lang]:duo('Tor ','Track ')+(i+1),can?function(){track=i}:function(){say('Zajmij miejsce 1–3 na poprzednim torze.')},i==track?gold:can?null:'#2a3346',can?(me.place[i]?duo('Miejsce ','Place ')+me.place[i]:duo('Nowy tor','New track'))+(me.best[i]?'  •  '+stamp(me.best[i]):''):duo('Zamknięty','Locked'))
+      var can=opened(i),x=144+i%4*186,y=Y(500+F(i/4)*78)
+      slab(x,y,178,70*k,can?t[lang]:duo('Tor ','Track ')+(i+1),can?function(){track=i}:function(){say('Zajmij miejsce 1–3 na poprzednim torze.')},i==track?gold:can?null:'#2a3346',can?(me.place[i]?duo('Miejsce ','Place ')+me.place[i]:duo('Nowy tor','New track'))+(me.best[i]?'  •  '+stamp(me.best[i]):''):duo('Zamknięty','Locked'))
     })
-    slab(144,668,364,74,duo('Wyścig','Race'),function(){if(!me.own[me.car])return say('Najpierw kup to auto.');trial=false;startRace()},mint,duo('3 okrążenia, 5 rywali','3 laps, 5 rivals'))
-    slab(516,668,364,74,duo('Próba czasowa','Time trial'),function(){if(!me.own[me.car])return say('Najpierw kup to auto.');trial=true;startRace()},mint,duo('2 okrążenia na rekord','2 laps for a record'))
+    slab(144,Y(668),364,74*k,duo('Wyścig','Race'),function(){if(!me.own[me.car])return say('Najpierw kup to auto.');trial=false;startRace()},mint,duo('3 okrążenia, 5 rywali','3 laps, 5 rivals'))
+    slab(516,Y(668),364,74*k,duo('Próba czasowa','Time trial'),function(){if(!me.own[me.car])return say('Najpierw kup to auto.');trial=true;startRace()},mint,duo('2 okrążenia na rekord','2 laps for a record'))
   }
 }

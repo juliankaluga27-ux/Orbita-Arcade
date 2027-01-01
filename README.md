@@ -1,6 +1,6 @@
-# Orbita Arcade 5.0 beta
+# Orbita Arcade 5.1 beta
 
-Zestaw 94 gier na głównym ekranie, po polsku i angielsku (91 w wersji Legacy). Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
+Zestaw 97 gier na głównym ekranie, po polsku i angielsku (94 w wersji Legacy). Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -31,6 +31,15 @@ Stuknij siedem razy w tytuł Orbita Arcade, a potem cztery razy szybko w tytuł 
 | `;etap&mul` | Przywraca etapy w grze MultiplicatingKid. |
 | `;silnik&ust` | Włącza ustawienia silników szachów i warcabów: wybór silnika, czas, głębokość, styl, pasek przewagi i analizę partii online. Wpisany drugi raz wyłącza je i przywraca zwykłe wartości. |
 | `;try&it@on` | Otwiera menu, w którym włączasz i wyłączasz gry 3D zablokowane na słabym urządzeniu. Mogą się tam zacinać albo zamknąć aplikację. |
+
+## Zmiany w 5.1
+
+- Trzy nowe gry bez internetu: Arena czołgów (sześć map, do trzech botów, odbijane pociski i bonusy), Rysuj i zgaduj (40 rysunków z botami albo we dwoje na jednym urządzeniu) i Statek w kosmosie (polecenia załogi, przyciski i suwaki).
+- Więcej zawartości w dużych grach: dwa tory i nowe auta w Rajdzie, nowa planeta w Pilocie, zadania łowieckie w Kronikach, karty, artefakty i wrogowie w Talii, budynki w Mieście, pociąg magnetyczny w Kolei, Tarczownik i Katapulta w Królestwach, bateria i dron w Fabryce.
+- Osiągnięcia i statystyki w trzynastu dużych grach oraz krótkie samouczki przy pierwszej grze.
+- Na iPhonie trzymanym pionowo duże gry zajmują cały ekran i mają większe przyciski i napisy.
+- Nowe menu: dział Nowe gry na górze, działy przesuwane w bok, większe karty i płynne przejścia między ekranami.
+- Proste gry online szybciej pokazują ruch rywala: w trakcie jego kolejki stan odświeża się co około pół sekundy.
 
 ## Zmiany w 5.0
 

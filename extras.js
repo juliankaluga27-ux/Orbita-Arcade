@@ -14,7 +14,7 @@ var badges={},touchPanel={},ownScene=[],singleLevel=[11]
 var normalOnly=[35,36,37,38,40,41,42,44,45,46,47,48,49,50,57],stagePacks={34:2,39:2,43:4,51:3,52:3,53:3,54:3}
 // Games with a rival (and Unblock) offer the Master level, kept as difficulty 4.
 // Long games with their own saved progress and menu.
-var bigGames=[87,88,90,91,93,94,95,96]
+var bigGames=[87,88,90,91,93,94,95,96,97,98,99]
 var masterGames=[1,9,15,18,24,33,55,56,58]
 function isPublic(i){return publicGames.indexOf(i)>=0}
 function addGame(i,name,group,text,extra){
@@ -195,7 +195,7 @@ function bonusIcon(kind,x,y,s){
 
 // Portrait controls below the picture: named buttons, or one wide area with an instruction.
 function paintTouchPanel(panel){
-  var y=700+phoneGameInset
+  var y=700+padInset()
   if(typeof panel=='string'){
     box(27,y,714,115,'#213955',22)
     txt(panel,384,y+58,24,mint,'center',665)

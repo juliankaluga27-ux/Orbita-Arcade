@@ -2,8 +2,8 @@
 games[95]=function(o){
   var W=13,H=11,S=31,lang=english()?1:0,me=bigLoad(95),view='new',sel=null,city=null,moves={},hits={},setup={bots:2,level:1},wait=0,pops=[],note='',pass=false
   // name, cost, attack, defence, health, steps, range, needed research
-  var units={war:[['Wojownik','Warrior'],30,6,5,20,1,1,null],bow:[['Łucznik','Archer'],40,7,3,16,1,2,'bow'],rider:[['Jeździec','Rider'],55,8,4,20,3,1,'horse'],knight:[['Rycerz','Knight'],90,12,9,30,2,1,'iron'],cannon:[['Armata','Cannon'],110,16,3,20,1,2,'powder'],settler:[['Osadnicy','Settlers'],60,0,1,10,2,0,null]}
-  var techs={farm:[['Rolnictwo','Farming'],18,null,['+1 monety w każdym mieście','+1 coin in every town']],bow:[['Łucznictwo','Archery'],20,null,['Łucznicy','Archers']],horse:[['Jeździectwo','Riding'],30,null,['Jeźdźcy','Riders']],writing:[['Pismo','Writing'],28,null,['+1 nauki w każdym mieście','+1 science in every town']],wall:[['Murarstwo','Masonry'],34,'farm',['Miasta bronią się lepiej','Towns defend better']],iron:[['Żelazo','Iron'],55,'bow',['Rycerze','Knights']],trade:[['Handel','Trade'],50,'writing',['Umowy dają 2 razy więcej','Pacts pay double']],school:[['Szkoły','Schools'],70,'writing',['+2 nauki w każdym mieście','+2 science in every town']],powder:[['Proch','Gunpowder'],100,'iron',['Armaty','Cannons']],bank:[['Banki','Banks'],90,'trade',['+3 monety w każdym mieście','+3 coins in every town']]}
+  var units={war:[['Wojownik','Warrior'],30,6,5,20,1,1,null],bow:[['Łucznik','Archer'],40,7,3,16,1,2,'bow'],rider:[['Jeździec','Rider'],55,8,4,20,3,1,'horse'],knight:[['Rycerz','Knight'],90,12,9,30,2,1,'iron'],cannon:[['Armata','Cannon'],110,16,3,20,1,2,'powder'],shield:[['Tarczownik','Shieldbearer'],45,5,11,26,1,1,'wall'],catapult:[['Katapulta','Catapult'],80,12,2,16,1,3,'school'],settler:[['Osadnicy','Settlers'],60,0,1,10,2,0,null]}
+  var techs={farm:[['Rolnictwo','Farming'],18,null,['+1 monety w każdym mieście','+1 coin in every town']],bow:[['Łucznictwo','Archery'],20,null,['Łucznicy','Archers']],horse:[['Jeździectwo','Riding'],30,null,['Jeźdźcy','Riders']],writing:[['Pismo','Writing'],28,null,['+1 nauki w każdym mieście','+1 science in every town']],wall:[['Murarstwo','Masonry'],34,'farm',['Lepsza obrona, tarczownicy','Better defence, shieldbearers']],iron:[['Żelazo','Iron'],55,'bow',['Rycerze','Knights']],trade:[['Handel','Trade'],50,'writing',['Umowy dają 2 razy więcej','Pacts pay double']],school:[['Szkoły','Schools'],70,'writing',['+2 nauki, katapulty','+2 science, catapults']],powder:[['Proch','Gunpowder'],100,'iron',['Armaty','Cannons']],bank:[['Banki','Banks'],90,'trade',['+3 monety w każdym mieście','+3 coins in every town']]}
   var colors=['#ff6a5a','#4a9cff','#ffc53a','#b06ae0'],people=[['Czerwone Królestwo','Red Kingdom'],['Błękitny Ród','Blue House'],['Złote Plemię','Golden Tribe'],['Fioletowy Dwór','Violet Court']]
   var townNames=[['Orlin','Eagleton'],['Brzeg','Shoreham'],['Warta','Watch'],['Lisów','Foxley'],['Kłos','Wheaton'],['Skała','Rockford'],['Jawor','Mapleton'],['Sosna','Pinehurst'],['Młyn','Milton'],['Most','Bridgend'],['Gaj','Groveton'],['Zorza','Dawnford']]
   function around(i){var x=i%W,y=F(i/W),s=y%2,out=[];[[1,0],[-1,0],[s?0:-1,-1],[s?1:0,-1],[s?0:-1,1],[s?1:0,1]].forEach(function(d){var u=x+d[0],v=y+d[1];if(u>=0&&v>=0&&u<W&&v<H)out.push(v*W+u)});return out}
@@ -207,9 +207,12 @@ games[95]=function(o){
     if(pops.length){pops=pops.filter(function(q){return --q.t>0});dirty=true}
     if(view=='map'&&me&&!me.over&&me.players[me.who].bot&&!--wait){botTurn();finish();if(!me.over)nextPlayer();dirty=true}
   }
-  function px(i){var y=F(i/W);return [176+(i%W+(y%2)*.5)*53.6,122+y*46.4]}
+  // On an upright phone the map is turned, so its long side fills the screen.
+  function px(i){var y=F(i/W),a=(i%W+(y%2)*.5)*53.6,b=y*46.4;return full()?[176+b,122+a]:[176+a,122+b]}
+  function spread(){return mapZone(140,84,536,746,300)}
   o.input=function(t,x,y){
-    if(t||view!='map'||!me||me.over||pass||me.players[me.who].bot||y>612)return
+    if(t||view!='map'||!me||me.over||pass||me.players[me.who].bot)return
+    if(full()){var z=spread();if(y>z.end)return;var f=unzone(z,x,y);x=f[0];y=f[1]}else if(y>612)return
     var best=null,bd=31
     me.land.forEach(function(v,i){var p=px(i),d=dist(p[0]-x,p[1]-y);if(d<bd){bd=d;best=i}})
     if(best===null)return
@@ -224,7 +227,7 @@ games[95]=function(o){
     if(u&&u.p!=me.who)say(people[u.p][lang]+': '+units[u.k][0][lang]+', '+u.hp+' / '+units[u.k][4])
     else if(w&&w.p!=me.who)say(people[w.p][lang]+': '+townNames[w.n][lang])
   }
-  function hex(x,y,r,k,edge){c.beginPath();for(var i=0;i<6;i++){var a=PI/6+i*PI/3;c.lineTo(x+cos(a)*r,y+sin(a)*r)}c.closePath();c.fillStyle=k;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=3;c.stroke()}}
+  function hex(x,y,r,k,edge){c.beginPath();for(var i=0;i<6;i++){var a=(full()?0:PI/6)+i*PI/3;c.lineTo(x+cos(a)*r,y+sin(a)*r)}c.closePath();c.fillStyle=k;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=3;c.stroke()}}
   function figure(u,x,y){
     var k=colors[u.p]
     dot(x,y+10,15,'rgba(0,0,0,.25)');dot(x,y,15,u.steps||u.hit?'#8a93a5':white);dot(x,y,12.5,k)
@@ -234,13 +237,27 @@ games[95]=function(o){
     if(u.k=='rider'){box(-7,-2,12,7,white,3);line(4,-2,7,-8,white,4);line(-5,4,-5,9,white,2);line(3,4,3,9,white,2)}
     if(u.k=='knight'){c.fillStyle=white;c.beginPath();c.moveTo(-7,-7);c.lineTo(7,-7);c.lineTo(6,3);c.lineTo(0,9);c.lineTo(-6,3);c.fill()}
     if(u.k=='cannon'){line(-4,2,8,-5,white,6);dot(-3,5,4,navy)}
+    if(u.k=='shield'){c.fillStyle=white;c.beginPath();c.arc(0,0,8,0,TA);c.fill();dot(0,0,3.5,k)}
+    if(u.k=='catapult'){line(-8,6,8,6,white,4);line(-4,5,6,-7,white,3);dot(6,-7,3.5,gold)}
     if(u.k=='settler'){c.fillStyle=white;c.beginPath();c.moveTo(-9,6);c.lineTo(0,-8);c.lineTo(9,6);c.fill()}
     c.restore()
     meter(x-14,y+15,28,5,u.hp/units[u.k][4],u.hp<units[u.k][4]*.4?red:'#5fe08a')
   }
   o.draw=function(){
-    box(128,78,768,690,'#16233a')
-    if(view=='new'||!me){
+    var end=boardEnd()
+    box(128,78,768,end-74,'#16233a')
+    if(view=='new'||!me)return middle(110,730,setupView)
+    var p=me.who,l=me.players[p]
+    o.info=duo('Tura ','Turn ')+me.turn+' / 60    '+people[p][lang]
+    if(full()){var z=spread();zone(z.x,z.y,z.k,z.sx,z.sy,map);status(z.end+8)}else{map();status(616)}
+    if(me.over)return middle(220,520,ending)
+    if(l.bot)return txt(duo('Ruch: ','Moving: ')+people[p][lang]+'…',512,full()?end-110:706,26)
+    if(pass)return middle(250,480,handOver)
+    if(view=='tech')return middle(92,672,research)
+    if(view=='talk')return middle(92,582,talk)
+    orders(full()?z.end+66:0,end)
+  }
+  function setupView(){
       o.info=duo('Nowa gra','New game')
       txt(duo('Królestwa','Kingdoms'),512,140,42,gold);lines(duo('Zakładaj miasta, badaj, handluj i walcz. Wygrywa ten, kto zdobędzie wszystkie miasta rywali albo ma najwięcej punktów po 60 turach.','Found towns, research, trade and fight. Win by taking every rival town or by having the most points after 60 turns.'),512,196,680,21,white)
       txt(duo('Rywale','Rivals'),512,318,22,mint);[1,2,3].forEach(function(n,i){slab(262+i*170,338,160,60,n+'',function(){setup.bots=n},setup.bots==n?gold:null)})
@@ -248,10 +265,8 @@ games[95]=function(o){
       slab(222,560,280,80,duo('Graj z botami','Play against bots'),function(){create(setup.bots+1,setup.level,false);view='map';pass=false;store()},mint)
       slab(522,560,280,80,duo('2 osoby','2 players'),function(){create(M.min(4,setup.bots==1?2:setup.bots+1),setup.level,true);view='map';pass=false;store()},mint,setup.bots>1?duo('i boty: ','and bots: ')+(setup.bots-1):duo('na jednym urządzeniu','on one device'))
       if(me)slab(402,664,220,58,duo('Wróć do gry','Back to game'),function(){view='map'},gold)
-      return
-    }
-    var p=me.who,l=me.players[p],v=income(p)
-    o.info=duo('Tura ','Turn ')+me.turn+' / 60    '+people[p][lang]
+  }
+  function map(){
     me.land.forEach(function(t,i){
       var q=px(i),x=q[0],y=q[1],own=null
       me.towns.forEach(function(w){if(far(w.at,i)<2)own=w.p})
@@ -274,22 +289,28 @@ games[95]=function(o){
     })
     me.units.forEach(function(u){var q=px(u.at),t=townAt(u.at);if(u===sel)hex(q[0],q[1],S-2,'rgba(255,255,255,.25)',white);figure(u,q[0]+(t?15:0),q[1]-(t?10:0))})
     pops.forEach(function(q){var z=px(q.at);txt(q.s,z[0],z[1]-20-(26-q.t),24,q.k)})
-    box(132,616,760,146,'#1a2740',12)
-    dot(156,640,13,colors[p]);txt(duo('Monety ','Coins ')+l.gold+' (+'+v[0]+')',178,641,20,gold,'left');txt(duo('Nauka +','Science +')+v[1],370,641,20,'#8fc4ff','left')
-    txt(l.aim?techs[l.aim][0][lang]+' '+l.sci+' / '+techs[l.aim][1]:duo('Wybierz badania!','Choose research!'),500,641,18,l.aim?white:red,'left',230)
-    if(me.over){
+  }
+  function status(y){
+    var p=me.who,l=me.players[p],v=income(p),big=full(),s=big?24:20
+    box(132,y,760,big?54:146,'#1a2740',12)
+    y+=big?27:24
+    dot(156,y,13,colors[p]);txt(duo('Monety ','Coins ')+l.gold+' (+'+v[0]+')',178,y+1,s,gold,'left',185);txt(duo('Nauka +','Science +')+v[1],370,y+1,s,'#8fc4ff','left',125)
+    txt(l.aim?techs[l.aim][0][lang]+' '+l.sci+' / '+techs[l.aim][1]:duo('Wybierz badania!','Choose research!'),500,y+1,big?22:18,l.aim?white:red,'left',big?380:230)
+  }
+  function ending(){
       box(208,220,608,300,fade,26,'#8894bb')
       var win=me.over.win;txt(me.players[win].bot?duo('Przegrana','Defeat'):duo('Zwycięstwo!','Victory!'),512,276,44,colors[win]);txt(people[win][lang]+(me.over.time?duo(' ma najwięcej punktów: ',' has the most points: ')+score(win):duo(' rządzi krainą.',' rules the land.')),512,336,23,white,'center',570)
-      slab(372,420,280,66,duo('Nowa gra','New game'),function(){me=null;bigSave(95,null);view='new'},gold);return
-    }
-    if(l.bot){txt(duo('Ruch: ','Moving: ')+people[p][lang]+'…',512,706,22);return}
-    if(pass){box(208,250,608,230,fade,26,colors[p]);txt(duo('Podaj urządzenie','Pass the device'),512,304,30);txt(people[p][lang],512,350,26,colors[p]);slab(402,396,220,60,duo('Gotowe','Ready'),function(){pass=false},gold);return}
-    if(view=='tech'){
+      slab(372,420,280,66,duo('Nowa gra','New game'),function(){me=null;bigSave(95,null);view='new'},gold)
+  }
+  function handOver(){var p=me.who;box(208,250,608,230,fade,26,colors[p]);txt(duo('Podaj urządzenie','Pass the device'),512,304,30);txt(people[p][lang],512,350,26,colors[p]);slab(402,396,220,60,duo('Gotowe','Ready'),function(){pass=false},gold)}
+  function research(){
+      var l=me.players[me.who]
       box(148,92,728,580,fade,24,'#8894bb');txt(duo('Badania','Research'),512,126,30,gold)
       Object.keys(techs).forEach(function(k,i){var q=techs[k],done=l.tech[k],can=!q[2]||l.tech[q[2]];slab(168+i%2*348,152+F(i/2)*86,340,78,q[0][lang]+(done?'  ✓':'  ('+q[1]+')'),done||!can?null:function(){l.aim=k;view='map';store()},done?'#2f6a4a':l.aim==k?gold:can?null:'#232c3e',can||done?q[3][lang]:duo('najpierw: ','first: ')+techs[q[2]][0][lang])})
-      slab(402,596,220,58,duo('Zamknij','Close'),function(){view='map'},gold);return
-    }
-    if(view=='talk'){
+      slab(402,596,220,58,duo('Zamknij','Close'),function(){view='map'},gold)
+  }
+  function talk(){
+      var p=me.who,l=me.players[p]
       box(148,92,728,490,fade,24,'#8894bb');txt(duo('Dyplomacja','Diplomacy'),512,126,30,gold)
       var row=0
       me.players.forEach(function(q,i){
@@ -302,19 +323,23 @@ games[95]=function(o){
           slab(530,y+58,310,40,duo('Wypowiedz wojnę','Declare war'),function(){me.peace[k]=0;me.pact[k]=0;news('Wojna! Bądź gotowy na atak.');store()},red)
         }
       })
-      slab(402,514,220,54,duo('Zamknij','Close'),function(){view='map'},gold);return
-    }
+      slab(402,514,220,54,duo('Zamknij','Close'),function(){view='map'},gold)
+  }
+  function orders(top,end){
+    var p=me.who,l=me.players[p],big=top>0,y=big?top:664,h=big?M.min(104,(end-top)/2-8):88
     if(city&&me.towns.indexOf(city)>=0){
-      Object.keys(units).forEach(function(k,i){var q=units[k],open=!q[7]||l.tech[q[7]];slab(140+i*100,664,95,88,open?q[0][lang]:'?',function(){if(!open)return say(duo('Najpierw odkryj: ','Discover first: ')+techs[q[7]][0][lang]);if(unitAt(city.at))return say('Najpierw przesuń jednostkę z miasta.');if(city.used)return say('To miasto już coś zbudowało w tej turze.');if(!buy(city,k))return say('Za mało monet.');store()},canBuy(city,k)?mint:null,open?q[1]+'':duo('badania','research'))})
+      Object.keys(units).forEach(function(k,i){var q=units[k],open=!q[7]||l.tech[q[7]];slab(big?132+i%4*190:138+i*75.5,big?y+F(i/4)*(h*.66+6):664,big?184:72,big?h*.66:88,open?q[0][lang]:'?',function(){if(!open)return say(duo('Najpierw odkryj: ','Discover first: ')+techs[q[7]][0][lang]);if(unitAt(city.at))return say('Najpierw przesuń jednostkę z miasta.');if(city.used)return say('To miasto już coś zbudowało w tej turze.');if(!buy(city,k))return say('Za mało monet.');store()},canBuy(city,k)?mint:null,open?q[1]+'':duo('badania','research'))})
     }else{
-      slab(140,664,140,88,duo('Badania','Research'),function(){view='tech'},l.aim?null:gold)
-      slab(286,664,140,88,duo('Dyplomacja','Diplomacy'),function(){view='talk'})
+      slab(big?132:140,y,big?250:140,h,duo('Badania','Research'),function(){view='tech'},l.aim?null:gold)
+      slab(big?388:286,y,big?250:140,h,duo('Dyplomacja','Diplomacy'),function(){view='talk'})
       if(sel&&me.units.indexOf(sel)>=0){
         var q=units[sel.k]
-        txt(q[0][lang]+'  ❤ '+sel.hp+' / '+q[4],586,682,19);txt(duo('atak ','attack ')+q[2]+duo('   obrona ','   defence ')+q[3]+duo('   ruch ','   moves ')+M.max(0,q[5]-sel.steps),586,712,17,'#afc3dc')
-        if(sel.k=='settler')slab(482,726,210,34,duo('Załóż miasto','Found a town'),function(){var u=sel;if(!settle(u))return say('Za blisko innego miasta. Potrzeba 3 pól odstępu.');sel=null;moves={};store()},goodSpot(sel.at)?mint:null)
-      }else txt(duo('Dotknij miasta albo jednostki.','Tap a town or a unit.'),586,706,18,white,'center',290)
+        var tx=big?400:586,ty=big?y+h+32:682
+        txt(q[0][lang]+'  ❤ '+sel.hp+' / '+q[4],tx,ty,big?26:19,white,'center',big?520:300);txt(duo('atak ','attack ')+q[2]+duo('   obrona ','   defence ')+q[3]+duo('   ruch ','   moves ')+M.max(0,q[5]-sel.steps),tx,ty+(big?34:30),big?22:17,'#afc3dc')
+        if(sel.k=='settler')slab(big?644:482,big?y+h+8:726,big?248:210,big?h:34,duo('Załóż miasto','Found a town'),function(){var u=sel;if(!settle(u))return say('Za blisko innego miasta. Potrzeba 3 pól odstępu.');sel=null;moves={};store()},goodSpot(sel.at)?mint:null)
+      }else txt(duo('Dotknij miasta albo jednostki.','Tap a town or a unit.'),big?512:586,big?y+h+46:706,big?24:18,white,'center',big?740:290)
     }
-    slab(744,664,140,88,duo('Koniec tury','End turn'),function(){nextPlayer()},gold)
+    if(big&&city&&me.towns.indexOf(city)>=0)slab(132,y+2*(h*.66+6),760,M.min(64,end-y-2*(h*.66+6)),duo('Koniec tury','End turn'),function(){nextPlayer()},gold)
+    else slab(big?644:744,y,big?248:140,h,duo('Koniec tury','End turn'),function(){nextPlayer()},gold)
   }
 }

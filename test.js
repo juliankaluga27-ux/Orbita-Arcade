@@ -35,7 +35,7 @@ async function run() {
     await page.goto(base)
     await page.waitForFunction(() => window.loaded === 1 && window.buttons.length > 10)
     assert.equal(await page.evaluate(() => games.filter(Boolean).length), 0)
-    assert.equal(await page.evaluate(() => publicGames.length), 94)
+    assert.equal(await page.evaluate(() => publicGames.length), 97)
     assert(!requested.some(f => f.startsWith('games/') || f.includes('world')))
     await page.touchscreen.tap(835, 48)
     await page.waitForFunction(() => mode === 'settings')
@@ -123,7 +123,7 @@ async function run() {
     await page.screenshot({path:'unblock-review.png'})
     await page.evaluate(() => go('home'))
     assert(await page.evaluate(() => !g.draw && !background))
-    for(let i=0;i<97;i++){
+    for(let i=0;i<100;i++){
       await page.evaluate(game => {choose(game);start()},i)
       await page.waitForFunction(game => mode === 'play' && id === game,i)
       await page.evaluate(() => paint())
@@ -133,7 +133,7 @@ async function run() {
     const field=page.locator('#game-search input')
     await page.waitForFunction(() => !dirty)
     const query=async text=>{await field.fill(text);await page.waitForFunction(() => !dirty);return page.evaluate(() => listedGames().map(i => names[i]))}
-    assert.equal((await query('')).length,94)
+    assert.equal((await query('')).length,97)
     assert.deepEqual(await query('wąż'),await query('WAZ'))
     assert.equal((await query('waz'))[0],'Wąż liczb')
     assert((await query('szach')).includes('Szachy'))
@@ -146,7 +146,7 @@ async function run() {
     await field.waitFor({state:'hidden'})
     await page.evaluate(() => go('home'))
     await page.locator('#game-search button').click()
-    assert.equal(await page.evaluate(() => searchText+listedGames().length),'94')
+    assert.equal(await page.evaluate(() => searchText+listedGames().length),'97')
     assert.equal(await page.evaluate(() => save.recent[0]),39)
     await page.evaluate(() => {category=4;paint()})
     assert.equal(await page.evaluate(() => listedGames()[0]),39)
@@ -198,7 +198,7 @@ async function run() {
     await page.reload()
     await page.waitForFunction(() => window.loaded===1)
     assert.deepEqual(await page.evaluate(() => [save[key(35,1,3)],save['best21-36-1'],total(35)]),[3,77,3])
-    for(let i=0;i<97;i++)await page.evaluate(i => new Promise(done => loadGame(i,done)),i)
+    for(let i=0;i<100;i++)await page.evaluate(i => new Promise(done => loadGame(i,done)),i)
     const vials = await page.evaluate(() => {
       const report=[]
       for(let level=0;level<30;level++){
@@ -366,8 +366,15 @@ async function run() {
     }
     await phone.waitForFunction(() => !dirty)
     await phone.screenshot({path:'iphone-menu-review.png'})
-    // The MultiplicatingKid strip takes the first 186 units of the list.
-    await touch(180,290+186)
+    // The list of all games lies below the strips of chosen games: scroll to the card of the first game and tap it.
+    const card = await phone.evaluate(() => {
+      const real=tileCard;let found=null
+      tileCard=function(i,x,y,w,h,isNew){if(i===0&&w>300)found=[x+w/2,y+150];return real(i,x,y,w,h,isNew)}
+      for(pan=0;pan<=maxPan&&!(found&&found[1]<cv.height-60);pan+=200){found=null;paint()}
+      tileCard=real;speedY=0;dirty=true;return found&&[found[0],found[1]]
+    })
+    assert(card,'the card of the first game');await phone.evaluate(()=>{pan-=200;paint()})
+    await touch(...card)
     await phone.waitForFunction(() => mode==='select' && buttons.length>=7)
     await touch(384,885+await phone.evaluate(() => phoneGameInset))
     await phone.waitForFunction(() => mode==='play' && id===0 && buttons.length>0)
@@ -395,7 +402,7 @@ async function run() {
     await phone.screenshot({path:'iphone-landscape-review.png'})
     console.log('iPhone portrait safe area, real touches and landscape rotation OK')
     assert.deepEqual(errors,[])
-    console.log('Startup, 97 game modules, Hacket, tour, animation and standalone HTML OK')
+    console.log('Startup, 100 game modules, Hacket, tour, animation and standalone HTML OK')
   } finally { await browser.close() }
 }
 run().catch(error => { console.error(error);process.exitCode=1 }).finally(() => server.close())

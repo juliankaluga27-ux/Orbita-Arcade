@@ -201,7 +201,7 @@ function openInkGame(gameType,action,code){
   }
   game.step=function(){
     think()
-    if(!stopped&&room&&!busy&&Date.now()-lastPoll>=2300)command('state')
+    if(!stopped&&room&&!busy&&Date.now()-lastPoll>=(canMove()?2300:snapshot&&snapshot.joined&&!snapshot.state.over?500:1200))command('state')
     if(snapshot&&snapshot.state.clock_started&&!snapshot.state.over&&tick%3==0)dirty=true
   }
   function leave(){

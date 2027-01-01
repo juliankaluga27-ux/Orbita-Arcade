@@ -50,7 +50,7 @@ jobs:
       - run: node test_offline.js cards logic
       - run: node test_offline.js sport
       - run: node test_big.js lock rally pilot maze story deck city rail kingdoms factory
-      - run: node test_big.js island
+      - run: node test_big.js island tanks draw ship phone goals
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages

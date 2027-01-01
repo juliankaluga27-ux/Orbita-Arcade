@@ -27,6 +27,34 @@ function meter(x,y,w,h,part,color){
   box(x,y,w,h,'rgba(0,0,0,.45)',h/2)
   if(part>0)box(x,y,M.max(h,w*M.min(1,part)),h,color,h/2)
 }
+// Draws fn enlarged k times, with its point (sx,sy) at (x,y). Buttons inside move along.
+function zone(x,y,k,sx,sy,fn){
+  var s=scale,u=ox,v=oy
+  c.save();c.translate(x,y);c.scale(k,k);c.translate(-sx,-sy)
+  scale=s*k;ox=u+s*(x-sx*k);oy=v+s*(y-sy*k)
+  fn()
+  scale=s;ox=u;oy=v
+  c.restore()
+}
+// Where a map of sw x sh lands on an upright phone, leaving room below for the controls.
+function mapZone(sx,sy,sw,sh,below){
+  var k=M.min(768/sw,(boardEnd()-80-below)/sh)
+  return {x:128+(768-sw*k)/2,y:80,k:k,sx:sx,sy:sy,end:80+sh*k}
+}
+function unzone(z,x,y){return [(x-z.x)/z.k+z.sx,(y-z.y)/z.k+z.sy]}
+// A window drawn between y0 and y1 moves to the middle of a tall board.
+function middle(y0,y1,fn){
+  if(!full())return fn()
+  var k=1.08
+  zone(512,(80+boardEnd())/2,k,512,(y0+y1)/2,fn)
+}
+// How much lower the bottom of the board lies on an upright phone.
+function extra(){return boardEnd()-764}
+// Buttons in equal columns that fill the space from y to the end of the board: [label, action, colour, small text].
+function keyRows(list,cols,y,end){
+  var rows=M.ceil(list.length/cols),w=760/cols,h=M.min(96,(end-y)/rows)
+  list.forEach(function(q,i){slab(132+i%cols*w,y+F(i/cols)*h,w-7,h-7,q[0],q[1],q[2],q[3])})
+}
 // A small random source with its own state, for worlds that must stay the same after loading.
 function dice(start){
   var s=(start*7919+13)%2147483647||1
@@ -34,3 +62,12 @@ function dice(start){
 }
 // "New game" asks once more before it clears the progress.
 function askAgain(text,fn){askOrbita(text,'confirm',fn)}
+// A round stick for the left thumb. Returns what the game reads: x and y from -1 to 1.
+function thumbStick(){
+  var s={x:0,y:0,id:null,cx:0,cy:0}
+  s.down=function(k,x,y){s.id=k;s.cx=x;s.cy=y;s.x=s.y=0}
+  s.move=function(k,x,y){if(k!==s.id)return false;var u=(x-s.cx)/70,v=(y-s.cy)/70,l=M.max(1,dist(u,v));s.x=u/l;s.y=v/l;return true}
+  s.up=function(k){if(k!==s.id)return false;s.id=null;s.x=s.y=0;return true}
+  s.draw=function(x,y){var on=s.id!==null;if(on){x=s.cx;y=s.cy}dot(x,y,70,'rgba(255,255,255,.13)');dot(x+s.x*44,y+s.y*44,32,on?'rgba(85,239,209,.75)':'rgba(255,255,255,.35)')}
+  return s
+}

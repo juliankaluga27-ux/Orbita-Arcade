@@ -50,7 +50,7 @@ games[90]=function(o){
     ['cave',4,['Masz wszystko. Idź na północny wschód, do Wulkanu Cienia, i zakończ tę noc.','You have everything. Go north-east to the Shadow Volcano and end this night.']],
     ['end',0,['Lampion znów świeci nad całą krainą. Dziękujemy, bohaterowie! Możesz dalej zwiedzać świat.','The lantern shines over the whole land again. Thank you, heroes! You can keep exploring.']]]
   // Side tasks: kill a kind of beast for a reward.
-  var hunts=[[0,0,4,60],[0,2,3,90],[1,3,4,150],[1,4,4,220],[2,6,4,420],[2,7,4,480],[3,8,4,700],[3,9,4,820]]
+  var hunts=[[0,0,4,60],[0,2,3,90],[1,3,4,150],[1,4,4,220],[2,6,4,420],[2,7,4,480],[3,8,4,700],[3,9,4,820],[0,1,5,80],[0,2,6,170],[1,3,6,230],[1,5,3,280],[2,6,6,580],[2,7,6,660],[3,10,4,980],[3,11,4,1250]]
   function hero(i,lv){var h=heroes[i];return {i:i,lv:1,xp:0,hp:h.hp,mp:12+h.mg,wp:0,ar:0}}
   function fresh(){return {at:18*W+4,party:[hero(0)],gold:60,potion:3,ether:1,step:0,hunt:{},done:{},chest:{},seen:{},time:0,steps:0,wins:0}}
   me=bigLoad(90)||fresh()
@@ -227,10 +227,12 @@ games[90]=function(o){
       if(!walk.length)store()
     }
   }
-  function camera(){return [limit(me.at%W-11.5,0,W-24),limit(F(me.at/W)-9,0,H-18.5)]}
+  function look(){var h=boardEnd()-176,k=full()?M.max(1.25,h/(H*T)):1;return {k:k,w:24/k,h:(full()?h:592)/T/k}}
+  function camera(){var q=look();return [limit(me.at%W-q.w/2+.5,0,W-q.w),limit(F(me.at/W)-q.h/2+.25,0,M.max(0,H-q.h))]}
   o.input=function(t,x,y){
     if(t||view!='map')return
-    if(y<84||y>676||x<128||x>896)return
+    if(y<84||y>676+extra()||x<128||x>896)return
+    var v=look();x=128+(x-128)/v.k;y=84+(y-84)/v.k
     var q=camera(),i=F((x-128)/T+q[0]),j=F((y-84)/T+q[1]),to=j*W+i
     if(!me.seen[to])return say('Tam jeszcze nie byliście.')
     if(to==me.at&&places[to])return enter(places[to])
@@ -271,9 +273,14 @@ games[90]=function(o){
     })
   }
   function drawMap(){
-    var q=camera(),cols=['#2b62a8','#5fa854','#3f8a45','#8a8f99','#dcc27a','#e8f1f8','#c9a877','#5a5260'],ground=function(i){var r=region(i);return r==2?'#e8f1f8':r==3?'#dcc27a':r==4?'#5a5260':'#5fa854'}
-    c.save();c.beginPath();c.rect(128,84,768,592);c.clip()
-    for(var j=F(q[1]);j<q[1]+19;j++)for(var i=F(q[0]);i<q[0]+25;i++){
+    var v=look()
+    zone(128,84,v.k,128,84,function(){land(v)})
+    status(682+extra())
+  }
+  function land(v){
+    var q=camera(),vw=v.w*T,vh=v.h*T,cols=['#2b62a8','#5fa854','#3f8a45','#8a8f99','#dcc27a','#e8f1f8','#c9a877','#5a5260'],ground=function(i){var r=region(i);return r==2?'#e8f1f8':r==3?'#dcc27a':r==4?'#5a5260':'#5fa854'}
+    c.save();c.beginPath();c.rect(128,84,vw,vh);c.clip()
+    for(var j=F(q[1]);j<q[1]+v.h;j++)for(var i=F(q[0]);i<q[0]+v.w+1;i++){
       var at=j*W+i,x=128+(i-q[0])*T,y=84+(j-q[1])*T,t=map[at]
       if(i>=W||j>=H)continue
       if(!me.seen[at]){box(x,y,T+1,T+1,'#16233c');continue}
@@ -291,42 +298,45 @@ games[90]=function(o){
     face(0,mx,my-5,.72)
     if(goal){
       var gx=128+(goal%W-q[0]+.5)*T,gy=84+(F(goal/W)-q[1]+.5)*T
-      if(gx>140&&gx<884&&gy>110&&gy<664)arrow(gx,gy-40+sin(tick*.1)*4,PI/2,gold,15)
+      if(gx>140&&gx<116+vw&&gy>110&&gy<72+vh)arrow(gx,gy-40+sin(tick*.1)*4,PI/2,gold,15)
       else{var a=M.atan2(gy-my,gx-mx);arrow(mx+cos(a)*62,my+sin(a)*62,a,gold,15)}
     }
     c.restore()
-    status(682)
   }
   function shade(x,y,r){c.save();c.translate(x,y);c.scale(1,.3);dot(0,0,r,'rgba(0,0,0,.25)');c.restore()}
   function drawFight(){
     var f=fight,reg=f.boss?f.boss-1:region(me.at),sky=[['#8fd0f0','#5fa854'],['#5a5068','#3c3548'],['#c4def2','#e8f1f8'],['#f3d99a','#d3b56a'],['#3a1f34','#5a3a44']][f.cave?M.max(1,me.cave.n):reg]
-    box(128,78,768,690,sky[0]);box(128,330,768,438,sky[1])
+    var E=extra(),up=E*.22,low=E*.42,y0=276+up
+    box(128,78,768,690+E,sky[0]);box(128,y0+54,768,436+E-up,sky[1])
+    if(E){c.fillStyle='rgba(255,255,255,.12)';[[230,190,70],[300,170,90],[740,240,80],[680,262,60]].forEach(function(q){c.beginPath();c.arc(q[0],q[1],q[2]*.6,0,TA);c.fill()})}
     f.foes.forEach(function(q,i){
-      var x=512+(i-(f.foes.length-1)/2)*210,y=270
+      var x=512+(i-(f.foes.length-1)/2)*(E?235:210),y=270+up
       if(q.hp<=0)return
-      shade(x,y+(q.boss?64:46),q.boss?62:42);beast(q,x,y,q.boss?2.1:1.5)
+      shade(x,y+(q.boss?64:46),q.boss?62:42);beast(q,x,y,(q.boss?2.1:1.5)*(E?1.15:1))
       box(x-86,y-110-(q.boss?34:0),172,46,'rgba(10,18,34,.72)',10);txt(q.n[lang],x,y-96-(q.boss?34:0),19,white,'center',160);meter(x-62,y-82-(q.boss?34:0),124,11,q.hp/q.max,red)
       if(f.turn&&f.pick&&f.pick.foe){c.strokeStyle=gold;c.lineWidth=4;c.beginPath();c.arc(x,y,76,0,TA);c.stroke();hit(x-90,y-110,180,210,function(){act(f.pick.k,i)})}
     })
     me.party.forEach(function(q,i){
-      var x=512+(i-(me.party.length-1)/2)*200,y=456+(f.turn&&f.turn.h==i?-14:0)+(ani&&ani%2?4:0)
-      shade(x,y+44,30);face(q.i,x,y,1.35,q.hp<=0)
+      var x=512+(i-(me.party.length-1)/2)*200,y=456+low+(f.turn&&f.turn.h==i?-14:0)+(ani&&ani%2?4:0)
+      shade(x,y+44,30);face(q.i,x,y,E?1.7:1.35,q.hp<=0)
       if(f.turn&&f.pick&&!f.pick.foe){c.strokeStyle=mint;c.lineWidth=4;c.beginPath();c.arc(x,y,58,0,TA);c.stroke();hit(x-80,y-70,160,140,function(){act(f.pick.k,i)})}
     })
-    f.pops.forEach(function(q){var n=q.side?f.foes.length:me.party.length;txt(q.s,512+(q.i-(n-1)/2)*(q.side?210:200),(q.side?230:420)-(26-q.t)*1.8,28,q.k)})
-    box(140,518,744,36,'rgba(10,18,34,.75)',10);txt(f.pick?(f.pick.foe?duo('Wybierz przeciwnika','Choose an enemy'):duo('Wybierz bohatera','Choose a hero')):f.log,512,537,20)
+    f.pops.forEach(function(q){var n=q.side?f.foes.length:me.party.length;txt(q.s,512+(q.i-(n-1)/2)*(q.side?E?235:210:200),(q.side?230+up:420+low)-(26-q.t)*1.8,28,q.k)})
+    var ly=E?boardEnd()-92-3*92-56:518
+    box(140,ly,744,E?46:36,'rgba(10,18,34,.75)',10);txt(f.pick?(f.pick.foe?duo('Wybierz przeciwnika','Choose an enemy'):duo('Wybierz bohatera','Choose a hero')):f.log,512,ly+(E?24:19),E?25:20,white,'center',720)
     if(f.turn&&f.turn.h!==undefined&&!f.over){
       var q=me.party[f.turn.h],list=[[duo('Atak','Attack'),'',function(){choose2('attack',1)},gold]]
       heroes[q.i].sk.forEach(function(s,n){var can=q.lv>=[1,3,6][n];list.push([can?s[lang]:duo('Poziom ','Level ')+[1,3,6][n],can?s[2]+' MP':'',can&&q.mp>=s[2]?function(){if('hit two stun magic'.indexOf(s[3])>=0)choose2(n,1);else if(s[3]=='heal')choose2(n,0);else act(n)}:null,can&&q.mp>=s[2]?mint:'#2a3346'])})
       list.push([duo('Mikstura','Potion'),'×'+me.potion,me.potion?function(){choose2('potion',0)}:null,me.potion?null:'#2a3346'],[duo('Eter','Ether'),'×'+me.ether,me.ether?function(){choose2('ether',0)}:null,me.ether?null:'#2a3346'],[duo('Ucieczka','Run'),'',f.boss?null:function(){act('run')},f.boss?'#2a3346':null])
       if(f.pick)list[7]=[duo('Cofnij','Back'),'',function(){f.pick=null},null]
-      list.forEach(function(b,i){slab(140+i%4*187,560+F(i/4)*56,180,50,b[0],b[2],b[3],b[1]||undefined)})
+      if(E)keyRows(list.map(function(b){return [b[0],b[2],b[3],b[1]||undefined]}),3,ly+54,boardEnd()-90)
+      else list.forEach(function(b,i){slab(140+i%4*187,560+F(i/4)*56,180,50,b[0],b[2],b[3],b[1]||undefined)})
     }
-    status(682)
-    if(f.over){
+    status(682+E)
+    if(f.over)middle(220,520,function(){
       box(218,220,588,300,fade,26,'#8894bb');f.text.slice(0,6).forEach(function(s,i){txt(s,512,264+i*36,i?21:34,i?white:f.over==1?gold:red,'center',550)})
       slab(402,456,220,54,duo('Dalej','Next'),endFight,gold)
-    }
+    })
   }
   function choose2(k,foe){
     var alive=fight.foes.map(function(v,i){return v.hp>0?i:-1}).filter(function(i){return i>=0})
@@ -335,8 +345,13 @@ games[90]=function(o){
     fight.pick={k:k,foe:foe}
   }
   function drawTown(){
-    var n=me.town
-    box(128,78,768,690,'#22314f');box(128,78,768,132,['#6fb7d8','#7fa9c8','#bcd9ee','#efcf8a'][n]);for(var i=0;i<7;i++){var x=150+i*108;box(x,140,76,70,'#f4dfbd',3);c.fillStyle=['#c8503f','#8a5a9a','#4f7fae','#d9893a'][n];c.beginPath();c.moveTo(x-8,144);c.lineTo(x+38,104);c.lineTo(x+84,144);c.fill();box(x+28,172,20,38,'#7a4a2e',3)}
+    var n=me.town,E=extra(),s=E*.4
+    box(128,78,768,690+E,'#22314f')
+    zone(128,78+s,1,128,78,function(){town(n,s)})
+    status(682+E)
+  }
+  function town(n,s){
+    box(128,78-s,768,132+s,['#6fb7d8','#7fa9c8','#bcd9ee','#efcf8a'][n]);for(var i=0;i<7;i++){var x=150+i*108;box(x,140,76,70,'#f4dfbd',3);c.fillStyle=['#c8503f','#8a5a9a','#4f7fae','#d9893a'][n];c.beginPath();c.moveTo(x-8,144);c.lineTo(x+38,104);c.lineTo(x+84,144);c.fill();box(x+28,172,20,38,'#7a4a2e',3)}
     txt(towns[n][lang],512,240,34,gold)
     lines(duo('Zadanie: ','Task: ')+story[me.step][2][lang],512,276,720,18,'#dbe6f5')
     slab(140,338,240,62,duo('Nocleg','Inn'),function(){buy('inn')},mint,(8+n*12)+duo(' monet',' coins'))
@@ -347,33 +362,39 @@ games[90]=function(o){
       box(x,412,242,142,'#1a2740',12);txt(heroes[q.i].n[lang],x+121,430,18,gold)
       ;['wp','ar'].forEach(function(k,j){var lv=q[k]+1,can=lv<=M.min(4,n+1);slab(x+8,446+j*52,226,46,can?gear[j][lv][lang]:gear[j][q[k]][lang],can?function(){buy(k,i)}:null,can&&me.gold>=gearCost[lv]?mint:'#2a3a58',can?gearCost[lv]+duo(' monet',' coins'):duo('masz','yours'))})
     })
-    hunts.forEach(function(h,k){
-      if(h[0]!=n)return
-      var y=566+(k%2)*54,b=beasts[h[1]][0][lang],left=me.hunt[k]
+    var here=hunts.map(function(h,k){return k}).filter(function(k){return hunts[k][0]==n}),open=here.filter(function(k){return !me.done['h'+k]})
+    ;(open.length>1?open.slice(0,2):here.slice(-2)).forEach(function(k,row){
+      var h=hunts[k],y=566+row*54,b=beasts[h[1]][0][lang],left=me.hunt[k]
       var s=b+': '+(left===undefined?h[2]:h[2]-left+' / '+h[2])
       slab(140,y,490,48,me.done['h'+k]?b+duo(' – wykonane',' – done'):left===undefined?duo('Polowanie: ','Hunt: ')+s:left>0?duo('W toku: ','In progress: ')+s:duo('Odbierz nagrodę: ','Claim the reward: ')+h[3],me.done['h'+k]||left>0?null:function(){if(left===undefined)me.hunt[k]=h[2];else{me.gold+=h[3];me.done['h'+k]=1;sound('win')}store()},left===0&&!me.done['h'+k]?gold:null)
     })
     slab(644,566,240,102,duo('W drogę','Leave'),function(){view='map';store()},gold)
-    status(682)
   }
   function drawCave(){
     var v=me.cave,tint=['#4a3a2e','#3f4452','#5f86a8','#9a7a42','#4a2436'][v.n]
-    box(128,78,768,690,'#0f1420');for(var i=0;i<9;i++)dot(150+i*92,100+(i*37)%30,54,tint);for(i=0;i<9;i++)dot(140+i*94,690+(i*29)%30,58,tint)
+    var E=extra()
+    box(128,78,768,690+E,'#0f1420')
+    zone(128,78+E/2,1,128,78,function(){chamber(v,tint)})
+    status(682+E)
+  }
+  function chamber(v,tint){
+    for(var i=0;i<9;i++)dot(150+i*92,100+(i*37)%30,54,tint);for(i=0;i<9;i++)dot(140+i*94,690+(i*29)%30,58,tint)
     txt(caves[v.n][lang],512,212,38,gold);txt(duo('Komnata ','Chamber ')+M.min(v.room+1,v.rooms+1)+' / '+(v.rooms+1),512,258,22)
     for(i=0;i<=v.rooms;i++){var x=512+(i-v.rooms/2)*62;if(i)line(x-62,350,x,350,'#566480',5);dot(x,350,i==v.room?25:19,i<v.room?'#3b6b52':i==v.room?gold:'#33405a');txt(i==v.rooms?'♛':i<v.room?'✓':i==v.room?'!':'?',x,351,20,i==v.room?navy:white)}
     me.party.forEach(function(q,i){face(q.i,512+(i-(me.party.length-1)/2)*96,470,1.5)})
     slab(262,560,300,76,v.room>=v.rooms?duo('Walcz z bossem','Fight the boss'):duo('Dalej w głąb','Go deeper'),goRoom,gold)
     slab(582,560,180,76,duo('Wyjdź','Leave'),function(){me.cave=null;view='map';store()})
     slab(262,500-80,120,48,duo('Mikstura','Potion'),function(){var t=me.party.slice().sort(function(a,b){return a.hp/maxHp(a)-b.hp/maxHp(b)})[0];if(!me.potion||t.hp>=maxHp(t))return say('Nie potrzeba teraz mikstury.');me.potion--;t.hp=M.min(maxHp(t),t.hp+45+me.party[0].lv*4);sound('point');store()},me.potion?mint:null,'×'+me.potion)
-    status(682)
   }
   o.draw=function(){
     o.info=duo('Monety  ','Coins  ')+me.gold
     if(view=='talk'){
       drawMap()
-      box(168,250,688,290,fade,26,'#8894bb');face(0,232,370,1.9)
-      lines(talk||'',306,312,520,24,white,'left',33)
-      slab(402,470,220,54,duo('Dalej','Next'),function(){o.probe().talk();store()},gold)
+      middle(250,540,function(){
+        box(168,250,688,290,fade,26,'#8894bb');face(0,232,370,1.9)
+        lines(talk||'',306,312,520,24,white,'left',33)
+        slab(402,470,220,54,duo('Dalej','Next'),function(){o.probe().talk();store()},gold)
+      })
     }else if(view=='fight'&&fight)drawFight()
     else if(view=='town')drawTown()
     else if(view=='cave')drawCave()

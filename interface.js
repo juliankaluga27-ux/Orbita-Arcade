@@ -12,6 +12,13 @@ desc=desc.concat([
 'Przesuwaj i obracaj klocki przyciskami. Układaj pełne rzędy, by je usunąć.'
 ])
 var inkModeFor=-1
+// Games that fill the whole screen of an upright phone. Their board keeps x 128-896 and ends at boardEnd().
+var fullGames=[87,88,89,90,91,93,94,95,96,97,98,99]
+function full(){return portrait&&phoneLayout&&fullGames.indexOf(id)>=0}
+// The platform adventure shows a closer picture there, with its buttons at the bottom of the screen.
+function phonePads(){return portrait&&phoneLayout&&id==92&&cv.height>=1100}
+function padInset(){return phonePads()?cv.height-880:phoneGameInset}
+function boardEnd(){return full()?cv.height-44-30:764}
 var portrait=false,phoneLayout=false,phoneGameInset=0,scale=1,ox=0,oy=0,collect=false,side=[],pan=0,maxPan=0,speedY=0,gesture=null,category=0,boardScale=1,boardX=0,boardY=0,
 groups=[1,1,1,1,1,1,1,2,2,2,1,1,2,2,2,3,3,1,3,2,2,2,2,3,3,2,1,1,2],
 labels=['Wszystkie','Arcade','Logiczne','Planszowe','Ostatnie'],
@@ -147,7 +154,8 @@ window.addEventListener('wheel',function(e){
 })
 var started=false
 function home(){
-  var W=cv.width,H=cv.height,cols=portrait?(phoneLayout?1:2):3,list=listedGames(),cw=(W-52)/cols,dy=121,top=portrait?226:160,strip=!category&&!searchText?186:0
+  var W=cv.width,H=cv.height,tiles=phoneLayout&&portrait,cols=portrait?2:3,list=listedGames(),cw=(W-52)/cols,dy=tiles?232:121,top=portrait?226:160,shelves=!category&&!searchText?homeShelves():[],shelf=tiles?292:212
+  var strip=!category&&!searchText?186+shelves.length*shelf+(shelves.length?44:0):0
   // MultiplicatingKid has its own strip above all games instead of a card among them.
   if(strip)list=list.filter(function(i){return i!=71})
   maxPan=M.max(0,M.ceil(list.length/cols)*dy+strip+top-H+16);
@@ -159,15 +167,20 @@ function home(){
   c.clip()
   cardsUntil=Date.now()+(started?14:-1)
   started=true
-  if(strip&&pan<strip){kidStrip(26,top-pan,W-64,92);menuTiles(26,top+104-pan,W-64,70)}
+  rails=[]
+  if(strip&&pan<strip){
+    kidStrip(26,top-pan,W-64,92);menuTiles(26,top+104-pan,W-64,70)
+    shelves.forEach(function(q,n){paintShelf(q,top+186+n*shelf-pan,W,H,shelf,top)})
+    if(shelves.length){btn(W-262,top+186-pan-2,190,44,'Osiągnięcia',function(){openGoals()});txt('Wszystkie gry',28,top+strip-24-pan,tiles?27:22,white,'left')}
+  }
   list.forEach(function(i,k){
     var x=26+cw*(k%cols),y=top+strip+F(k/cols)*dy-pan,w=cw-12;
-    if(y>H||y<top-112)return
+    if(y>H||y<top-dy)return
     gameCard(i,x,y,w)
-    hit(x,y,w,108,function(){
+    hit(x,y,w,dy-13,function(){
       choose(i)
     })
-    hit(x+w-54,y,54,50,function(){toggleFavourite(i)})
+    hit(x+w-(tiles?70:54),y,tiles?70:54,tiles?64:50,function(){toggleFavourite(i)})
   })
   c.restore();
   box(0,0,W,top,'#0c1729');
@@ -191,10 +204,62 @@ function home(){
     box(W-14,top+(H-top-h)*pan/maxPan,6,h,'#7193ad',3)
   }
 }
+// Shelves above the list: new games and games for two devices. They scroll sideways.
+var rails=[],railPan={}
+function homeShelves(){
+  return [['new','Nowe gry',freshGames.filter(isPublic)],['net','Graj z innymi',netGames.concat([98,95,55,56,57,1]).filter(isPublic)]].filter(function(q){return q[2].length})
+}
+function paintShelf(q,y,W,H,height,top){
+  if(y>H||y+height<top)return
+  var tall=phoneLayout&&portrait,w=tall?236:190,h=height-62,far=M.max(0,q[2].length*(w+12)-W+40),x0
+  railPan[q[0]]=limit(railPan[q[0]]||0,0,far)
+  rails.push([q[0],y,y+height,far])
+  txt(q[1],28,y+22,tall?27:22,white,'left')
+  if(far)txt('›',W-34,y+20,34,railPan[q[0]]<far-4?gold:'#3a4d68')
+  x0=26-railPan[q[0]]
+  q[2].forEach(function(i,n){
+    var x=x0+n*(w+12)
+    if(x>W||x+w<0)return
+    tileCard(i,x,y+44,w,h,q[0]=='new'&&newest.indexOf(i)>=0)
+    hit(x,y+44,w,h,function(){choose(i)})
+  })
+}
+// A tall card with a large picture.
+function tileCard(i,x,y,w,h,isNew){
+  var note=classic(i)?'':'★ '+(total(i)||0),k=['t',i,R(w),R(h),note,isFavourite(i),locked(i),isNew,save.lang].join('|')
+  cached(k,x,y,w,h,function(){
+    var color=palette[i%6],glow=c.createLinearGradient(0,0,w,h),s=M.min(h-76,w*.5)
+    glow.addColorStop(0,color);glow.addColorStop(1,'#1b2b42')
+    box(0,0,w,h,glow,20,'rgba(255,255,255,.16)')
+    dot(w*.5,(h-58)/2+4,s*.62,'rgba(255,255,255,.1)')
+    badge(i,w*.5,(h-58)/2+4,s)
+    box(0,h-58,w,58,'rgba(8,16,32,.62)',18)
+    txt(names[i],w/2,h-(note||netGames.indexOf(i)>=0?38:29),w>300?27:22,white,'center',w-22)
+    if(note)txt(note,w/2,h-14,17,gold)
+    if(isNew){box(10,10,76,30,red,9);txt('NOWE',48,26,18,white)}
+    if(netGames.indexOf(i)>=0)netSign(20,h-16,8,mint)
+    if(locked(i)){box(0,0,w,h,'rgba(70,78,90,.62)',20);padlock(w/2,(h-58)/2+4,54)}
+  })
+}
 // Cards are drawn once and then copied, so scrolling stays smooth on old devices.
 // New cards take turns: after a few milliseconds the rest waits for the next frame, so the menu shows at once.
 var cardCache={},cardCount=0,cardsUntil=0
+function cached(k,x,y,w,h,draw){
+  var kept=cardCache[k]
+  if(!kept&&Date.now()>cardsUntil){box(x,y,w,h,'#1b2b42',18);dirty=true;return}
+  if(!kept){
+    kept=document.createElement('canvas');kept.width=R(w);kept.height=R(h)
+    var screenC=c;c=kept.getContext('2d');draw();c=screenC
+    if(loaded||menuIcons.width){if(++cardCount>90){cardCache={};cardCount=1}cardCache[k]=kept}
+  }
+  c.drawImage(kept,x,y)
+}
 function gameCard(i,x,y,w){
+  if(phoneLayout&&portrait){
+    tileCard(i,x,y,w,219,newest.indexOf(i)>=0)
+    txt(isFavourite(i)?'★':'☆',x+w-28,y+32,32,isFavourite(i)?gold:'rgba(255,255,255,.55)')
+    return
+  }
   var big=phoneLayout&&portrait,note=classic(i)?modeName(i):total(i),k=[i,R(w),big,note,isFavourite(i),locked(i)].join('|'),kept=cardCache[k]
   if(!kept&&Date.now()>cardsUntil){
     box(x,y,w,108,'#1b2b42',16)
@@ -292,7 +357,12 @@ function portraitHUD(){
   txt(g.stageText||stageLabel(),26,100,20,mint,'left');
   if(hacketAdmin&&!g.online)hit(16,77,172,46,hacketAdvance);
   txt(g.info||'',743,100,21,gold,'right',570)
+  if(full()){
+    if(notice){box(24,140,720,62,'rgba(6,14,38,.92)',16,gold);txt(notice,384,171,24,gold,'center',690)}
+    return
+  }
   var sy=(square[id]?816:674)+phoneGameInset
+  if(phonePads())sy=cv.height-226
   box(0,sy,768,cv.height-sy,'#101e33')
   if(side.length){
     var cols=side.length>6?6:M.min(4,side.length),w=732/cols;
@@ -316,6 +386,7 @@ function portraitHUD(){
       txt(id==11?'Odciągnij jajko na planszy  •  dotknij tutaj, by użyć mocy':id==1?'Przesuwaj w pionie':id==0||id==2||id==26?'Dotknij, aby zagrać':'Steruj palcem także tutaj',384,759+phoneGameInset,24,mint,'center',665)
     }
   }
+  if(phonePads())return notice&&box(24,140,720,62,'rgba(6,14,38,.92)',16,gold)||notice&&txt(notice,384,171,24,gold,'center',690)
   var s='',y=(side.length?925:886)+phoneGameInset;
   if(side.length>6)y=sy+164
   ;
@@ -353,7 +424,8 @@ function paint(){
     box(0,0,768,cv.height,navy);
     boardScale=square[id]?1:.75;
     boardX=384-(square[id]||512)*boardScale;
-    boardY=(square[id]?44:87)+phoneGameInset
+    boardY=full()?44:(square[id]?44:87)+phoneGameInset
+    if(phonePads()){boardScale=1.15;boardX=384-512*boardScale;boardY=M.max(40,40+(cv.height-236-923)/2)}
     transform(boardScale,boardX,boardY);
     collect=true
   }else{
@@ -389,6 +461,16 @@ function input(t,x,y,k){
       return
     }
     if(!gesture)return
+    if(!gesture[4]&&A(x-gesture[0])>11&&A(x-gesture[0])>A(y-gesture[1])){
+      rails.forEach(function(q){if(gesture[1]>=q[1]&&gesture[1]<q[2]&&gesture[1]>=(portrait?222:155))gesture.rail=[q[0],railPan[q[0]]]})
+      if(gesture.rail)gesture[4]=true
+    }
+    if(gesture.rail){
+      railPan[gesture.rail[0]]=gesture.rail[1]+gesture[0]-x
+      dirty=true
+      if(t==2)gesture=null
+      return
+    }
     if(A(y-gesture[1])>9||A(x-gesture[0])>13)gesture[4]=true
     if(gesture[4]&&gesture[1]>=(portrait?222:155)){
       if(t==1)speedY=limit(gesture[3]-y,-65,65);
@@ -424,13 +506,13 @@ function input(t,x,y,k){
     X=132+(x-384)*.95
     Y=642+(y-754-phoneGameInset)*.95
   }
-  if(portrait&&y>=674+phoneGameInset&&!square[id]){
+  if(portrait&&y>=(phonePads()?cv.height-226:674+phoneGameInset)&&!square[id]){
     if(id==10||id==6||id==29)X=x<264?87:x<510?214:890
     if(touchPanel[id])X=panelX(touchPanel[id],x)
     if(id==1||id==27)Y=limit((y-680-phoneGameInset)*4+80,82,750)
     if(id==11&&!g.flying&&!active[k])return
   }
-  if(portrait&&y>=816+phoneGameInset&&square[id]&&!active[k])return;
+  if(portrait&&!full()&&y>=816+phoneGameInset&&square[id]&&!active[k])return;
   roundTouched=true
   if(!t){active[k]=[X,Y];active[k].portraitStick=portraitStick}
   if(active[k]){

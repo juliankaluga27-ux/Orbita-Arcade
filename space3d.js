@@ -83,7 +83,7 @@ function open3d(){
   return o
 }
 // The part of the screen that shows the 3D picture: wide when held sideways, square when upright.
-function frame3d(){return portrait?{x:128,y:78,w:768,h:688}:{x:0,y:72,w:1024,h:696}}
+function frame3d(){return portrait?{x:128,y:78,w:768,h:full()?boardEnd()-48:688}:{x:0,y:72,w:1024,h:696}}
 function show3d(o){
   var f=frame3d()
   c.drawImage(o.canvas,f.x,f.y,f.w,f.h)
@@ -127,13 +127,4 @@ Solid.prototype.ball=function(x,y,z,r,n,paint,g){
     this.quad(q[0],q[1],q[2],q[3],k,g)
   }
   return this
-}
-// A round stick for the left thumb. Returns what the game reads: x and y from -1 to 1.
-function thumbStick(){
-  var s={x:0,y:0,id:null,cx:0,cy:0}
-  s.down=function(k,x,y){s.id=k;s.cx=x;s.cy=y;s.x=s.y=0}
-  s.move=function(k,x,y){if(k!==s.id)return false;var u=(x-s.cx)/70,v=(y-s.cy)/70,l=M.max(1,dist(u,v));s.x=u/l;s.y=v/l;return true}
-  s.up=function(k){if(k!==s.id)return false;s.id=null;s.x=s.y=0;return true}
-  s.draw=function(x,y){var on=s.id!==null;if(on){x=s.cx;y=s.cy}dot(x,y,70,'rgba(255,255,255,.13)');dot(x+s.x*44,y+s.y*44,32,on?'rgba(85,239,209,.75)':'rgba(255,255,255,.35)')}
-  return s
 }
