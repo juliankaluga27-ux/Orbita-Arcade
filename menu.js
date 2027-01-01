@@ -112,6 +112,64 @@ sound=function(kind){
   soundOnly.apply(null,arguments)
 }
 
+// ---- 3D games that need a faster device, the padlock and the internet sign ----
+var heavyGames=[87,88,89]
+// Legacy runs on iOS 9 and 10, where these games are not even in the package.
+var legacyDevice=platformName()=='legacy'
+function deviceName(){return ''+(window.orbitaDevice||'')}
+var webglSeen=null
+function hasWebgl(){
+  if(webglSeen===null)try{webglSeen=!!document.createElement('canvas').getContext('webgl')}catch(ignore){webglSeen=false}
+  return webglSeen
+}
+// iPhone 7, iPad Pro, iPad of the 6th generation and newer are fast enough.
+function weakDevice(){
+  var q=/^(iPhone|iPad|iPod)(\d+),(\d+)/.exec(deviceName()),os=/ OS (\d+)_/.exec(navigator.userAgent)
+  if(q)return q[1]=='iPad'?!(+q[2]>6||+q[2]==6&&+q[3]<9):+q[2]<9
+  return !!os&&+os[1]<13||!hasWebgl()
+}
+function locked(i){return heavyGames.indexOf(i)>=0&&weakDevice()&&!(save.unlock&&save.unlock[i])}
+function explainLock(){
+  askOrbita(tr('Ta gra 3D potrzebuje szybszego urządzenia: co najmniej iPhone\'a 7, iPada 6. generacji albo iPada Pro.')+(deviceName()?'\n\n'+tr('To urządzenie: ')+deviceName():''),'info',function(){})
+}
+function padlock(x,y,s){
+  c.strokeStyle='#e8edf5';c.lineWidth=s*.13
+  c.beginPath();c.arc(x,y-s*.16,s*.23,PI,TA);c.stroke()
+  line(x-s*.23,y-s*.16,x-s*.23,y+s*.05,'#e8edf5',s*.13);line(x+s*.23,y-s*.16,x+s*.23,y+s*.05,'#e8edf5',s*.13)
+  box(x-s*.38,y-s*.02,s*.76,s*.52,'#e8edf5',s*.1)
+  dot(x,y+s*.2,s*.08,'#3a475a')
+}
+var netGames=[15,16,18,71]
+function netSign(x,y,r,color){
+  c.strokeStyle=color;c.lineWidth=M.max(1.3,r*.16)
+  c.beginPath();c.arc(x,y,r,0,TA);c.stroke()
+  c.save();c.translate(x,y);c.scale(.45,1);c.beginPath();c.arc(0,0,r,0,TA);c.restore();c.stroke()
+  line(x-r,y,x+r,y,color,c.lineWidth)
+}
+// Buttons that go online carry the sign as well.
+var netLabels={'Online':1,'Online InkDeck':1,'Sprawdź nową':1,'Utwórz pokój':1,'Dołącz kodem':1,'Wznów pokój':1,'Zaloguj':1,'Załóż konto':1,'Ranking':1,'Klasy':1,'Pokoje':1,'Graj online':1}
+var plainButton=btn
+btn=function(x,y,w,h,s,fn,color){
+  plainButton(x,y,w,h,s,fn,color)
+  if(!collect&&netLabels[s]&&w>90)netSign(x+w-15,y+14,7,color==gold||color==mint?navy:mint)
+}
+// The screen behind the ;try&it@on code.
+function paintUnlock(){
+  var W=cv.width,H=cv.height,w=M.min(760,W-52),x=(W-w)/2,y=portrait?250:190,all=heavyGames.every(function(i){return save.unlock&&save.unlock[i]})
+  function put(list,on){save.unlock=save.unlock||{};list.forEach(function(i){if(on)save.unlock[i]=1;else delete save.unlock[i]});cardCache={};persist();dirty=true}
+  box(0,0,W,H,'#101d2e')
+  btn(26,22,146,52,'‹ Gry',function(){go('home')})
+  txt('Zablokowane gry',W/2,portrait?124:62,40,mint)
+  txt(tr('To urządzenie: ')+(deviceName()||tr('nieznany model'))+'  •  '+tr(weakDevice()?'za słabe na gry 3D':'obsługuje gry 3D'),W/2,portrait?176:112,21,white,'center',W-50)
+  if(legacyDevice)return txt('W wersji Legacy nie ma gier 3D.',W/2,y+40,26,gold,'center',W-60)
+  row(x,y,w,'Wszystkie naraz',all?'Włączone':'Wyłączone',function(){put(heavyGames,!all)},all?mint:null)
+  heavyGames.forEach(function(i,n){
+    var on=save.unlock&&save.unlock[i]
+    row(x,y+92+n*86,w,names[i],on?'Włączona':'Wyłączona',function(){put([i],!on)},on?mint:null)
+  })
+  txt(hasWebgl()?'Na słabym urządzeniu gry 3D mogą się zacinać albo zamknąć aplikację.':'Ta przeglądarka nie ma grafiki 3D, więc gry się nie uruchomią.',W/2,y+380,19,'#afc3dc','center',W-50)
+}
+
 // ---- Games of 4.7 ----
 // Suits belong here, because the menu icon needs them before the card games load.
 function suitShape(s,x,y,r,color){
@@ -194,3 +252,50 @@ function puzzleButtons(vertical){
 // The number of the first stage in the chosen pack, less one.
 function packStart(){return id==84?D%puzzlePages*10:stagePacks[id]?D*10:0}
 function stageWord(){return id==84?'Zagadka':'Etap'}
+
+// ---- Big games of 5.0 ----
+// The long games keep one career each, so they have no stages and one level.
+function addBig(i,name,group,text,badge,extra){
+  extra=extra||{}
+  extra.square=1;extra.round=1;extra.single=1;extra.badge=badge
+  addGame(i,name,group,text,extra)
+  save['stages'+i]=false
+}
+if(!legacyDevice){
+  addBig(87,'Rajd Orbity 3D',1,'Ścigaj się z pięcioma rywalami za dnia, nocą i w deszczu. Za nagrody ulepszaj auto.',function(){
+    c.fillStyle='#4a5568';c.beginPath();c.moveTo(-44,42);c.lineTo(-10,-30);c.lineTo(10,-30);c.lineTo(44,42);c.fill();line(0,-22,0,-8,white,4);line(0,24,0,40,white,6)
+    box(-25,-8,50,26,red,8);box(-17,-20,34,16,'#9fe0ff',6);dot(-18,20,8,navy);dot(18,20,8,navy);dot(-18,4,4,gold);dot(18,4,4,gold)
+  })
+  addBig(88,'Kosmiczny pilot 3D',1,'Lataj między planetami, woź towary, walcz z piratami i rozbudowuj swój statek.',function(){
+    dot(22,-20,22,'#8a6bff');c.save();c.translate(22,-20);c.rotate(-.4);c.scale(1,.25);c.strokeStyle=gold;c.lineWidth=7;c.beginPath();c.arc(0,0,34,0,TA);c.stroke();c.restore()
+    c.fillStyle='#e8edf5';c.beginPath();c.moveTo(-40,34);c.lineTo(10,-4);c.lineTo(-12,38);c.fill();dot(-28,36,7,'#ff9a3c');dot(-36,40,5,gold)
+  })
+  addGame(89,'Labirynt strażnika 3D',1,'Zwiedzaj korytarze oczami bohatera. Znajdź klucze i skarby, rozwiąż zagadki i omijaj roboty.',{square:1,badge:function(){
+    c.fillStyle='#3a4a6a';c.beginPath();c.moveTo(-44,-42);c.lineTo(-16,-16);c.lineTo(-16,18);c.lineTo(-44,44);c.fill();c.beginPath();c.moveTo(44,-42);c.lineTo(16,-16);c.lineTo(16,18);c.lineTo(44,44);c.fill();box(-16,-16,32,34,'#1a2438')
+    dot(0,-3,11,'#c8d2e2');dot(0,-3,5,red);line(-44,44,-16,18,mint,3);line(44,44,16,18,mint,3)
+  }})
+  stagePacks[89]=3
+}
+addBig(90,'Kroniki Orbity',3,'Przygoda z fabułą: cztery miasta, pięć jaskiń, drużyna, ekwipunek i walki turowe.',function(){
+  line(-26,30,20,-26,'#dfe6f2',9);line(-34,14,-12,34,gold,8);line(-28,32,-38,42,'#8a5a34',9);c.fillStyle='#3f7ad0';c.beginPath();c.moveTo(4,-4);c.lineTo(40,-4);c.lineTo(38,22);c.lineTo(22,42);c.lineTo(6,22);c.fill();txt('★',22,15,24,gold)
+})
+addBig(91,'Talia bohatera',3,'Buduj talię i walcz kartami. Trzy postacie, trzy akty, rozwidlona mapa i artefakty.',function(){
+  [[-.35,'#a8433c',-18],[0,'#2f6a9e',0],[.35,'#8a6a1e',18]].forEach(function(q){c.save();c.translate(q[2],4);c.rotate(q[0]);box(-17,-34,34,58,'#f3e6cc',6);box(-13,-30,26,50,q[1],4);c.restore()});line(-9,16,9,-14,white,5);txt('★',0,-34,20,gold)
+})
+addGame(92,'Wyspa skarbów',1,'Czterdzieści etapów w czterech krainach. W każdej zdobywasz nową umiejętność i walczysz z bossem.',{scene:1,panel:['Lewo','Prawo','Skok'],badge:function(){
+  c.fillStyle='#f0c566';c.beginPath();c.arc(0,48,42,PI,TA);c.fill();line(6,12,-4,-26,'#8a5a34',8);for(var i=0;i<4;i++){var a=-PI+i*PI/3;line(-4,-26,-4+cos(a)*26,-26+sin(a)*16+6,'#3fae5a',8)}box(-28,16,26,20,'#a8602c',4);box(-28,16,26,7,gold,3)
+}})
+stagePacks[92]=4
+addBig(93,'Miasto Orbity',3,'Buduj drogi, domy i sklepy. Zadbaj o prąd, wodę, podatki i zadowolenie mieszkańców.',function(){
+  box(-38,-8,20,46,'#e8b98a',2);box(-14,-36,26,74,'#cfd8e6',2);box(16,-18,22,56,'#7fb4ea',2);for(var i=0;i<12;i++)box(-9+i%2*10,-29+F(i/2)*10,6,6,i%3?gold:'#5a6478');line(-42,40,42,40,'#59647a',8)
+})
+addBig(94,'Kolejowe imperium',3,'Układaj tory i rozjazdy, kupuj pociągi, woź ludzi i towary i otwieraj nowe linie.',function(){
+  line(-42,34,42,34,'#8a5a34',6);box(-34,-4,46,28,red,6);box(8,-26,26,50,'#a8342c',5);box(13,-20,16,16,'#9fe0ff',3);box(-28,-22,12,20,'#3a4254',3);dot(-22,-32,9,'#dfe6f2');[-24,-4,20].forEach(function(x){dot(x,26,10,navy);dot(x,26,4,gold)})
+})
+addBig(95,'Królestwa',3,'Zakładaj miasta, prowadź badania, armie i dyplomację. Z botami albo we dwoje.',function(){
+  [[-18,-14,'#5fa854'],[18,-14,'#d8cf6a'],[0,16,'#2f74b8']].forEach(function(q){c.fillStyle=q[2];c.beginPath();for(var i=0;i<6;i++){var a=PI/6+i*PI/3;c.lineTo(q[0]+cos(a)*20,q[1]+sin(a)*20)}c.fill()})
+  c.fillStyle=gold;c.beginPath();[[-20,10],[-20,-14],[-9,-3],[0,-20],[9,-3],[20,-14],[20,10]].forEach(function(p){c.lineTo(p[0],p[1])});c.fill()
+})
+addBig(96,'Fabryka',3,'Stawiaj wiertnice, taśmy, maszyny i ramiona robotów. Zamówienia odblokowują nowe technologie.',function(){
+  box(-42,18,84,18,'#4a5568',8);[-30,-10,10,30].forEach(function(x){dot(x,27,6,'#8a94a8')});box(-34,0,20,16,'#cfd8e6',3);box(-2,0,20,16,'#4fc07a',3);line(28,-38,28,-16,gold,7);line(28,-38,6,-30,gold,7);dot(6,-28,6,'#ffe9a8')
+})

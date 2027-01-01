@@ -14,6 +14,7 @@ SECTIONS {
  . = 0x4000;
  .text : { *(.entry) *(.text*) *(.rodata*) }
  api = 0x8000;
+ .about 0x8100 (NOLOAD) : { *(.about) }
  /DISCARD/ : { *(.eh_frame*) *(.comment*) *(.note*) }
 }
 '''
@@ -58,7 +59,7 @@ def build():
     code = compile_code()
     assert len(code) <= 0x4000
     imports = [(2, name) for name in ('objc_getClass', 'sel_registerName', 'objc_msgSend', 'objc_allocateClassPair',
-                                      'class_addMethod', 'objc_registerClassPair')] + [(3, 'UIApplicationMain')]
+                                      'class_addMethod', 'objc_registerClassPair')] + [(3, 'UIApplicationMain'), (1, 'uname')]
     libraries = ['/usr/lib/libSystem.B.dylib', '/usr/lib/libobjc.A.dylib'] + [
         f'/System/Library/Frameworks/{name}.framework/{name}' for name in ('UIKit', 'Foundation', 'WebKit')]
     bind, strings, symbols = b'\x72\x00\x51', b'\0', b''
@@ -74,8 +75,8 @@ def build():
     commands = [
         segment('__PAGEZERO', 0, BASE, 0, 0, 0),
         segment('__TEXT', BASE, 0x8000, 0, 0x8000, 5, ('__text', 0x4000, len(code), 0x80000400)),
-        # One pointer per import plus the window.
-        segment('__DATA', BASE + 0x8000, 0x4000, 0x8000, 0x4000, 3, ('__data', 0x8000, (len(imports) + 1) * 8, 0)),
+        # One pointer per import plus the window, then the space for uname from 0x8100.
+        segment('__DATA', BASE + 0x8000, 0x4000, 0x8000, 0x4000, 3, ('__data', 0x8000, 0x600, 0)),
         segment('__LINKEDIT', BASE + link, 0x4000, link, len(end), 1),
         command(0x80000022, ints(0, 0, link, len(bind), 0, 0, 0, 0, 0, 0)),
         command(2, ints(symtab, len(imports), symtab + len(symbols), len(strings))),

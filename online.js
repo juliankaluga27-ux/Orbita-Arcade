@@ -99,6 +99,26 @@ function openInkGame(gameType,action,code){
     if(!q.moves.length)return say('Nie ma zapisanych ruchów tej partii.')
     openReview(rules?draughtsReview(q.all,q.moves,rules,mine,black):chessReview(q.all,q.moves,mine,black))
   }
+  // With the arrows code on, the best move shows on this screen only.
+  var plan=null,planFor=''
+  function think(){
+    if(!save.arrows||gameType=='ttt'||!gameReady(screen)||!canMove())return
+    var state=snapshot.state,rules=gameType=='checkers'&&roomRules(state.rules),turn=state.turn?-1:1
+    // During a capture the plan made at its start still holds.
+    if(state.forced>=0&&plan&&plan.indexOf(state.forced)>=0)return
+    var now=state.board.join()+state.turn
+    if(planFor==now)return
+    planFor=now
+    plan=null
+    function got(answer){if(g===game&&planFor==now&&answer&&answer.move){plan=rules?answer.move.p:answer.move.slice(0,2);dirty=true}}
+    if(rules){
+      if(state.forced>=0)return
+      judgeDraughts(state.board.map(Number),turn,rules,[],600,got)
+    }else{
+      var q=chessFromRoom(log.list),z=q.all[q.all.length-1]
+      if(z&&z.turn==turn)judgeChess(z,z.half?q.all.slice(0,-1).slice(-z.half):[],z.half?q.moves.slice(-z.half):[],600,got)
+    }
+  }
   function message(text){status=text;dirty=true}
   function accept(data){
     if(!data||data.game!=gameType||!inkRoomPattern.test(data.code)||!data.state||!Array.isArray(data.state.board)||
@@ -180,6 +200,7 @@ function openInkGame(gameType,action,code){
     selected=snapshot.legal.some(function(m){return m.from==i})?i:-1
   }
   game.step=function(){
+    think()
     if(!stopped&&room&&!busy&&Date.now()-lastPoll>=2300)command('state')
     if(snapshot&&snapshot.state.clock_started&&!snapshot.state.over&&tick%3==0)dirty=true
   }
@@ -225,6 +246,11 @@ function openInkGame(gameType,action,code){
       }
     }
     if(canMove()&&gameType!='ttt')snapshot.legal.forEach(function(m){if(m.from==selected)dot(b.x(cell(m.to)),b.y(cell(m.to)),9,'#198276')})
+    if(save.arrows&&plan&&canMove()&&!promotion&&(planFor==state.board.join()+state.turn||state.forced>=0)){
+      var way=state.forced>=0?plan.slice(M.max(0,plan.indexOf(state.forced))):plan
+      way=way.map(cell)
+      if(way.length>1){if(gameType=='chess')moveArrow(b.x(way[0]),b.y(way[0]),b.x(way[1]),b.y(way[1]));else draughtsArrow(b,way,79)}
+    }
     var messageText=status
     if(!messageText&&snapshot){
       if(!ready)messageText='Czekam na drugiego gracza'

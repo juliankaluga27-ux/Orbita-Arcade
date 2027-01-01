@@ -155,7 +155,7 @@ var scoreGames=[0,3,4,26,27,28],roundGames=[1,15,16,18,19,21,23,24]
 function hasModes(i){return scoreGames.indexOf(i)>=0||roundGames.indexOf(i)>=0}
 function classic(i){return daily&&i==id||hasModes(i)&&!save['stages'+i]}
 function isEndless(){return classic(id)&&scoreGames.indexOf(id)>=0}
-function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':i==14?'Losowa plansza':i==72||i==73?'Losowe rozdanie':i==74||i==85?'Losowa plansza':i==86?'Losowa krzyżówka':'Partia'}
+function modeName(i){return scoreGames.indexOf(i)>=0?'Na rekord':i==21?'Symulacja':i==46?'Hodowla':bigGames.indexOf(i)>=0?'Kariera':i==14?'Losowa plansza':i==72||i==73?'Losowe rozdanie':i==74||i==85?'Losowa plansza':i==86?'Losowa krzyżówka':'Partia'}
 function stageLabel(){return daily?'Gra dnia':classic(id)?modeName(id):stageWord()+' '+(L+1+packStart())}
 function hasNextStage(){return L<9||stagePacks[id]&&D<stagePacks[id]-1}
 function bestKey(){return 'best21-'+id+'-'+(id==84?F(D/puzzlePages)*puzzlePages:D)}
@@ -176,7 +176,7 @@ function modeControls(vertical){
     else playButton(369,586,286,72)
     return true
   }
-  if(boardModes[id]){}
+  if(boardModes[id]||bigGames.indexOf(id)>=0){}
   else if(vertical){
     btn(34,540,343,60,modeName(id),function(){chooseMode(false)},main?gold:null)
     btn(391,540,343,60,id==84?'Zagadki':'Etapy',function(){chooseMode(true)},main?null:gold)
@@ -187,6 +187,7 @@ function modeControls(vertical){
   if(!main)return false
   var line=isEndless()?'Rekord   '+(save[bestKey()]||0):id==21?'Swobodna symulacja':'Wygrane   '+(save[bestKey()]||0)
   var note=isEndless()?'Graj do utraty żyć. Wynik zapisuje się po zakończeniu.':'Bez wyboru etapu. Każda partia zaczyna się od początku.'
+  if(bigGames.indexOf(id)>=0){line='Postęp zapisuje się sam';note='Wracasz dokładnie tam, gdzie skończysz. Nową grę zaczniesz z menu w grze.'}
   if(id==27)note='Co piąta fala to boss. Pokonaj go, żeby odzyskać życie.'
   if(id==45)note='Masz 90 sekund. Połykaj coraz większe przedmioty.'
   if(id==84)note='Zagadki bez końca, coraz trudniejsze. Masz trzy życia.'
@@ -249,6 +250,7 @@ function go(m){
 }
 function choose(i){
   if(!menuReady)return whenReady(function(){choose(i)})
+  if(locked(i))return explainLock()
   daily=0;
   id=i;
   inkModeFor=boardModes[i]&&boardMode()=='online'?i:-1
@@ -407,7 +409,7 @@ function paintOld(){
     if(hacketAdmin&&!g.online)hit(333,8,98,49,hacketAdvance);
     txt(g.info||'',589,36,21,gold,'center',305)
     if(!g.online)btn(762,9,137,49,'Podpowiedź',gameHelp);
-    if(!g.online)btn(910,9,102,49,'Od nowa',start)
+    if(!g.online)btn(910,9,102,49,g.menu?'Menu':'Od nowa',g.menu||start)
   }
   if(notice&&!portrait){
     box(34,80,956,48,fade,16);

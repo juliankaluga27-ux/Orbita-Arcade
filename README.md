@@ -1,6 +1,6 @@
-# Orbita Arcade 4.9 beta
+# Orbita Arcade 5.0 beta
 
-Polski zestaw 84 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
+Zestaw 94 gier na głównym ekranie, po polsku i angielsku (91 w wersji Legacy). Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
 ## Wybór wersji
 
@@ -15,6 +15,31 @@ Polski zestaw 84 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 - Pakiety DEB i plik TIPA mają podpis ad hoc. Modern IPA jest niepodpisany, więc podpisuje go aplikacja, przez którą instalujesz.
 - Wszystkie wersje mają identyfikator aplikacji `pl.orbita.arcade`. Pakiet ARM64 nazywa się `pl.orbita.arcade.modern` i zastępuje pakiet Legacy.
 - HTML zawiera gry offline w jednym pliku. Zawartość można uruchomić w przeglądarce umożliwiającej wykonywanie JavaScript z plików lokalnych.
+
+## Wymagania gier 3D
+
+Rajd Orbity 3D, Kosmiczny pilot 3D i Labirynt strażnika 3D potrzebują mniej więcej iPhone'a 7, iPada 6. generacji, iPada Pro albo nowszego urządzenia. Pakiety Legacy ich nie zawierają. W wersji Modern na słabszym urządzeniu, np. iPhonie 5s, karta gry jest szara i ma kłódkę. Blokadę zdejmuje kod `;try&it@on`. Pozostałe gry działają na wszystkich obsługiwanych urządzeniach.
+
+Gry i przyciski, które używają internetu, mają mały znaczek kuli ziemskiej. Cała reszta działa offline.
+
+## Sekretne kody
+
+Stuknij siedem razy w tytuł Orbita Arcade, a potem cztery razy szybko w tytuł Hacket. Otworzy się pole na kod.
+
+| Kod | Co robi |
+| --- | --- |
+| `;etap&mul` | Przywraca etapy w grze MultiplicatingKid. |
+| `;silnik&ust` | Włącza ustawienia silników szachów i warcabów: wybór silnika, czas, głębokość, styl, pasek przewagi i analizę partii online. Wpisany drugi raz wyłącza je i przywraca zwykłe wartości. |
+| `;try&it@on` | Otwiera menu, w którym włączasz i wyłączasz gry 3D zablokowane na słabym urządzeniu. Mogą się tam zacinać albo zamknąć aplikację. |
+
+## Zmiany w 5.0
+
+- Siedem dużych gier na wszystkie urządzenia, także Legacy, z własnym zapisem postępu: Kroniki Orbity (RPG z fabułą, drużyną i walkami turowymi), Talia bohatera (budowanie talii, trzy postacie i trzy akty), Wyspa skarbów (40 etapów, cztery krainy, bossowie i nowe umiejętności), Miasto Orbity (budowa miasta), Kolejowe imperium (tory, pociągi i towary), Królestwa (strategia turowa z botami albo we dwoje) i Fabryka (taśmy, maszyny i zamówienia).
+- Trzy gry 3D dla szybszych urządzeń w wersji Modern: Rajd Orbity 3D (sześć torów, także nocą i w deszczu, oraz ulepszanie aut), Kosmiczny pilot 3D (handel, zlecenia i walka z piratami) i Labirynt strażnika 3D (30 losowych labiryntów z kluczami i robotami).
+- Szary znaczek z kłódką na grach za ciężkich dla urządzenia i ukryte menu, które je odblokowuje.
+- Znaczek kuli ziemskiej przy grach i przyciskach, które używają internetu.
+- Strzałki z najlepszym ruchem działają też w partiach online, tylko na ekranie osoby, która je włączyła.
+- Opisy i historia zmian w źródłach dla Cydii, Sileo, Zebry, Feathera i podobnych aplikacji.
 
 ## Zmiany w 4.9
 
@@ -154,4 +179,4 @@ Polski zestaw 84 gier na głównym ekranie. Po siedmiu stuknięciach w tytuł Or
 
 ## Budowanie
 
-Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js boty nowych gier w test_new.js i test Stockfisha w test_stockfish.js test gier logicznych w test_logic.js oraz test gry online na serwerze zastępczym w test_kid.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.
+Uruchom python3 package.py w rozpakowanym katalogu na Linuksie z Pythonem 3.9 lub nowszym oraz dpkg-deb i Pillow. Native.py składa plik wykonywalny ARMv7. Wersja ARM64 korzysta z dołączonego programu uruchamiającego WKWebView, którego kod C jest w modern.c. Po zmianie tego pliku uruchom python3 build_modern.py (clang i ld.lld). Uruchom python3 verify.py, aby sprawdzić strukturę paczek, podpisy, start programu ARM64 i identyczność zasobów (wymaga unicorn). Automatyczny test interfejsu w test.js i boty przechodzące nowe gry w test_games.js oraz test silnika w test_engine.js i test wychodzenia z gier w test_exit.js oraz test botów w test_bots.js boty nowych gier w test_new.js i test Stockfisha w test_stockfish.js test gier logicznych w test_logic.js oraz test gry online na serwerze zastępczym w test_kid.js i boty dużych gier w test_big.js wymagają Playwright i dostępnego Chromium. Instalacja i wydajność na prawdziwym urządzeniu wymagają osobnego sprawdzenia.

@@ -52,6 +52,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
       function answer(){return {ok:true,game:kind,code:'ABCD2345',token:'a'.repeat(64),side,joined:true,revision,legal:over?[]:all().map(ends),
         state:{board:R?z.a:z.a.map(v=>v?(v>0?' PNBRQK':' pnbrqk')[Math.abs(v)]:''),turn:z.turn>0?0:1,over,winner:over?0:null,reason:over?'czas':'',rules:rules||'polish',forced:-1,seconds:R?0:300,increment:3,remaining:R?[0,0]:[254,over?0:18],clock_started:revision>1,draw_offer:null,rematch_offer:null}}}
       window.roomStep=()=>{const list=all();if(!list.length||n>=24)over=true;else{const m=list[(n*7+3)%list.length];n++;z=R?{a:localEngine.draughts.play(z.a,m,R),turn:-z.turn}:chessNext(z,m)}revision++}
+      window.inkTurn=()=>z.turn>0?0:1
       window.roomNew=()=>{over=false;n=0;z=chessGame();revision++}
       inkRequest=(p,done)=>{sent.push(p);done(null,JSON.parse(JSON.stringify(answer())))}
       save.clockTime=300;save.clockAdd=3;id=kind==='chess'?18:15;openInkGame(kind,'create')
@@ -60,6 +61,11 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     const first=await page.evaluate(()=>[sent[0].seconds,sent[0].increment]);assert.deepEqual(first,kind==='chess'?[300,3]:[0,0])
     const step=()=>page.evaluate(()=>{roomStep();skew++;poll();paint()})
     for(let n=0;n<8;n++)await step()
+    // On the player's own turn the arrow shows, and without the code it does not.
+    for(let n=0;n<2&&await page.evaluate(side=>inkTurn()!==side,side);n++)await step()
+    await page.evaluate(()=>{window.drawn=0;for(const k of ['moveArrow','draughtsArrow'])if(typeof window[k]==='function'){const real=window[k];window[k]=function(){drawn++;real.apply(null,arguments)}}})
+    await page.waitForFunction(()=>{g.step();drawn=0;paint();return drawn>0},null,{timeout:15000})
+    assert.equal(await page.evaluate(()=>{save.arrows=false;drawn=0;paint();const n=drawn;save.arrows=true;return n}),0)
     assert(await page.evaluate(()=>{paint();return !buttons.some(b=>b.t==='Analiza partii')}),'no review while the game lasts');await page.screenshot({path:'room-'+kind+side+'-review.png'})
     for(let n=0;n<17;n++)await step()
     await page.evaluate(()=>{save.lab.online=false;paint();if(buttons.some(b=>b.t==='Analiza partii'))throw Error('Review without the setting');save.lab.online=true;press('Analiza partii')})

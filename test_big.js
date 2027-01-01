@@ -1,0 +1,180 @@
+// The big games of 5.0, played by simple bots, and the padlock for weak devices.
+// Usage: node test_big.js [part ...] with parts lock rally pilot maze story deck island city rail kingdoms factory
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('./test_setup')
+const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))[1],html='file://'+path.resolve('Orbita-'+version+'.html')
+;(async()=>{
+  const browser=await chromium.launch({args:['--no-sandbox']}),errors=[]
+  const open=async(o={},init,arg)=>{const context=await browser.newContext({viewport:{width:1024,height:768},...o}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));if(init)await page.addInitScript(init,arg)
+    await page.goto(html);await page.waitForFunction(()=>window.loaded===1&&menuReady);await page.evaluate(()=>{window.onblur=null;frame=function(){}});return page}
+  const game=async(i,o)=>{const page=await open(o);await page.evaluate(i=>new Promise(r=>loadGame(i,r)),i)
+    await page.evaluate(i=>{window.begin=(d,l)=>{id=i;daily=0;save.unlock={87:1,88:1,89:1};D=d===undefined?levelPacks(i)[0]:d;L=l||0;startRound();return g.probe()};window.run=(n,each)=>{for(;n-->0&&mode==='play';){tick++;if(each)each();if(mode==='play')g.step()}}},i);return page}
+  const press=(page,label)=>page.evaluate(label=>{const real=btn;let hitIt=null;btn=function(x,y,w,h,s,fn,q){if(s===label&&!hitIt)hitIt=fn;real(x,y,w,h,s,fn,q)};paint();btn=real;if(!hitIt)throw Error('No button '+label+' in '+mode);hitIt();dirty=true;paint()},label)
+  const parts={
+    async lock(){
+      const device=q=>{window.orbitaDevice=q}
+      const agent=v=>`Mozilla/5.0 (iPhone; CPU iPhone OS ${v}_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`
+      for(const [name,os,weak] of [['iPhone6,1',12,true],['iPhone8,4',15,true],['iPhone9,1',15,false],['iPhone17,3',18,false],['iPad4,1',12,true],['iPad6,7',16,false],['iPad7,5',17,false],['iPad5,3',15,true],['iPod9,1',15,false]]){
+        const page=await open({userAgent:agent(os)},device,name)
+        assert.equal(await page.evaluate(()=>weakDevice()),weak,name);assert.equal(await page.evaluate(()=>locked(87)),weak,name);assert.equal(await page.evaluate(()=>locked(90)),false)
+        if(name==='iPhone6,1'){
+          assert.equal(await page.evaluate(()=>{choose(88);return mode}),'home')
+          await page.click('.orbit-dialog button[type=submit]')
+          await page.evaluate(()=>{go('hacket');for(let i=0;i<4;i++)hitHacket()});await page.fill('.orbit-dialog input',' ;TRY&it@on');await page.click('.orbit-dialog button[type=submit]');assert.equal(await page.evaluate(()=>{paint();return mode}),'unlock')
+          await press(page,'Wyłączona');assert.deepEqual(await page.evaluate(()=>[locked(87),locked(88),locked(89)]),[false,true,true])
+          await press(page,'Wyłączone');assert.deepEqual(await page.evaluate(()=>[87,88,89].map(locked)),[false,false,false])
+          assert.equal(await page.evaluate(()=>{choose(88);return mode}),'select')
+          await page.evaluate(()=>go('unlock'));await press(page,'Włączone');assert.deepEqual(await page.evaluate(()=>[87,88,89].map(locked)),[true,true,true])
+        }
+        await page.close()
+      }
+      const old=await open({userAgent:agent(10)});assert.deepEqual(await old.evaluate(()=>[87,88,89,90,92].map(isPublic)),[false,false,false,true,true]);assert.equal(await old.evaluate(()=>publicGames.length),91);await old.close()
+      console.log('Padlock by device model, its switches and Legacy without 3D OK')
+    },
+    async rally(){
+      const page=await game(87)
+      const r=await page.evaluate(()=>{const out=[];for(let t=0;t<6;t++){const p0=begin();p0.me.place=[1,1,1,1,1,1];p0.me.own=[1,1,1,1];g.open(t);run(30*600,()=>{const r=g.probe().race;if(!r||r.go>0)return;const w=r.w,q=w.p[(r.i+5+Math.floor(r.v*3))%w.n],a=Math.atan2(q.x-r.x,q.z-r.z),d=Math.atan2(Math.sin(a-r.a),Math.cos(a-r.a));g.steer(d>.05?1:d<-.05?-1:0);g.boost(Math.abs(d)<.06);if(g.probe().view!=='race')g.live=false})
+        const p=g.probe();out.push([p.view,p.race.place,Math.round(p.race.time/30),p.me.coins])}
+        const q=begin();q.me.place=[1,1];g.open(0,true);run(30*600,()=>{const r=g.probe().race;if(r.go>0)return;const w=r.w,q=w.p[(r.i+6)%w.n],a=Math.atan2(q.x-r.x,q.z-r.z),d=Math.atan2(Math.sin(a-r.a),Math.cos(a-r.a));g.steer(d>.05?1:d<-.05?-1:0)});paint();out.push([g.probe().view,g.probe().me.best[0]>0]);return out})
+      console.log('Rally (view, place, seconds, coins):',JSON.stringify(r));for(const q of r)assert.equal(q[0],'result');assert.ok(r[0][1]<=4);assert.ok(r[6][1]);await page.close()
+    },
+    async pilot(){
+      const page=await game(88)
+      const r=await page.evaluate(()=>{const out={},p=begin();
+        // Food is cheap on Verdant and dear on Rustor.
+        p.dock(0);p.me.cash=300;const start=p.me.cash;g.trade(0,10);out.load=p.load();
+        g.probe().leave();let n=0
+        run(30*240,()=>{n++;const q=g.probe();if(q.view!=='space')return;const t=q.planets[1],m=q.me,dx=t.sx-m.x,dy=t.sy-m.y,dz=t.sz-m.z,l=Math.hypot(dx,dy,dz);m.a=Math.atan2(dx,dz);m.p=Math.asin(dy/l);m.shield=50;q.thrust(l<40?.1:1);if(l<30){q.dock(1)}})
+        out.arrived=g.probe().view;g.trade(0,-99);out.gain=p.me.cash-start
+        // A fight: turn to the nearest pirate and shoot.
+        g.probe().leave();g.probe().ambush(2);const before=p.me.kills;g.probe().fire(true)
+        run(30*120,()=>{const q=g.probe(),f=q.foes[0];if(!f||q.view!=='space'){return}const m=q.me,l=Math.hypot(f.x-m.x,f.y-m.y,f.z-m.z);m.a=Math.atan2(f.x-m.x,f.z-m.z);m.p=Math.asin((f.y-m.y)/l);q.thrust(.2)})
+        out.kills=p.me.kills-before;out.mode=mode;paint()
+        // Saved progress comes back.
+        g.probe().dock(2);const cash=p.me.cash;begin();out.kept=g.probe().me.cash===cash;paint();return out})
+      console.log('Pilot:',JSON.stringify(r));assert.equal(r.arrived,'station');assert.ok(r.gain>0);assert.ok(r.kills>=2);assert.ok(r.kept);await page.close()
+    },
+    async maze(){
+      const page=await game(89)
+      const r=await page.evaluate(()=>{const out=[];for(let d=0;d<3;d++)for(let l=0;l<10;l++){const p=begin(d,l),N=p.N;let n=0
+        for(const q of p.robots)q.stun=1e9
+        run(30*900,()=>{n++;const [to,reach]=g.goal(),m=p.me;if(reach[to]<0)return
+          const here=Math.floor(m.z)*N+Math.floor(m.x),back=p.spread(to,shutDoors(p)),next=here===to?to:[1,-1,N,-N].map(s=>here+s).filter(q=>back[q]>=0&&back[q]<back[here])[0]
+          if(next===undefined)return;const dx=next%N+.5-m.x,dz=Math.floor(next/N)+.5-m.z;m.a=Math.atan2(dx,dz);if(Math.hypot(dx,dz)>.03)g.walk(1,0,0)})
+        if(mode!=='won')out.push([d*10+l+1,mode,g.goal()[0]])}
+        function shutDoors(p){const w={};for(const q in p.doors)if(!p.doors[q].open&&!p.keys[p.doors[q].k].got)w[q]=1
+          // Plates must come in order.
+          p.plates.forEach(q=>{if(q.n>g.probe().next)w[q.at]=1});return w}
+        return out})
+      assert.deepEqual(r,[]);await page.close();console.log('All 30 mazes solved OK')
+    },
+    async story(){
+      const page=await game(90)
+      const r=await page.evaluate(()=>{const p=begin();let fights=0,lost=0,guard=0;const seen=()=>{for(let i=0;i<p.map.length;i++)p.me.seen[i]=1};seen()
+        const fight=()=>{let n=0;fights++;while(g.probe().fight&&n++<9000){const f=g.probe().fight;tick++;if(f.over){if(f.over===2)lost++;p.end();break}
+          if(f.turn&&f.turn.h!==undefined){const m=p.me.party,h=m[f.turn.h],sk=p.skills(h.i),weak=m.findIndex(q=>q.hp>0&&q.hp<(30+q.lv*6)*.45),t=f.foes.findIndex(q=>q.hp>0)
+            if(h.i===1&&weak>=0&&h.lv>=3&&h.mp>=4)p.act(1,weak);else if(weak>=0&&p.me.potion&&f.boss)p.act('potion',weak);else if(h.i===2&&f.boss&&!f.guard&&h.mp>=4)p.act(0,0);else if(h.i<2&&h.mp>=sk[0][2])p.act(0,t);else p.act('attack',t)}else g.step()}}
+        const walk=to=>{const at=p.route(+to);for(const q of at){p.me.at=q;if(p.places[q])continue;if(Math.random()<.08){/* a meeting on the way */}}p.me.at=+to}
+        const find=(k,n)=>Object.keys(p.places).find(q=>p.places[q].kind===k&&p.places[q].n===n)
+        const town=()=>{p.enter({kind:'t',n:p.me.town||0});if(g.probe().view==='talk')g.probe().talk();p.buy('inn');for(let n=0;n<6;n++)p.me.party.forEach((q,i)=>{for(const k of ['wp','ar'])p.buy(k,i)});while(p.me.potion<5&&p.me.gold>150)p.buy('potion')}
+        while(p.story[p.me.step][0]!=='end'&&guard++<260){const s=p.story[p.me.step];if(g.probe().view==='talk')g.probe().talk()
+          if(s[0]==='town'){const at=find('t',s[1]);if(!p.route(+at).length)return 'no way to town '+s[1];walk(at);p.enter(p.places[at]);if(g.probe().view==='talk')g.probe().talk()}
+          else{const at=find('d',s[1]);if(!p.route(+at).length)return 'no way to cave '+s[1];town();walk(at);p.enter(p.places[at]);let n=0;while(p.me.cave&&n++<20){p.room();if(g.probe().fight)fight()}}
+          if(g.probe().view==='talk')g.probe().talk()}
+        paint();return {end:p.story[p.me.step][0],step:p.me.step,party:p.me.party.map(q=>q.lv),fights,lost,gold:p.me.gold}})
+      console.log('Story:',JSON.stringify(r));assert.equal(r.end,'end');await page.close()
+    },
+    async deck(){
+      const page=await game(91)
+      const r=await page.evaluate(()=>{const out=[];for(let h=0;h<3;h++){let wins=0,floors=0,N=14;for(let k=0;k<N;k++){const p=begin();p.begin(h);let guard=0,last=0
+        while(g.probe().view!=='over'&&guard++<4000){const q=g.probe(),r=q.run;if(r)last=r.floor
+          if(q.view==='map'){const t=q.targets(),row=r.map[r.row+1],val={rest:r.hp<r.max*.6?9:3,event:4,shop:r.gold>90?5:2,fight:3,elite:r.hp>r.max*.7&&r.act<2?4:0,boss:1};q.visit(t.slice().sort((a,b)=>val[row[b].k]-val[row[a].k])[0])}
+          else if(q.view==='fight'){const f=q.fight;if(f.wait){tick++;g.step();continue}
+            const danger=f.foes.reduce((s,z)=>s+(z.hp>0&&z.plan[z.at][0]==='a'?q.intent(z)*(z.plan[z.at][2]||1):0),0)
+            let best=-1,bv=0;f.hand.forEach((id,i)=>{const c=q.card(id),e=q.fx(id);if(c[2]>f.e)return;let v=(e.d||0)*(e.n||1)*(e.all?1.4:1)+(e.p||0)*2.2+(e.v||0)*3+(e.w||0)*2+(e.s||0)*5+(e.r||0)*3+(e.q||0)*4+(e.g||0)*6+(e.c||0)*3+(e.e||0)*5+(e.x?f.b:0)+(e.t||0)*2+(e.h&&r.hp<r.max*.7?e.h*1.5:0)+(e.b?Math.min(e.b,Math.max(0,danger-f.b))*1.25+.2:0);v/=Math.max(.6,c[2]);if(v>bv){bv=v;best=i}})
+            if(best<0)q.turn();else{const alive=f.foes.map((z,i)=>z.hp>0?i:-1).filter(i=>i>=0).sort((a,b)=>f.foes[a].hp-f.foes[b].hp);if(!g.play(best,alive[0]))q.turn()}}
+          else if(q.view==='reward'){const c=q.choice.cards;if(r.deck.length<22)r.deck.push(c.slice().sort((a,b)=>q.card(b)[5]-q.card(a)[5])[0]);q.next()}
+          else if(q.view==='rest')q.rest(r.hp<r.max*.65?0:1)
+          else if(q.view==='event')q.event(0)
+          else if(q.view==='shop')q.next()
+          else if(q.view==='deck'){const i=r.deck.findIndex(z=>q.choice.pick==='remove'||z.slice(-1)!=='+');if(i<0)q.next();else q.takeCard(i)}}
+        const c=g.probe().choice;if(c&&c.won)wins++;floors+=c?c.floor:last;paint()}out.push([wins,Math.round(floors/N*10)/10])}return out})
+      console.log('Deck (wins of 14, mean floor):',JSON.stringify(r));for(const q of r)assert.ok(q[1]>6&&q[1]<=24,'floor '+q[1]);await page.close()
+    },
+    async island(){
+      const job=async pack=>{const page=await game(92);const r=await page.evaluate(pack=>{const out=[];
+        for(let l=0;l<9;l++){
+          // Every try replays the best moves so far and adds new ones.
+          let moves=[],best=0,done=false,tries=0,s=pack*97+l*13+5;const rnd=()=>(s=s*16807%2147483647)/2147483647,T=48
+          const play=list=>{const p=begin(pack,l);g.hint=function(){};let n=0;for(const [d,j,h,k] of list)for(let i=0;i<k&&mode==='play';i++){tick++;g.move={dir:d,jump:j&&i===0,hold:h};g.step();n++}return p}
+          while(!done&&tries++<5000){
+            const back=Math.min(moves.length,Math.floor(rnd()*(tries%7===0?12:3))),list=moves.slice(0,moves.length-back);for(let i=0;i<4;i++)list.push([rnd()<.82?1:rnd()<.5?-1:0,rnd()<.5?1:0,rnd()<.6,6+Math.floor(rnd()*16)])
+            const p=play(list);if(mode==='won'){done=true;break}
+            if(mode==='play'&&(p.me.ground)&&p.me.x-(3-p.me.hearts)*260>best){best=p.me.x-(3-p.me.hearts)*260;moves=list}
+          }
+          if(!done)out.push([l+1,Math.round(best/T),Math.round(begin(pack,l).cols)])}
+        // The boss: wait for it and jump on its head.
+        let won=false;for(let n=0;n<60&&!won;n++){const p=begin(pack,9);run(30*120,()=>{const m=p.me,k=p.king,dx=k.x-m.x;const dir=k.hit?(dx>0?-1:1):Math.abs(dx)>200?Math.sign(dx):m.y<k.y-60?Math.sign(dx):Math.sign(dx);g.move={dir,jump:m.ground&&Math.abs(dx)<190&&Math.random()<.5||m.ground&&Math.random()<.02||!m.ground&&pack>0&&Math.random()<.06,hold:false}});won=mode==='won'}
+        if(!won)out.push('boss')
+        return out},pack);await page.close();return r.map(q=>[pack+1].concat(q))}
+      const r=(await Promise.all([0,1,2,3].map(job))).flat();assert.deepEqual(r,[]);console.log('All 40 island stages finished OK')
+    },
+    async city(){
+      const page=await game(93)
+      const r=await page.evaluate(()=>{const p=begin(),W=p.W,me=p.me;p.speed(0)
+        // The widest dry strip next to the river becomes the town.
+        me.land=me.land.map(v=>v===2?0:v);const at=(x,y)=>y*W+x,ok=i=>me.land[i]===0&&!me.b[i]
+        const free=[0,1].map(s=>{let n=0;for(let y=0;y<p.H;y++)for(let x=0;x<8;x++)if(!me.land[at(s?W-1-x:x,y)])n++;return n}),side=free[0]>free[1]?0:1,X=x=>side?W-1-x:x
+        const log=[];for(let x=0;x<8;x++)p.build(at(X(x),4),'road');for(const y of [3,5])for(let x=0;x<8;x++){const k=x===7?(y===3?'coal':'water'):x%4===3?'work':x%4===1&&y===5?'shop':'home';p.build(at(X(x),y),k)}
+        for(let m=0;m<420;m++){p.month();if(m%10===9){for(const q in me.b)if(me.b[q].fire>1)delete me.b[q].fire
+          const v=p.net[0]||{};const g0=g.probe().net[0];const want=!g0?'road':g0.power<g0.use+25?'coal':g0.water<g0.drink+20?'water':g0.people>g0.jobs?(m%20<10?'work':'shop'):'home'
+          // Extend with more streets when there is room.
+          const row=[1,2,7,8,10,11,13].flatMap(y=>[...Array(8)].map((_,x)=>at(X(x),y))),roads=[...Array(13)].map((_,y)=>at(X(0),y+0)).concat([0,9,12].flatMap(y=>[...Array(8)].map((_,x)=>at(X(x),y))))
+          if(me.cash>500){for(const i of roads)if(ok(i)&&me.cash>300)p.build(i,'road');if(m%40===9)for(const k of ['park','school','fire','clinic'])for(const i of row)if(me.cash>900&&ok(i)){p.build(i,k);break}
+            let n=0;for(const i of row)if(ok(i)&&n<3&&me.cash>400){p.build(i,want);n++}}}
+          if(m%60===59)log.push([me.pop,me.mood,Math.round(me.cash)])}
+        paint();const kept=JSON.parse(localStorage.orbitaBig93).pop===me.pop;return {log,best:me.best,goal:me.goal,kept}})
+      console.log('City (people, mood, cash):',JSON.stringify(r));assert.ok(r.best>=150);assert.ok(r.kept);await page.close()
+    },
+    async rail(){
+      const page=await game(94)
+      const r=await page.evaluate(()=>{const out=[];for(let k=0;k<4;k++){localStorage.removeItem('orbitaBig94');const p=begin(),me=p.me,W=p.W,d=(a,b)=>Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W))
+        const link=(a,b)=>{let q=a.at,n=0;while(d(q,b.at)>1&&n++<60){const dx=b.at%W-q%W,dy=Math.floor(b.at/W)-Math.floor(q/W);const opts=[];if(dx)opts.push(q+Math.sign(dx));if(dy)opts.push(q+W*Math.sign(dy));q=opts.find(z=>p.nodeAt(z)<0&&me.land[z]===0)||opts.find(z=>p.nodeAt(z)<0)||opts[0];p.lay(q)}}
+        const pairs=[];me.nodes.forEach((a,i)=>me.nodes.forEach((b,j)=>{if(i<j&&a.k==='city'&&b.k==='city')pairs.push([i,j,d(a.at,b.at)])}));pairs.sort((a,b)=>a[2]-b[2]);const start=me.cash
+        const pick=pairs.find(q=>q[2]>6)||pairs[0];link(me.nodes[pick[0]],me.nodes[pick[1]]);const bought=p.buy(pick[0],pick[1],0)
+        for(let t=0;t<9000;t++){tick++;g.step()}const after=me.earned
+        for(let t=0;t<9000;t++){tick++;g.step()}paint();out.push([!!bought,after,me.earned,Math.round(me.cash),me.day])}return out})
+      console.log('Railway (train, earned, earned later, cash, days):',JSON.stringify(r));for(const q of r){assert.ok(q[0]);assert.ok(q[2]>q[1]&&q[1]>0)}
+      // Coal and ore become steel, steel and wood become goods.
+      const s=await page.evaluate(()=>{const p=begin(),f=k=>p.me.nodes.find(q=>q.k===k);Object.assign(f('steel').stock,{incoal:50,iniron:50});Object.assign(f('plant').stock,{insteel:50,inwood:50});for(let i=0;i<60;i++)p.day();return [f('steel').stock.steel,f('plant').stock.goods]})
+      assert.ok(s[0]>10&&s[1]>10);await page.close()
+    },
+    async kingdoms(){
+      const page=await game(95)
+      const r=await page.evaluate(()=>{const out=[];for(let k=0;k<9;k++){const p=begin(),n=2+k%3;p.create(n,k%3,false);let t=0
+        window.taken=window.taken||0;const real=say;say=s=>{if(/zdobyte przez/.test(s))taken++;real(s)};while(!g.probe().me.over&&t++<400){const m=g.probe().me;g.probe().bot();g.probe().finish();if(!g.probe().me.over)g.probe().end();if(t%20===0){g.probe().show('map');paint()}}
+        say=real;const m=g.probe().me;out.push([n,m.turn,m.over&&m.over.win,!!(m.over&&m.over.time),m.towns.length,m.players.map(q=>Object.keys(q.tech).length).join('/')]);paint()}
+        // Two people share one device.
+        const p=begin();p.create(2,0,true);const a=g.probe().me.who;g.probe().end();out.push(['pair',a,g.probe().me.who,g.probe().me.players.some(q=>q.bot)]);paint();return out})
+      console.log('Kingdoms (players, turns, winner, by points, towns, research):');for(const q of r)console.log(' ',JSON.stringify(q));for(const q of r.slice(0,9)){assert.ok(q[2]>=0);assert.ok(q[4]>=q[0])}assert.deepEqual(r[9],['pair',0,1,false]);assert.ok(await page.evaluate(()=>taken)>3,'bots never take a town');await page.close()
+    },
+    async factory(){
+      const page=await game(96)
+      const r=await page.evaluate(()=>{const out={};
+        for(const made of ['gear','wire','chip','motor','panel','robot']){const p=begin(),me=p.me,W=p.W;me.b={};me.ore={};me.cash=99999;for(const k of ['oven','arm','shop','split','box','steel'].concat(Object.keys(p.recipes)))me.open[k]=1;me.total={}
+          // A chest feeds an arm, the arm feeds the assembler, and a belt carries the result to the hub.
+          const y=Math.floor(me.hub/W),x=W-9;p.place(y*W+x,'box',0);p.place(y*W+x+1,'arm',0);p.place(y*W+x+2,'shop',0);me.b[y*W+x+2].r=made;for(let i=x+3;i<W-3;i++)p.place(y*W+i,'belt',0)
+          me.b[y*W+x].in={};for(const k in p.recipes[made][0])me.b[y*W+x].in[k]=p.recipes[made][0][k]*5;for(let t=0;t<2600;t++)p.run();out[made]=me.total[made]||0}
+        // From ore to steel: drill, belt, furnace, furnace.
+        const p=begin(),me=p.me,W=p.W,y=Math.floor(me.hub/W);me.b={};me.ore={[y*W+3]:'ironore',[(y-1)*W+7]:'coal'};me.total={};me.cash=9999;me.open.steel=me.open.oven=1
+        p.place(y*W+3,'drill',0);p.place(y*W+4,'oven',0);p.place(y*W+5,'belt',0);p.place(y*W+6,'belt',0);p.place(y*W+7,'oven',0);p.place((y-1)*W+7,'drill',1);for(let i=8;i<W-3;i++)p.place(y*W+i,'belt',0)
+        for(let t=0;t<6000;t++)p.run();out.steel=me.total.steel||0;paint()
+        // A splitter shares evenly, and the first orders open new machines.
+        localStorage.removeItem('orbitaBig96');const q=begin(),m=q.me,spot=Object.keys(m.ore).map(Number).find(i=>m.ore[i]==='ironore'),h=q.H;let i=spot;q.place(i,'drill',0);const line=Math.floor(m.hub/W);m.cash=999
+        let X=i%W+1,Y=Math.floor(i/W);while(Y!==line){q.place(Y*W+X,'belt',Y<line?1:3);Y+=Y<line?1:-1}while(X<W-3){q.place(Y*W+X,'belt',0);X++}for(let t=0;t<2600;t++)q.run();out.order=[m.order,!!m.open.oven,m.cash];paint();return out})
+      console.log('Factory:',JSON.stringify(r));for(const k of ['gear','chip','motor','panel','robot'])assert.equal(r[k],5,k);assert.equal(r.wire,10);assert.ok(r.steel>=8);assert.ok(r.order[0]>=1&&r.order[1]);await page.close()
+    }
+  }
+  const names=process.argv.slice(2);let failed=false
+  await Promise.all((names.length?names:Object.keys(parts)).map(name=>parts[name]().catch(e=>{failed=true;console.error('FAILED',name,(e.message||'').slice(0,900))})))
+  await browser.close();assert.deepEqual(errors,[]);if(failed)process.exit(1);console.log('Big games OK')
+})().catch(error=>{console.error(error);process.exit(1)})

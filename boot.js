@@ -57,7 +57,7 @@ function loadScript(path,done){
 }
 
 // Scripts that some games share. Each one loads once, before the game itself.
-var sharedScripts={15:['engine.js','stockfish.js'],18:['engine.js','stockfish.js'],72:['cards.js'],73:['cards.js'],74:['words.js'],75:['words.js'],85:['words.js','clues.js'],86:['clues.js'],84:['games/18.js']},loadedScripts={}
+var sharedScripts={15:['engine.js','stockfish.js'],18:['engine.js','stockfish.js'],72:['cards.js'],73:['cards.js'],74:['words.js'],75:['words.js'],85:['words.js','clues.js'],86:['clues.js'],84:['games/18.js'],87:['big.js','space3d.js'],88:['big.js','space3d.js'],89:['big.js','space3d.js'],90:['big.js'],91:['big.js'],92:['big.js'],93:['big.js'],94:['big.js'],95:['big.js'],96:['big.js']},loadedScripts={}
 function gameReady(i){return !!games[i]&&(sharedScripts[i]||[]).every(function(path){return loadedScripts[path]})}
 function loadGame(i,done){
   if(gameReady(i))return done(true)

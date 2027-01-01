@@ -195,7 +195,7 @@ function home(){
 // New cards take turns: after a few milliseconds the rest waits for the next frame, so the menu shows at once.
 var cardCache={},cardCount=0,cardsUntil=0
 function gameCard(i,x,y,w){
-  var big=phoneLayout&&portrait,note=classic(i)?modeName(i):total(i),k=[i,R(w),big,note,isFavourite(i)].join('|'),kept=cardCache[k]
+  var big=phoneLayout&&portrait,note=classic(i)?modeName(i):total(i),k=[i,R(w),big,note,isFavourite(i),locked(i)].join('|'),kept=cardCache[k]
   if(!kept&&Date.now()>cardsUntil){
     box(x,y,w,108,'#1b2b42',16)
     dirty=true
@@ -214,6 +214,11 @@ function gameCard(i,x,y,w){
     txt(isFavourite(i)?'★':'☆',w-24,30,26,isFavourite(i)?gold:'#6f88a6')
     txt(labels[groups[i]],109,70,big?22:15,'#afc3dc','left')
     if(classic(i))txt(note,w-12,70,15,gold,'right');else{sprite(14,w-66,69,20);txt(note,w-39,70,16,gold)}
+    if(netGames.indexOf(i)>=0)netSign(big?w-24:w-24,classic(i)?93:93,8,mint)
+    if(locked(i)){
+      box(0,0,w,108,'rgba(70,78,90,.62)',16)
+      padlock(53,54,46)
+    }
     c=screenC
     // Icons still loading: draw again next time.
     if(loaded||menuIcons.width){
@@ -233,6 +238,7 @@ function kidStrip(x,y,w,h){
   txt('Tabliczka mnożenia na czas, pokoje i klasy',x+108,y+(tall?68:66),tall?21:18,'#e3e9ff','left',w-250)
   box(x+w-128,y+h/2-26,110,52,gold,15)
   txt('GRAJ',x+w-73,y+h/2+1,23,navy)
+  netSign(x+w-20,y+14,8,white)
   hit(x,y,w,h,function(){choose(71)})
 }
 function portraitSelect(){
@@ -282,7 +288,7 @@ function portraitHUD(){
   btn(14,15,78,56,'II',pause);
   txt(names[id],110,43,24,white,'left',330)
   if(!g.online)btn(452,15,160,56,'Podpowiedź',gameHelp);
-  if(!g.online)btn(624,15,131,56,'Od nowa',start)
+  if(!g.online)btn(624,15,131,56,g.menu?'Menu':'Od nowa',g.menu||start)
   txt(g.stageText||stageLabel(),26,100,20,mint,'left');
   if(hacketAdmin&&!g.online)hit(16,77,172,46,hacketAdvance);
   txt(g.info||'',743,100,21,gold,'right',570)
@@ -336,6 +342,7 @@ function paint(){
   if(mode=='settings')return paintSettings()
   if(mode=='lab')return paintLab()
   if(mode=='review')return paintReview()
+  if(mode=='unlock')return paintUnlock()
   if(mode=='language')return paintLanguage()
   if(portrait&&mode=='select'){
     box(0,0,cv.width,cv.height,'#101f35')

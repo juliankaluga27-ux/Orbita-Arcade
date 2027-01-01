@@ -49,6 +49,8 @@ jobs:
       - run: node test_offline.js keep menu puzzles
       - run: node test_offline.js cards logic
       - run: node test_offline.js sport
+      - run: node test_big.js lock rally pilot maze story deck city rail kingdoms factory
+      - run: node test_big.js island
       - uses: actions/upload-artifact@v4
         with:
           name: orbita-verified-packages
@@ -59,6 +61,7 @@ jobs:
             Orbita-*.html
             Orbita-*-zrodla.zip
             CHANGELOG.md
+            README.md
           if-no-files-found: error
 
   publish:
@@ -92,7 +95,9 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           # The app sources show this text as "what's new", so the changelog entry comes first.
           news="$(grep -F -- "- $version beta – " CHANGELOG.md | sed 's/^[^–]*– //')"
-          printf '%s\n' "Nowości: $news" '' \
+          # Every change of this version, one per line, from the section of the README.
+          changes="$(awk -v h="## Zmiany w $version" '$0==h{on=1;next} /^## /{on=0} on&&/^- /' README.md)"
+          printf '%s\n' "Nowości: $news" '' 'Co się zmieniło:' "$changes" '' \
             'Legacy-ARMv7.deb: iOS 9-10, jailbreak rootful (iPad mini 1).' \
             'Modern-rootful.deb: iOS 11+, jailbreak rootful (unc0ver, checkra1n, Taurine, palera1n -f).' \
             'Modern-rootless.deb: iOS 15+, jailbreak rootless (Dopamine, palera1n).' \

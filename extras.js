@@ -13,6 +13,8 @@ var badges={},touchPanel={},ownScene=[],singleLevel=[11]
 // The games added in 3.5 have one normal level. Some of them offer more packs of stages instead.
 var normalOnly=[35,36,37,38,40,41,42,44,45,46,47,48,49,50,57],stagePacks={34:2,39:2,43:4,51:3,52:3,53:3,54:3}
 // Games with a rival (and Unblock) offer the Master level, kept as difficulty 4.
+// Long games with their own saved progress and menu.
+var bigGames=[87,88,90,91,93,94,95,96]
 var masterGames=[1,9,15,18,24,33,55,56,58]
 function isPublic(i){return publicGames.indexOf(i)>=0}
 function addGame(i,name,group,text,extra){
@@ -476,7 +478,7 @@ function hitHacket(){
   askOrbita('Wpisz kod','secret',function(code){
     if(code=='CaRlson56'){
       save.arrows=!save.arrows
-      if(save.arrows)codeInfo('arrows','Strzałki są włączone','Strzałka pokazuje najlepszy ruch w każdej partii szachów i warcabów na tym urządzeniu. Nie działa online. Ten sam kod ją wyłącza.')
+      if(save.arrows)codeInfo('arrows','Strzałki są włączone','Strzałka pokazuje najlepszy ruch w każdej partii szachów i warcabów na tym urządzeniu, także online, tylko na Twoim ekranie. Ten sam kod ją wyłącza.')
       else codeInfo('arrows-off','Strzałki są wyłączone','Strzałki zniknęły. Wpisz ten sam kod, żeby je przywrócić.')
     }else if(code=='589(&&Admin'||code=='589&&(Admin'){
       hacketAdmin=true
@@ -484,7 +486,8 @@ function hitHacket(){
     }else if(code.trim().toLowerCase()==';etap&mul'){
       save.kidStages=1
       codeInfo('stages','Etapy MultiplicatingKid są włączone','Etapy wróciły do MultiplicatingKid. Znajdziesz je obok trybu Na rekord.')
-    }else if(code.trim().toLowerCase()==';silnik&ust')toggleLab()
+    }else if(code.trim().toLowerCase()==';try&it@on')go('unlock')
+    else if(code.trim().toLowerCase()==';silnik&ust')toggleLab()
     else say('Nieprawidłowy kod')
   })
 }
@@ -511,7 +514,7 @@ function gameHelp(){
 function hacketAdvance(){
   if(!hacketAdmin||g.online||mode!='play')return
   // Board-game overrides and the runner have game-specific controls.
-  if(id==18||id==26)return
+  if(id==18||id==26||bigGames.indexOf(id)>=0)return
   if(isEndless())g.score++
   else end(true)
   dirty=true

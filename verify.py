@@ -91,22 +91,24 @@ import sign
 assert b'\x25\0\0\0\x10\0\0\0\0\0\x0b\0' in binary, 'minimum iOS 11'
 vm=uc.Uc(uc.UC_ARCH_ARM64,0)
 vm.mem_map(0x100000,0x50000);vm.mem_write(0x100000,binary);vm.reg_write(reg.UC_ARM64_REG_SP,0x14f000)
-for i in range(7):vm.mem_write(0x108000+8*i,struct.pack('<Q',0x120000+4*i))
+for i in range(8):vm.mem_write(0x108000+8*i,struct.pack('<Q',0x120000+4*i))
 def text(address):return bytes(vm.mem_read(address,120)).split(b'\0')[0].decode()
-methods={};calls=[];started=[];kind=[0];last=[]
+methods={};calls=[];strings=[];started=[];kind=[0];last=[]
 def system(vm,address,size,data):
  i=(address-0x120000)//4
  arg=[vm.reg_read(reg.UC_ARM64_REG_X0+n) for n in range(4)]
  if i==2:
   calls.append(text(arg[1]))
+  if calls[-1]=='stringWithUTF8String:':strings.append(text(arg[2]))
   if calls[-1] in('impactOccurred','intValue'):last.append(calls[-1])
   if calls[-1]=='notificationOccurred:':last.append(arg[2])
+ if i==7:vm.mem_write(arg[0]+1024,b'iPhone9,1\0')
  if i==4:methods[text(arg[1])]=arg[2]
  if i==6:started.append(1);vm.emu_stop();return
  for n in range(1,19):vm.reg_write(getattr(reg,f'UC_ARM64_REG_X{n}'),0xdead0000)
  vm.reg_write(reg.UC_ARM64_REG_X0,arg[0] if i==1 else kind[0] if i==2 and text(arg[1])=='intValue' else 0x130000)
  vm.reg_write(reg.UC_ARM64_REG_PC,vm.reg_read(reg.UC_ARM64_REG_LR))
-vm.hook_add(uc.UC_HOOK_CODE,system,begin=0x120000,end=0x12001b)
+vm.hook_add(uc.UC_HOOK_CODE,system,begin=0x120000,end=0x12001f)
 vm.emu_start(0x104000,0x140000,count=10000)
 assert started and set(methods)=={'application:didFinishLaunchingWithOptions:','window','setWindow:','userContentController:didReceiveScriptMessage:'}
 vm.reg_write(reg.UC_ARM64_REG_LR,0x140000)
@@ -114,6 +116,9 @@ vm.emu_start(methods['application:didFinishLaunchingWithOptions:'],0x140000,coun
 assert vm.reg_read(reg.UC_ARM64_REG_PC)==0x140000 and vm.reg_read(reg.UC_ARM64_REG_X0)==1
 assert calls[-1]=='loadFileURL:allowingReadAccessToURL:' and 'makeKeyAndVisible' in calls
 print('ARM64 launch with mocked runtime OK',calls)
+assert "window.orbitaDevice='" in strings and 'iPhone9,1' in strings and strings.index("window.orbitaDevice='")+1==strings.index('iPhone9,1')
+assert calls.index('initWithSource:injectionTime:forMainFrameOnly:')<calls.index('addUserScript:')<calls.index('initWithFrame:configuration:')
+print('ARM64 device model reaches the page OK')
 assert calls.index('addScriptMessageHandler:name:')<calls.index('initWithFrame:configuration:')
 # Vibrations: the message handler must pick the right generator for each kind.
 for k,want in [(1,['intValue','impactOccurred']),(2,['intValue',0]),(3,['intValue',2]),(9,['intValue'])]:

@@ -11,15 +11,17 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '4.9'
-build = '25'
+version = '5.0'
+build = '26'
 bundle = 'pl.orbita.arcade'
 # The application compares this number with the newest release.
 assert f"var appVersion='{version}'" in Path('settings.js').read_text(encoding='utf-8')
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
 core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'boot.js']
-lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js'] + [f'games/{i}.js' for i in range(87)]
+lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js', 'big.js'] + [f'games/{i}.js' for i in range(97) if i not in (87, 88, 89)]
+# Games in 3D need a faster device, so the ARMv7 packages go without them.
+heavy_scripts = ['space3d.js', 'games/87.js', 'games/88.js', 'games/89.js']
 images = [str(path) for path in sorted(Path('assets').glob('*'))]
 # Stockfish stays unchanged in its own folder. One script carries both files, because pages opened from disk cannot fetch.
 stockfish = Path('stockfish')
@@ -31,7 +33,7 @@ for source, target in [('stockfish-19-lite-single', 'data.js'), ('stockfish-10',
 Path('draughts-endgames.js').write_text(
     "var draughtsEndgames='" + base64.b64encode(Path('draughts-endgames.bin').read_bytes()).decode('ascii') + "'\n")
 # Only for 64-bit devices; the ARMv7 packages keep the Orbita engine alone.
-modern_only = ['stockfish/data.js', 'stockfish/data10.js', 'stockfish/Copying.txt', 'stockfish/README.md']
+modern_only = ['stockfish/data.js', 'stockfish/data10.js', 'stockfish/Copying.txt', 'stockfish/README.md'] + heavy_scripts
 resources = core + lazy_scripts + images + ['Icon.png', 'Icon@2x.png']
 
 orientations = [
@@ -76,7 +78,9 @@ Maintainer: Orbita Arcade
 Section: Games
 Depends: firmware (>= 9.0), firmware (<< 11.0)
 Conflicts: pl.orbita.arcade.modern
-Description: 84 gry arcade, logiczne i planszowe po polsku i angielsku. Wersja ARMv7 dla iPada.
+Description: 91 gier arcade, logicznych, karcianych i planszowych po polsku i angielsku. Wersja ARMv7 dla iPada z iOS 9-10.
+ Duże gry z zapisem postępu: RPG, budowanie talii, platformówka, miasto, kolej, strategia i fabryka.
+ Działa bez internetu. Szachy, warcaby oraz kółko i krzyżyk mają też tryb online.
 ''', encoding='utf-8')
 for script in ['postinst', 'postrm']:
     path = control / script
@@ -151,7 +155,9 @@ Depends: firmware (>= {minimum})
 Conflicts: {bundle}
 Replaces: {bundle}
 Installed-Size: {sum(map(len, signed_files.values())) // 1024 + 1}
-Description: 84 gry arcade, logiczne i planszowe po polsku i angielsku. Wersja ARM64 na iPhone'a i iPada.
+Description: 94 gry arcade, logiczne, karciane i planszowe po polsku i angielsku. Wersja ARM64 na iPhone'a i iPada.
+ Duże gry z zapisem postępu oraz gry 3D dla iPhone'a 7 i nowszych urządzeń.
+ Działa bez internetu. Szachy, warcaby oraz kółko i krzyżyk mają też tryb online.
 ''', encoding='utf-8')
         (control / 'postinst').write_text(
             f'#!/bin/sh\nuicache -p {location} >/dev/null 2>&1 || uicache -a >/dev/null 2>&1 || uicache >/dev/null 2>&1 || true\nexit 0\n')
@@ -175,7 +181,7 @@ for script in core[1:]:
     html = html.replace(f'<script src="{script}"></script>',
                         '<script>' + Path(script).read_text() + '</script>')
 payload = []
-for path in lazy_scripts + ['stockfish/data.js', 'stockfish/data10.js'] + images:
+for path in lazy_scripts + heavy_scripts + ['stockfish/data.js', 'stockfish/data10.js'] + images:
     if path.endswith('.js'):
         content = Path(path).read_text()
         assert '</script' not in content.lower()
@@ -186,5 +192,5 @@ for path in lazy_scripts + ['stockfish/data.js', 'stockfish/data10.js'] + images
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'stockfish/stockfish-10.js', 'stockfish/stockfish-10.wasm', 'draughts-endgames.bin', 'draughts-endgames.cpp', 'solitaire-deals.js', 'puzzle-generator.js', 'test_offline.js', 'test_setup.js', 'test_endgames.js', 'test_settings.js', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'test_clock.js', 'inkdeck-positions.json', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'stockfish/stockfish-10.js', 'stockfish/stockfish-10.wasm', 'draughts-endgames.bin', 'draughts-endgames.cpp', 'solitaire-deals.js', 'puzzle-generator.js', 'test_offline.js', 'test_setup.js', 'test_endgames.js', 'test_settings.js', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'test_clock.js', 'test_big.js', 'inkdeck-positions.json', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

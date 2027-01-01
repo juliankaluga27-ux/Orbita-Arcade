@@ -14,6 +14,7 @@ struct Imports {
  int (*method)(O,O,O,const char*);
  void (*reg)(O);
  int (*run)(int,char**,O,O);
+ int (*name)(char*);
 #ifndef __aarch64__
  Rect (*stret)(O,O);
 #endif
@@ -45,6 +46,13 @@ static int launch(O self,O cmd,O app,O options){
  api.window=win;
  O vc=M(C("UIViewController"),"new");
  O cfg=M(C("WKWebViewConfiguration"),"new");
+ // The model, for example iPhone9,1, decides which 3D games are offered.
+ static char about[1280] __attribute__((section(".about")));
+ about[1024]=0;
+ api.name(about);
+ O code=A(A(str("window.orbitaDevice='"),"stringByAppendingString:",str(about+1024)),"stringByAppendingString:",str("'"));
+ O script=((O(*)(O,O,O,long,long))api.msg)(M(C("WKUserScript"),"alloc"),S("initWithSource:injectionTime:forMainFrameOnly:"),code,0,1);
+ A(M(cfg,"userContentController"),"addUserScript:",script);
  B(M(cfg,"userContentController"),"addScriptMessageHandler:name:",self,str("haptic"));
  O web=((O(*)(O,O,Rect,O))api.msg)(M(C("WKWebView"),"alloc"),S("initWithFrame:configuration:"),r,cfg);
  A(vc,"setView:",web);
