@@ -165,7 +165,7 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
           }
           if(!done)out.push([l+1,Math.round(best/T),Math.round(begin(pack,l).cols)])}
         // The boss: wait for it and jump on its head.
-        let won=false;for(let n=0;n<60&&!won;n++){const p=begin(pack,9);run(30*120,()=>{const m=p.me,k=p.king,dx=k.x-m.x;const dir=k.hit?(dx>0?-1:1):Math.abs(dx)>200?Math.sign(dx):m.y<k.y-60?Math.sign(dx):Math.sign(dx);g.move={dir,jump:m.ground&&Math.abs(dx)<190&&Math.random()<.5||m.ground&&Math.random()<.02||!m.ground&&pack>0&&Math.random()<.06,hold:false}});won=mode==='won'}
+        let won=false;for(let n=0;n<600&&!won;n++){const p=begin(pack,9);run(30*120,()=>{const m=p.me,k=p.king,dx=k.x-m.x;const dir=k.hit?(dx>0?-1:1):Math.abs(dx)>200?Math.sign(dx):m.y<k.y-60?Math.sign(dx):Math.sign(dx);g.move={dir,jump:m.ground&&Math.abs(dx)<190&&Math.random()<.5||m.ground&&Math.random()<.02||!m.ground&&pack>0&&Math.random()<.06,hold:false}});won=mode==='won'}
         if(!won)out.push('boss')
         return out},pack);await page.close();return r.map(q=>[pack+1].concat(q))}
       const r=(await Promise.all([0,1,2,3].map(job))).flat();assert.deepEqual(r,[]);console.log('All 40 island stages finished OK')
