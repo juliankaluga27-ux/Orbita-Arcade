@@ -192,11 +192,12 @@ parts.hockey=async()=>{
   await list[0].evaluate(()=>{window.goals=setInterval(()=>{if(mode==='play'){const p=g.probe().puck;p.x=1000;p.y=420;p.u=20;p.v=0}},700)})
   const a=await over(list);assert.deepEqual(a,[1,2]);console.log('hockey OK');await quit(list)
 }
+// The players keep moving now and then: two that see each other just past a corner would shoot at the wall for ever.
 parts.tanks=async()=>{
   const list=[await player('Ala'),await player('Bartek',{viewport:{width:393,height:852},hasTouch:true,isMobile:true}),await player('Celina')];await start('tanks',list,97,{tanksn:3,tanks:1})
   const same=await Promise.all(list.map(p=>p.evaluate(()=>g.probe().cells.join(''))));assert.equal(new Set(same).size,1)
   for(const p of list)await p.evaluate(()=>{window.bot=setInterval(()=>{if(mode!=='play'||!g.net)return;const q=g.probe(),t=q.tanks[g.net.side],f=q.tanks.filter(z=>z!==t&&z.hp>0).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];q.stick.x=q.stick.y=0;if(!f||t.hp<=0)return
-    if(q.sees(t,f)){t.a=Math.atan2(f.y-t.y,f.x-t.x);q.shoot(t)}else{const d=q.spread(Math.floor(f.x/48),Math.floor(f.y/48),true),at=Math.floor(t.y/48)*q.W+Math.floor(t.x/48),to=[1,-1,q.W,-q.W].map(s=>at+s).filter(z=>d[z]!==undefined).sort((a,b)=>d[a]-d[b])[0];if(to!==undefined){const x=(to%q.W+.5)*48-t.x,y=(Math.floor(to/q.W)+.5)*48-t.y,l=Math.hypot(x,y)||1;q.stick.x=x/l;q.stick.y=y/l;if(q.cells[to]===2){t.a=Math.atan2(y,x);q.shoot(t)}}}},30)})
+    if(q.sees(t,f)&&Date.now()%4000>1000){t.a=Math.atan2(f.y-t.y,f.x-t.x);q.shoot(t)}else{const d=q.spread(Math.floor(f.x/48),Math.floor(f.y/48),true),at=Math.floor(t.y/48)*q.W+Math.floor(t.x/48),to=[1,-1,q.W,-q.W].map(s=>at+s).filter(z=>d[z]!==undefined).sort((a,b)=>d[a]-d[b])[0];if(to!==undefined){const x=(to%q.W+.5)*48-t.x,y=(Math.floor(to/q.W)+.5)*48-t.y,l=Math.hypot(x,y)||1;q.stick.x=x/l;q.stick.y=y/l;if(q.cells[to]===2){t.a=Math.atan2(y,x);q.shoot(t)}}}},30)})
   await list[0].waitForTimeout(5000);for(const p of list)await p.screenshot({path:'live-tanks-'+p.nick+'-review.png'})
   for(const p of list)await p.waitForFunction(()=>live.room.status==='finished'&&mode==='room',null,{timeout:100000});const a=await over(list);assert.equal(a.filter(v=>v===1).length,1,a.join());console.log('tanks OK',a.join());await quit(list)
 }
@@ -244,7 +245,7 @@ parts.kingdoms=async()=>{
   await list[who].evaluate(o=>{const p=g.probe();p.me.peace={};p.me.pact={};p.show('talk')},other);await list[who].evaluate(()=>{const real=slab;let fn=null;slab=function(x,y,w,h,s,f,...q){if(!fn&&/^Popro/.test(s))fn=f;return real(x,y,w,h,s,f,...q)};paint();slab=real;fn();if(Object.keys(g.probe().me.peace).length)throw Error('Peace without consent')})
   await list[2].evaluate(()=>{const r=live;return new Promise(ok=>liveCall('POST','/play/rooms/'+r.code+'/leave',{},()=>{closeLive();go('home');ok()}))})
   const two=list.slice(0,2);await autoplay(two,turn);await two[0].waitForFunction(()=>g.probe().me&&(g.probe().me.turn>=14||live.room.status!=='playing'),null,{timeout:30000});assert(await two[0].evaluate(()=>g.probe().me.players[2].bot||!g.probe().me.players[2].alive));await errors(two)
-  for(const p of two)await p.evaluate(()=>clearInterval(window.bot));await two[0].waitForTimeout(600);const last=await two[0].evaluate(()=>g.probe().me.who);await two[last].evaluate(()=>{const m=g.probe().me;m.turn=61;g.probe().end()});const a=await over(two);assert(a.includes(1));console.log('kingdoms OK',a.join());await quit(two)
+  for(const p of two)await p.evaluate(()=>clearInterval(window.bot));await two[0].waitForTimeout(600);const last=await two[0].evaluate(()=>g.probe().me.who);await two[last].evaluate(()=>{const m=g.probe().me;m.turn=61;m.towns.forEach(t=>{t.p=2});g.probe().end()});const a=await over(two);assert.equal(await two[0].evaluate(()=>g.probe().me.over.win),2,'the bot has won');assert(a.includes(1),'the best of those who stayed is first: '+a);console.log('kingdoms OK',a.join());await quit(two)
 }
 // Deck: both draft and duel; one comes back in the middle.
 parts.deck=async()=>{

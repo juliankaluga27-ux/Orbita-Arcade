@@ -1,7 +1,7 @@
 // The multiplicatingkid.pl account in Orbita: signing in, playing in rooms as that player, and progress shared between devices.
 // Progress travels as one document: PUT names the revision it is based on, and a conflict is merged again.
 var syncMeta=(function(){try{return JSON.parse(localStorage.orbitaSync||'{}')||{}}catch(ignore){return {}}})()
-var syncState='',syncBusy=false,syncChanged=true,syncLast=0,syncAsk=[],accountBack='home'
+var syncState='',syncBusy=false,syncChanged=true,syncLast=0,syncAsk=[],syncStarted=false,accountBack='home'
 function storeSync(){try{localStorage.orbitaSync=JSON.stringify(syncMeta)}catch(ignore){}}
 function accountData(){
   if(typeof kidSaved!='undefined')return kidSaved
@@ -118,6 +118,7 @@ go=function(m){var out=goSync.apply(this,arguments);if((m=='home'||m=='select')&
 persist=function(){syncChanged=true;return persistSync.apply(this,arguments)}
 function startSync(){
   syncNow()
+  syncStarted=true
   setInterval(function(){if(syncChanged&&syncQuiet()&&Date.now()-syncLast>120000&&syncState!='none')syncNow()},15000)
 }
 

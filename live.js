@@ -314,8 +314,9 @@ function postResults(list,tries){
   // The last move has to arrive first.
   if(q.pending.length&&(tries||0)<20)return setTimeout(function(){if(live===q&&q.room.status=='playing')postResults(list,(tries||0)+1)},200)
   q.posting=q.round
-  // Players who have left are not in the results.
+  // Players who have left are not in the results, and those who stayed are counted from the first place.
   list=list.filter(function(z){return q.room.players.some(function(p){return p.playerId==z.playerId})})
+  list=list.map(function(z){return {playerId:z.playerId,place:1+list.filter(function(w){return w.place<z.place}).length,score:z.score}})
   liveCall('POST','/play/rooms/'+q.code+'/finish',{results:list},function(e,a){
     if(live!==q)return
     if(e&&e.code!='ROOM_FINISHED'){q.posting=0;return setTimeout(function(){if(live===q&&q.room.status=='playing')postResults(list)},1500)}

@@ -28,7 +28,7 @@ async function device(browser,options={}){
     }
     return bad(404,'NOT_FOUND')
   })
-  await page.goto(file);await page.waitForFunction(()=>window.loaded===1&&menuReady);await page.evaluate(()=>{window.onblur=null});return page
+  await page.goto(file);await page.waitForFunction(()=>window.loaded===1&&menuReady&&syncStarted);await page.evaluate(()=>{window.onblur=null});return page
 }
 const tap=(page,label)=>page.evaluate(label=>{paint();const real=btn;let at=null;btn=function(x,y,w,h,s,fn,...q){if(typeof s==='string'&&s.indexOf(label)===0)at=fn;return real(x,y,w,h,s,fn,...q)};paint();btn=real;if(!at)throw Error('No button '+label+' in '+mode);at();dirty=true},label)
 const login=async(page,word='Haslo123')=>{await page.evaluate(()=>openAccount('settings'));await tap(page,'Zaloguj się');await page.fill('.orbit-dialog input[name=username]','ola');await page.fill('.orbit-dialog input[name=password]',word);await page.click('.orbit-dialog button[type=submit]')}
