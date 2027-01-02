@@ -103,7 +103,8 @@ async function start(game,list,id,pick){
   for(const p of list)await p.waitForFunction(()=>mode==='play'&&g.net,null,{timeout:20000})
   return code
 }
-const over=async list=>{for(const p of list)await p.waitForFunction(()=>live&&live.room.status==='finished'&&mode==='room',null,{timeout:25000});return Promise.all(list.map(p=>p.evaluate(()=>{paint();return livePlace()})))}
+// A random game may be long, so the limit counts from the last move: 25 seconds without one means that it is stuck.
+const over=async list=>{for(const p of list)await p.waitForFunction(()=>{if(live&&live.room.status==='finished'&&mode==='room')return true;const n=live?live.history.length:-1,w=window.overWatch;if(!w||w.n!==n)window.overWatch={n,at:Date.now()};else if(Date.now()-w.at>25000)throw Error('No move for 25 seconds');return false},null,{timeout:100000});return Promise.all(list.map(p=>p.evaluate(()=>{paint();return livePlace()})))}
 const quit=async list=>{for(const p of list)await p.evaluate(()=>{const r=live;return new Promise(ok=>{if(!r)return ok();liveCall('POST','/play/rooms/'+r.code+'/leave',{},()=>{closeLive();g={};go('home');liveCall('DELETE','/play/guest',{},ok)})})})}
 
 // Each player moves as soon as it is their turn. Runs inside the page.
