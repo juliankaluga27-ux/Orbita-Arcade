@@ -1,5 +1,8 @@
 // A role-playing adventure: a world map, four towns, story tasks, a party of three, equipment and turn-based fights.
 games[90]=function(o){
+  liveSaves()
+  // Online every device throws the same dice, so the whole journey needs only the orders of the players.
+  var luck=o.net?o.net.seed:1,rand=o.net?function(n){luck=luck*16807%2147483647;return F(luck*n/2147483647)}:window.rand
   var W=32,H=24,T=32,lang=english()?1:0,map,places={},me,view='map',walk=[],fight=null,talk=null,tab='',pickFor=null,ani=0
   // Terrain: 0 water, 1 grass, 2 forest, 3 mountain, 4 sand, 5 snow, 6 road, 7 ash
   ;(function(){
@@ -76,10 +79,10 @@ games[90]=function(o){
   function enemy(row,boss,scale){var s=scale||1;return {n:row[0],hp:R(row[1]*s),max:R(row[1]*s),at:row[2]*s,df:row[3],sp:row[4],gold:row[5],xp:row[6],k:row[7],shape:row[8],boss:boss,stun:0,hit:0}}
   function meet(reg,boss,wave){
     var foes
-    if(boss)foes=[enemy(bosses[reg],1)]
+    if(boss)foes=[enemy(bosses[reg],1,o.net&&me.party.length<3?1:1.35)]
     else{
       var pool=[[0,1,2],[2,3,4,5],[5,6,7],[8,9,5],[10,11,9]][reg],n=1+rand(M.min(3,me.party.length+(me.party[0].lv>3?1:0)))
-      foes=seq(n,function(){var b=pool[rand(pool.length)],q=enemy(beasts[b]);q.b=b;return q})
+      foes=seq(n,function(){var b=pool[rand(pool.length)],q=enemy(beasts[b],0,o.net?1.15:1);q.b=b;return q})
     }
     fight={foes:foes,turn:null,order:[],log:duo('Uwaga!','Watch out!'),wait:14,pick:null,guard:0,rage:0,boss:boss?reg+1:0,cave:wave,pops:[],over:0}
     view='fight';o.live=true;walk=[]
@@ -143,6 +146,8 @@ games[90]=function(o){
   function wonFight(){
     var f=fight,money=0,xp=0,up=[]
     f.foes.forEach(function(q){money+=q.gold;xp+=q.xp;if(q.b!==undefined)hunts.forEach(function(h,n){if(h[1]==q.b&&me.hunt[n]>0)me.hunt[n]--})})
+    // The shared journey is short, so heroes learn faster.
+    if(o.net){xp=R(xp*2);money=R(money*1.3)}
     me.gold+=money;me.wins++
     me.party.forEach(function(q){
       if(q.hp<=0)q.hp=1
@@ -197,7 +202,48 @@ games[90]=function(o){
   see()
   if(me.cave)view='cave'
   if(!me.time){talk=story[0][2][lang];view='talk';me.time=1}
-  o.probe=function(){return {me:me,view:view,fight:fight,places:places,map:map,route:route,act:act,end:endFight,enter:enter,room:goRoom,story:story,talk:function(){talk=null;view=me.cave?'cave':places[me.at]&&places[me.at].kind=='t'&&me.town==places[me.at].n?'town':'map'},skills:function(i){return heroes[i].sk},buy:buy,W:W,store:store,out:function(){view='map'}}}
+  // ---- Online: two or three friends go through five caves, each with an own hero. ----
+  var real={act:act,end:endFight,buy:buy,room:goRoom},shownTurn=null,since=0
+  function order(type,d){if(!o.net.over)o.net.send(type,d,true)}
+  function owner(h){if(o.net.stays(h))return h;for(var i=0;i<o.net.count;i++)if(o.net.stays(i))return i;return h}
+  // Somebody who thinks for too long can be helped by the others.
+  function canAct(){return !o.net||owner(fight.turn.h)===o.net.side||Date.now()-since>45000}
+  function cave(n){me.cave={n:n,room:0,rooms:5,seed:rand(9999)};view='cave'}
+  function refresh(){me.party.forEach(function(q){q.hp=maxHp(q);q.mp=maxMp(q)})}
+  function finale(won){
+    view='done';me.won=won
+    o.net.places(me.party.map(function(){return [1,me.cleared]}))
+    sound(won?'win':'lose');say(won?duo('Cień pokonany! Brawo, drużyno!','The shadow is beaten! Well done, team!'):duo('Koniec wyprawy.','The journey ends.'))
+  }
+  function afterFight(){
+    var f=fight
+    fight=null;o.live=false
+    if(f.over==2){me.losses++;refresh();if(me.losses>2)return finale(false);me.cave.room=0;view='cave';return}
+    if(!f.boss){me.cave.room++;view='cave';return}
+    me.cleared++;refresh()
+    if(me.cleared>4)return finale(true)
+    me.town=M.min(3,me.cleared);view='town'
+  }
+  function drink(){var t=me.party.slice().sort(function(a,b){return a.hp/maxHp(a)-b.hp/maxHp(b)})[0];if(!me.potion||t.hp>=maxHp(t))return say('Nie potrzeba teraz mikstury.');me.potion--;t.hp=M.min(maxHp(t),t.hp+45+me.party[0].lv*4);sound('point');store()}
+  if(o.net){
+    me=fresh();me.time=1;me.no=me.losses=me.cleared=0;me.gold=150;me.potion=4;me.ether=2
+    me.party=seq(o.net.count,function(i){var q=hero(i);q.lv=3;q.wp=q.ar=1;return q})
+    refresh();cave(0);talk=null
+    act=function(k,t){fight.pick=null;order('act',{k:k,t:t,n:me.no})}
+    endFight=function(){order('end',{n:me.no})}
+    buy=function(k,i){order('buy',{k:k,i:i})}
+    goRoom=function(){order('room',{r:me.cave.room,n:me.cleared,l:me.losses})}
+    o.netReady=function(){return !(view=='fight'&&fight&&!fight.over&&(fight.wait||!fight.turn||fight.turn.h===undefined))}
+    o.netEvent=function(type,d){
+      if(type=='act'&&view=='fight'&&!fight.over&&d.n==me.no){me.no++;real.act(d.k,d.t)}
+      if(type=='end'&&view=='fight'&&fight.over&&d.n==me.no){me.no++;afterFight()}
+      if(type=='room'&&view=='cave'&&d.r==me.cave.room&&d.n==me.cleared&&d.l==me.losses)real.room()
+      if(type=='buy'&&view=='town')real.buy(d.k,d.i)
+      if(type=='drink'&&view=='cave')drink()
+      if(type=='go'&&view=='town'&&d.n==me.cleared)cave(me.cleared)
+    }
+  }
+  o.probe=function(){return {canAct:canAct,order:order,me:me,view:view,fight:fight,places:places,map:map,route:route,act:act,end:endFight,enter:enter,room:goRoom,story:story,talk:function(){talk=null;view=me.cave?'cave':places[me.at]&&places[me.at].kind=='t'&&me.town==places[me.at].n?'town':'map'},skills:function(i){return heroes[i].sk},buy:buy,W:W,store:store,out:function(){view='map'}}}
   function buy(kind,i){
     if(kind=='potion'||kind=='ether'){var v=kind=='potion'?15+me.town*8:25+me.town*10;if(me.gold<v)return say('Za mało monet.');me.gold-=v;me[kind]++}
     else if(kind=='inn'){var s=8+me.town*12;if(me.gold<s)return say('Za mało monet.');me.gold-=s;me.party.forEach(function(q){q.hp=maxHp(q);q.mp=maxMp(q)});say('Drużyna jest wypoczęta.')}
@@ -208,6 +254,7 @@ games[90]=function(o){
   o.hint=function(){say(view=='fight'?'Mila leczy, Bron osłania całą drużynę. Na bossa odłóż mikstury.':'Idź za złotą strzałką na mapie. Lepszy ekwipunek kupisz w następnych miastach.')}
   o.step=function(){
     if(ani)ani--
+    if(fight&&fight.turn!==shownTurn){shownTurn=fight.turn;since=Date.now()}
     if(view=='fight'&&fight){
       var f=fight
       f.pops=f.pops.filter(function(q){return --q.t>0})
@@ -267,7 +314,7 @@ games[90]=function(o){
     me.party.forEach(function(q,i){
       var x=140+i*250
       box(x,y,242,78,'rgba(14,24,44,.88)',12);face(q.i,x+30,y+44,.85)
-      txt(heroes[q.i].n[lang]+'  '+duo('poz. ','lv. ')+q.lv,x+62,y+18,17,white,'left')
+      txt((o.net?o.net.names[i]:heroes[q.i].n[lang])+'  '+duo('poz. ','lv. ')+q.lv,x+62,y+18,17,o.net&&i==o.net.side?gold:white,'left',174)
       meter(x+62,y+32,166,13,q.hp/maxHp(q),q.hp<maxHp(q)*.3?red:'#43c77a');txt(q.hp+' / '+maxHp(q),x+145,y+39,12)
       meter(x+62,y+52,166,13,q.mp/maxMp(q),'#4a8cff');txt(q.mp+' / '+maxMp(q)+' MP',x+145,y+59,12)
     })
@@ -323,11 +370,11 @@ games[90]=function(o){
     })
     f.pops.forEach(function(q){var n=q.side?f.foes.length:me.party.length;txt(q.s,512+(q.i-(n-1)/2)*(q.side?E?235:210:200),(q.side?230+up:420+low)-(26-q.t)*1.8,28,q.k)})
     var ly=E?boardEnd()-92-3*92-56:518
-    box(140,ly,744,E?46:36,'rgba(10,18,34,.75)',10);txt(f.pick?(f.pick.foe?duo('Wybierz przeciwnika','Choose an enemy'):duo('Wybierz bohatera','Choose a hero')):f.log,512,ly+(E?24:19),E?25:20,white,'center',720)
-    if(f.turn&&f.turn.h!==undefined&&!f.over){
+    box(140,ly,744,E?46:36,'rgba(10,18,34,.75)',10);txt(o.net&&f.turn&&f.turn.h!==undefined&&!f.over&&!f.pick?f.log+'   '+(canAct()?duo('Twoja kolej!','Your turn!'):duo('Kolej: ','Turn: ')+o.net.names[f.turn.h]):f.pick?(f.pick.foe?duo('Wybierz przeciwnika','Choose an enemy'):duo('Wybierz bohatera','Choose a hero')):f.log,512,ly+(E?24:19),E?25:20,white,'center',720)
+    if(f.turn&&f.turn.h!==undefined&&!f.over&&canAct()){
       var q=me.party[f.turn.h],list=[[duo('Atak','Attack'),'',function(){choose2('attack',1)},gold]]
       heroes[q.i].sk.forEach(function(s,n){var can=q.lv>=[1,3,6][n];list.push([can?s[lang]:duo('Poziom ','Level ')+[1,3,6][n],can?s[2]+' MP':'',can&&q.mp>=s[2]?function(){if('hit two stun magic'.indexOf(s[3])>=0)choose2(n,1);else if(s[3]=='heal')choose2(n,0);else act(n)}:null,can&&q.mp>=s[2]?mint:'#2a3346'])})
-      list.push([duo('Mikstura','Potion'),'×'+me.potion,me.potion?function(){choose2('potion',0)}:null,me.potion?null:'#2a3346'],[duo('Eter','Ether'),'×'+me.ether,me.ether?function(){choose2('ether',0)}:null,me.ether?null:'#2a3346'],[duo('Ucieczka','Run'),'',f.boss?null:function(){act('run')},f.boss?'#2a3346':null])
+      list.push([duo('Mikstura','Potion'),'×'+me.potion,me.potion?function(){choose2('potion',0)}:null,me.potion?null:'#2a3346'],[duo('Eter','Ether'),'×'+me.ether,me.ether?function(){choose2('ether',0)}:null,me.ether?null:'#2a3346'],[duo('Ucieczka','Run'),'',f.boss||o.net?null:function(){act('run')},f.boss||o.net?'#2a3346':null])
       if(f.pick)list[7]=[duo('Cofnij','Back'),'',function(){f.pick=null},null]
       if(E)keyRows(list.map(function(b){return [b[0],b[2],b[3],b[1]||undefined]}),3,ly+54,boardEnd()-90)
       else list.forEach(function(b,i){slab(140+i%4*187,560+F(i/4)*56,180,50,b[0],b[2],b[3],b[1]||undefined)})
@@ -353,7 +400,7 @@ games[90]=function(o){
   function town(n,s){
     box(128,78-s,768,132+s,['#6fb7d8','#7fa9c8','#bcd9ee','#efcf8a'][n]);for(var i=0;i<7;i++){var x=150+i*108;box(x,140,76,70,'#f4dfbd',3);c.fillStyle=['#c8503f','#8a5a9a','#4f7fae','#d9893a'][n];c.beginPath();c.moveTo(x-8,144);c.lineTo(x+38,104);c.lineTo(x+84,144);c.fill();box(x+28,172,20,38,'#7a4a2e',3)}
     txt(towns[n][lang],512,240,34,gold)
-    lines(duo('Zadanie: ','Task: ')+story[me.step][2][lang],512,276,720,18,'#dbe6f5')
+    lines(o.net?duo('Wspólne monety: kupcie lepszy ekwipunek i idźcie do następnej jaskini: ','Shared coins: buy better gear and go to the next cave: ')+caves[M.min(4,me.cleared)][lang]:duo('Zadanie: ','Task: ')+story[me.step][2][lang],512,276,720,18,'#dbe6f5')
     slab(140,338,240,62,duo('Nocleg','Inn'),function(){buy('inn')},mint,(8+n*12)+duo(' monet',' coins'))
     slab(392,338,240,62,duo('Mikstura','Potion')+' ('+me.potion+')',function(){buy('potion')},null,(15+n*8)+duo(' monet',' coins'))
     slab(644,338,240,62,duo('Eter','Ether')+' ('+me.ether+')',function(){buy('ether')},null,(25+n*10)+duo(' monet',' coins'))
@@ -362,6 +409,7 @@ games[90]=function(o){
       box(x,412,242,142,'#1a2740',12);txt(heroes[q.i].n[lang],x+121,430,18,gold)
       ;['wp','ar'].forEach(function(k,j){var lv=q[k]+1,can=lv<=M.min(4,n+1);slab(x+8,446+j*52,226,46,can?gear[j][lv][lang]:gear[j][q[k]][lang],can?function(){buy(k,i)}:null,can&&me.gold>=gearCost[lv]?mint:'#2a3a58',can?gearCost[lv]+duo(' monet',' coins'):duo('masz','yours'))})
     })
+    if(o.net)return slab(262,576,500,84,duo('W drogę','Leave'),function(){order('go',{n:me.cleared})},gold)
     var here=hunts.map(function(h,k){return k}).filter(function(k){return hunts[k][0]==n}),open=here.filter(function(k){return !me.done['h'+k]})
     ;(open.length>1?open.slice(0,2):here.slice(-2)).forEach(function(k,row){
       var h=hunts[k],y=566+row*54,b=beasts[h[1]][0][lang],left=me.hunt[k]
@@ -383,11 +431,12 @@ games[90]=function(o){
     for(i=0;i<=v.rooms;i++){var x=512+(i-v.rooms/2)*62;if(i)line(x-62,350,x,350,'#566480',5);dot(x,350,i==v.room?25:19,i<v.room?'#3b6b52':i==v.room?gold:'#33405a');txt(i==v.rooms?'♛':i<v.room?'✓':i==v.room?'!':'?',x,351,20,i==v.room?navy:white)}
     me.party.forEach(function(q,i){face(q.i,512+(i-(me.party.length-1)/2)*96,470,1.5)})
     slab(262,560,300,76,v.room>=v.rooms?duo('Walcz z bossem','Fight the boss'):duo('Dalej w głąb','Go deeper'),goRoom,gold)
-    slab(582,560,180,76,duo('Wyjdź','Leave'),function(){me.cave=null;view='map';store()})
-    slab(262,500-80,120,48,duo('Mikstura','Potion'),function(){var t=me.party.slice().sort(function(a,b){return a.hp/maxHp(a)-b.hp/maxHp(b)})[0];if(!me.potion||t.hp>=maxHp(t))return say('Nie potrzeba teraz mikstury.');me.potion--;t.hp=M.min(maxHp(t),t.hp+45+me.party[0].lv*4);sound('point');store()},me.potion?mint:null,'×'+me.potion)
+    if(o.net)txt(duo('Porażki ','Defeats ')+me.losses+' / 3',672,598,24);else slab(582,560,180,76,duo('Wyjdź','Leave'),function(){me.cave=null;view='map';store()})
+    slab(262,500-80,120,48,duo('Mikstura','Potion'),function(){if(o.net)order('drink',{});else drink()},me.potion?mint:null,'×'+me.potion)
   }
   o.draw=function(){
     o.info=duo('Monety  ','Coins  ')+me.gold
+    if(o.net&&view=='done'){box(128,78,768,690+extra(),'#22314f');status(682+extra());return middle(220,540,function(){txt(me.won?duo('Zwycięstwo!','Victory!'):duo('Koniec wyprawy','The journey ends'),512,320,44,gold);txt(duo('Jaskinie: ','Caves: ')+me.cleared+' / 5',512,390,28)})}
     if(view=='talk'){
       drawMap()
       middle(250,540,function(){

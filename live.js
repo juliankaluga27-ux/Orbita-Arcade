@@ -1,14 +1,19 @@
 // Online rooms for games: a code, players, and what each of them does, passed on by the /play part of the API.
 // The server does not know the rules. Every device plays the same round and applies the same events in the same order.
 var liveBase='https://multiplicatingkid.pl/api/v1',liveSocket='wss://multiplicatingkid.pl/api/v1/play/live'
-var liveNames={1:'pong',15:'checkers',16:'ttt',18:'chess',23:'ludo',24:'football',33:'four',55:'ships',56:'reversi',58:'hockey',79:'pool',82:'boxes',83:'domino',87:'rally',89:'maze',92:'island',93:'city',94:'rail',96:'factory',97:'tanks',98:'draw',99:'ship'}
-var liveSeats={ludo:[2,4],rally:[2,6],maze:[2,4],island:[2,4],city:[2,4],rail:[2,4],factory:[2,4],tanks:[2,4],draw:[3,8],ship:[2,4]}
+var liveNames={1:'pong',15:'checkers',16:'ttt',18:'chess',23:'ludo',24:'football',33:'four',55:'ships',56:'reversi',58:'hockey',79:'pool',82:'boxes',83:'domino',87:'rally',89:'maze',92:'island',93:'city',94:'rail',95:'kingdoms',90:'chronicles',91:'deck',88:'pilot',96:'factory',97:'tanks',98:'draw',99:'ship'}
+var liveSeats={ludo:[2,4],rally:[2,6],maze:[2,4],island:[2,4],city:[2,4],rail:[2,4],factory:[2,4],tanks:[2,4],draw:[3,8],ship:[2,4],kingdoms:[2,4],chronicles:[2,3],pilot:[2,4]}
 // A choice made by the host: name, English name, how many.
 var liveChoice={rally:['Tor','Track',8],maze:['Labirynt','Maze',20],island:['Etap','Stage',36],tanks:['Mapa','Map',6]}
-var liveGoal={rally:['Kto pierwszy na mecie?','Who finishes first?'],maze:['Kto pierwszy znajdzie wyjście?','Who finds the exit first?'],island:['Kto pierwszy dobiegnie do flagi?','Who reaches the flag first?'],city:['Kto pierwszy będzie mieć 120 mieszkańców?','Who reaches 120 people first?'],rail:['Kto pierwszy zarobi 3000 na przewozach?','Who earns 3000 from transport first?'],factory:['Kto pierwszy wykona 4 zamówienia?','Who completes 4 orders first?'],ship:['Gracie razem. Polecenia dla kolegi są na Twoim ekranie, więc mówcie do siebie!','You play together. Orders for your friend are on your screen, so talk to each other!'],draw:['Jedna osoba rysuje, pozostałe zgadują. Potrzeba co najmniej 3 osób.','One person draws, the others guess. At least 3 players.']}
+var liveGoal={kingdoms:['Ostatnie królestwo albo najwięcej punktów po 60 turach. Można wrócić do gry później.','The last kingdom, or the most points after 60 turns. You can come back to the game later.'],deck:['Wybierz bohatera, dobierz 6 kart i pokonaj rywala w pojedynku.','Choose a hero, add 6 cards and beat the other player in a duel.'],chronicles:['Wspólna wyprawa przez pięć jaskiń. Każdy steruje swoim bohaterem.','A journey together through five caves. Everybody has an own hero.'],pilot:['Razem przeciwko ośmiu falom piratów.','Together against eight waves of pirates.'],rally:['Kto pierwszy na mecie?','Who finishes first?'],maze:['Kto pierwszy znajdzie wyjście?','Who finds the exit first?'],island:['Kto pierwszy dobiegnie do flagi?','Who reaches the flag first?'],city:['Kto pierwszy będzie mieć 120 mieszkańców?','Who reaches 120 people first?'],rail:['Kto pierwszy zarobi 3000 na przewozach?','Who earns 3000 from transport first?'],factory:['Kto pierwszy wykona 4 zamówienia?','Who completes 4 orders first?'],ship:['Gracie razem. Polecenia dla kolegi są na Twoim ekranie, więc mówcie do siebie!','You play together. Orders for your friend are on your screen, so talk to each other!'],draw:['Jedna osoba rysuje, pozostałe zgadują. Potrzeba co najmniej 3 osób.','One person draws, the others guess. At least 3 players.']}
+// Everybody wins or loses together.
+var liveTeams={ship:['Koniec lotu: sektor ','End of the flight: sector '],chronicles:['Koniec wyprawy, jaskinie: ','End of the journey, caves: '],pilot:['Koniec walki, pokonani piraci: ','The fight is over, pirates defeated: ']}
 var liveRaces={rally:1,maze:1,island:1,city:1,rail:1,factory:1}
 var live=null,liveList=null,liveBusy=false,liveError='',liveRound=false,liveQuiet=false,livePick={}
 var liveMe=(function(){try{return JSON.parse(localStorage.orbitaLive||'{}')||{}}catch(ignore){return {}}})()
+// A signed-in player plays under the name of the account, everybody else as a guest.
+function liveToken(){return accountToken()||liveMe.token}
+function dropToken(t){if(t&&t==accountToken()){if(typeof kidForget=='function')kidForget()}else if(t==liveMe.token){liveMe.token='';storeLive()}}
 function both(pl,en){return english()?en:pl}
 function storeLive(){try{localStorage.orbitaLive=JSON.stringify(liveMe)}catch(ignore){}}
 function liveGame(name){for(var i in liveNames)if(liveNames[i]==name)return +i;return -1}
@@ -16,7 +21,7 @@ function liveCan(i){return !!liveNames[i]&&isPublic(i)}
 
 // ---- Requests ----
 function liveCall(method,path,data,done){
-  var r=new XMLHttpRequest(),over=false
+  var r=new XMLHttpRequest(),over=false,token=liveToken()
   function finish(error,answer){if(over)return;over=true;dirty=true;done(error,answer||{})}
   try{
     r.open(method=='GET'?'GET':'POST',liveBase+path,true)
@@ -24,13 +29,13 @@ function liveCall(method,path,data,done){
     r.setRequestHeader('Content-Type','application/json')
     if(english())r.setRequestHeader('Accept-Language','en')
     if(method!='GET'&&method!='POST')r.setRequestHeader('X-HTTP-Method-Override',method)
-    if(liveMe.token)r.setRequestHeader('Authorization','Bearer '+liveMe.token)
+    if(token)r.setRequestHeader('Authorization','Bearer '+token)
     r.onload=function(){
       var q=null
       try{q=JSON.parse(r.responseText)}catch(ignore){}
       if(q&&q.ok)return finish(null,q)
       var e=q&&q.error||{}
-      if(r.status==401){liveMe.token='';storeLive()}
+      if(r.status==401)dropToken(token)
       finish({code:e.code||'HTTP_'+r.status,text:e.message||both('Serwer nie odpowiedział poprawnie.','The server did not answer correctly.')})
     }
     r.onerror=r.ontimeout=function(){finish({code:'OFFLINE',text:both('Brak połączenia z serwerem. Sprawdź internet.','No connection to the server. Check the internet.')})}
@@ -57,6 +62,7 @@ function askNick(done){
   })
 }
 function withPlayer(done){
+  if(accountToken())return done()
   if(liveMe.token&&(!liveMe.until||liveMe.until-Date.now()>864e5))return done()
   if(!liveMe.nick)return askNick(done)
   liveMe.token=''
@@ -77,11 +83,11 @@ function openLive(i){
   g={}
   go('room')
   liveList=null
-  if(liveMe.token)liveCall('GET','/play/rooms',null,function(e,q){if(!e)liveList=(q.rooms||[]).filter(function(r){return liveCan(liveGame(r.game))&&r.status!='finished'})})
+  if(liveToken())liveCall('GET','/play/rooms',null,function(e,q){if(!e)liveList=(q.rooms||[]).filter(function(r){return liveCan(liveGame(r.game))&&r.status!='finished'})})
 }
 function liveOptions(name,round){
   var q={first:(round||0)%2}
-  if(liveSeats[name]&&name!='ludo'||name=='pong'||name=='hockey')q={}
+  if(liveSeats[name]&&name!='ludo'&&name!='kingdoms'||name=='pong'||name=='hockey')q={}
   if(name=='chess'&&save.clockTime)q.clock={seconds:save.clockTime,increment:save.clockAdd||0}
   if(name=='checkers')q.rules=save.draughts||0
   if(liveChoice[name])q.level=livePick[name]||0
@@ -170,7 +176,7 @@ function liveConnect(){
   q.ws=ws
   q.open=false
   q.heard=Date.now()
-  ws.onopen=function(){if(q.ws===ws)ws.send(JSON.stringify({auth:liveMe.token,code:q.code,after:q.after,revision:0}))}
+  ws.onopen=function(){if(q.ws===ws)ws.send(JSON.stringify({auth:q.token=liveToken(),code:q.code,after:q.after,revision:0}))}
   ws.onmessage=function(e){
     if(q.closed||q.ws!==ws)return
     var data=null
@@ -184,7 +190,7 @@ function liveConnect(){
     q.ws=null
     q.open=false
     if(q.closed)return
-    if(e.code==4401){liveMe.token='';storeLive();return liveLost(both('Zaloguj się ponownie: wejdź do pokoju jeszcze raz.','Please enter the room again.'))}
+    if(e.code==4401){dropToken(q.token);return liveLost(both('Zaloguj się ponownie: wejdź do pokoju jeszcze raz.','Please enter the room again.'))}
     if(e.code==4403)return liveLost(both('Nie jesteś już w tym pokoju.','You are no longer in this room.'))
     if(e.code==4404)return liveLost(both('Tego pokoju już nie ma.','This room no longer exists.'))
     if(e.code==4409)return liveLost(both('Ten pokój jest otwarty na innym urządzeniu.','This room is open on another device.'))
@@ -308,6 +314,8 @@ function postResults(list,tries){
   // The last move has to arrive first.
   if(q.pending.length&&(tries||0)<20)return setTimeout(function(){if(live===q&&q.room.status=='playing')postResults(list,(tries||0)+1)},200)
   q.posting=q.round
+  // Players who have left are not in the results.
+  list=list.filter(function(z){return q.room.players.some(function(p){return p.playerId==z.playerId})})
   liveCall('POST','/play/rooms/'+q.code+'/finish',{results:list},function(e,a){
     if(live!==q)return
     if(e&&e.code!='ROOM_FINISHED'){q.posting=0;return setTimeout(function(){if(live===q&&q.room.status=='playing')postResults(list)},1500)}
@@ -353,7 +361,7 @@ function liveAttach(o){
   order.forEach(function(p,i){if(p[0]==q.room.me)me=i})
   seed=q.room.seed%2000000000||77
   o.online=true
-  o.local=!liveSeats[q.room.game]&&q.room.game!='ships'||q.room.game=='ludo'
+  o.local=!liveSeats[q.room.game]&&q.room.game!='ships'&&q.room.game!='deck'||q.room.game=='ludo'
   o.stageText='Online'
   o.footer=both('Grasz online. Przerwa nie zatrzymuje gry u innych.','You are playing online. Pausing does not stop the others.')
   var net=o.net={side:me,count:order.length,names:order.map(function(p){return p[1]}),seed:seed,options:q.room.options||{},busy:false,got:{},
@@ -464,7 +472,7 @@ function paintRoom(){
   var W=cv.width,H=cv.height,w=M.min(700,W-48),x=(W-w)/2,y=portrait?104:84,tall=portrait,q=live,big=tall?66:54
   box(0,0,W,H,grad(0,H,'#182f49','#0d192d'))
   btn(20,20,170,56,both('‹  Wróć','‹  Back'),function(){g={};choose(id)})
-  btn(W-270,20,250,56,both('Ja: ','Me: ')+(liveMe.nick||'?'),function(){if(!live)askNick()})
+  btn(W-270,20,250,56,(accountNick()?'':both('Ja: ','Me: '))+(accountNick()||liveMe.nick||'?'),function(){if(live)return;if(accountNick())openAccount('room');else askNick()})
   liveTitle(w,x,y)
   y+=112
   if(!q)return paintDoor(x,y,w,big,tall,H)
@@ -475,8 +483,8 @@ function paintRoom(){
     txt(r.code.split('').join(' '),W/2,y+(tall?88:74),tall?58:46,gold,'center',w-30)
     y+=tall?150:122
   }else if(r.status=='finished'){
-    var top=livePlace(),draws=r.results&&r.results.every(function(z){return z.place==1}),team=r.game=='ship'
-    var text=team?both('Koniec lotu: sektor ','End of the flight: sector ')+((r.results[0]||{}).score||0):!r.results?both('Koniec gry','Game over'):draws?both('Remis!','A draw!'):top==1?both('Wygrywasz!','You win!'):both('Wygrywa ','The winner is ')+nickOf(r,(r.results.filter(function(z){return z.place==1})[0]||{}).playerId)
+    var top=livePlace(),draws=r.results&&r.results.every(function(z){return z.place==1}),team=liveTeams[r.game]
+    var text=team&&r.results?both(team[0],team[1])+(r.game=='pilot'?r.results.reduce(function(n,z){return n+(z.score||0)},0):(r.results[0]||{}).score||0):!r.results?both('Koniec gry','Game over'):draws?both('Remis!','A draw!'):top==1?both('Wygrywasz!','You win!'):both('Wygrywa ','The winner is ')+nickOf(r,(r.results.filter(function(z){return z.place==1})[0]||{}).playerId)
     txt(text,W/2,y+24,tall?44:36,top==1?gold:white,'center',w)
     txt({time:both('Koniec czasu','Time is up'),resign:both('Poddana partia','Resigned'),draw:both('Uzgodniony remis','Draw agreed')}[r.reason]||'',W/2,y+62,20,mint)
     y+=84
@@ -494,7 +502,7 @@ function paintRoom(){
     dot(x+24,y+(h-7)/2,7,p.online?mint:'#6f7f95')
     txt(p.nick+(p.playerId==r.host?both('  (gospodarz)','  (host)'):''),x+44,y+(h-7)/2,M.min(24,h*.45),white,'left',w*.6)
     var note=r.status=='lobby'?p.ready?both('gotowe','ready'):both('czeka','waiting'):p.resigned?both('poza grą','out'):''
-    if(r.status=='finished'&&place(p)<99)note=place(p)+both('. miejsce','. place')
+    if(r.status=='finished'&&place(p)<99)note=team?r.game=='pilot'?both('piraci: ','pirates: ')+((results.filter(function(z){return z.playerId==p.playerId})[0]||{}).score||0):'':place(p)+both('. miejsce','. place')
     if(r.status=='playing'&&liveRaces[r.game]){var z=p.playerId==me?q.mine:q.others[p.playerId]&&q.others[p.playerId].data;note=q.scores[p.playerId]!==undefined?both('meta','finished'):z&&z.p!==undefined?R(z.p)+'%':''}
     txt(note,x+w-(host&&r.status=='lobby'&&p.playerId!=me?66:18),y+(h-7)/2,M.min(20,h*.4),p.ready||r.status!='lobby'?mint:'#afc3dc','right',w*.34)
     if(host&&r.status=='lobby'&&p.playerId!=me)btn(x+w-52,y+4,46,h-15,'✕',function(){liveDo('kick',{playerId:p.playerId})})
@@ -555,6 +563,7 @@ function paintDoor(x,y,w,big,tall,H){
   if(name=='checkers'){rulesButton(x,y,w,big-8);y+=big+4}
   btn(x,y,w,big+6,both('Utwórz pokój','Create a room'),createLive,gold);y+=big+18
   btn(x,y,w,big+6,both('Dołącz kodem','Join with a code'),askRoom,mint);y+=big+22
+  if(!accountNick()){btn(x,y,w,big-8,both('Zaloguj się kontem multiplicatingkid.pl','Sign in to multiplicatingkid.pl'),function(){openAccount('room')});y+=big+4}
   var old=inkGameNames[id]&&readInkRoom(inkGameNames[id])
   if(old){btn(x,y,w,big-8,both('Dokończ partię na starym serwerze','Finish the game on the old server'),function(){openInkGame(inkGameNames[id],'resume')});y+=big+4}
   if(liveBusy||liveError){lineText(liveError||both('Łączenie…','Connecting…'),W/2,y+10,w,21,liveError?'#ffb3ab':mint);y+=52}

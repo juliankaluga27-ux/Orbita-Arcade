@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),path=require('path'),{chromium}=require('./test_setup')
 const file='file://'+path.resolve(require('fs').readdirSync('.').find(n=>/^Orbita-.*\.html$/.test(n)))
 const names=Object.fromEntries(Object.entries({1:'pong',15:'checkers',16:'ttt',18:'chess',23:'ludo',24:'football',33:'four',55:'ships',56:'reversi',58:'hockey',79:'pool',82:'boxes',83:'domino'}).map(q=>[q[1],q[0]]))
-const turnGames=['chess','checkers','ttt','four','ships','reversi','boxes','domino','ludo','football','pool']
+const turnGames=['chess','checkers','ttt','four','ships','reversi','boxes','domino','ludo','football','pool','kingdoms','deck']
 
 // ---- The server ----
 const rooms={},people={};let counter=0
@@ -57,7 +57,7 @@ function call(method,url,body,token){
   if(what==='finish'){if(p!==r.players[0])fail('HOST_ONLY');if(r.status!=='playing')fail('ROOM_FINISHED');assert(body.results.every(q=>r.players.some(z=>z.id===q.playerId)));finish(r,body.results,'finish')}
   if(what==='rematch'){Object.assign(r,{status:'lobby',round:r.round+1,roundSeq:r.events.length,seed:null,results:null,reason:null,draw:[],clock:null});r.players.forEach((q,i)=>q.ready=!i);change(r)}
   if(what==='draw'){if(!r.draw.includes(p.id))r.draw.push(p.id);if(r.draw.length===r.players.length)finish(r,r.players.map(q=>({playerId:q.id,place:1,score:null})),'draw');else change(r)}
-  if(what==='leave'){r.players=r.players.filter(q=>q!==p);if(r.players.length)change(r);return {}}
+  if(what==='leave'){if(r.turn===p.seat){const s=r.players.map(q=>q.seat).sort();r.turn=s[(s.indexOf(p.seat)+1)%s.length]}r.players=r.players.filter(q=>q!==p);if(r.players.length)change(r);return {}}
   if(what==='sync'){const a=take(r,p,body);return {...news(r,p,body.after,body.revision),...a}}
   return {room:view(r,token)}
 }
@@ -66,7 +66,7 @@ async function serve(context,socket){
   await context.route(/\/api\/v1\/play\//,async route=>{
     const q=route.request();if(q.method()==='OPTIONS')return route.fulfill({status:204,headers:cors})
     const h=q.headers();let status=200,answer
-    try{const body=q.postDataJSON()||{};answer={ok:true,...call(h['x-http-method-override']||q.method(),q.url(),body,(h.authorization||'').slice(7))};if(body.wait&&!answer.events.length&&!answer.room)await new Promise(r=>setTimeout(r,120))}catch(e){if(!e.code||e.code==='ERR_ASSERTION'){console.log('SERVER',e);process.exitCode=1}status=409;answer={ok:false,error:{code:e.code,message:String(e.code)}}}
+    try{const body=q.postDataJSON()||{};answer={ok:true,...call(h['x-http-method-override']||q.method(),q.url(),body,(h.authorization||'').slice(7))};if(body.wait&&!answer.events.length&&!answer.room)await new Promise(r=>setTimeout(r,120))}catch(e){if(!e.code||e.code==='ERR_ASSERTION'){console.log('SERVER',(e.stack||e+'').slice(0,160));process.exitCode=1}status=409;answer={ok:false,error:{code:e.code,message:String(e.code)}}}
     await route.fulfill({status,headers:cors,contentType:'application/json',body:JSON.stringify(answer)}).catch(()=>{})
   })
   await context.routeWebSocket(/play\/live/,ws=>{
@@ -229,6 +229,57 @@ for(const [name,id,win] of [['rally',87],['maze',89],['island',92],['city',93],[
   await list[0].waitForFunction(()=>mode==='room');await list[0].evaluate(()=>paint());await list[0].screenshot({path:'live-'+name+'-wait-review.png'})
   if(name==='maze'||name==='island'||name==='rally'){await list[1].waitForTimeout(600);await list[1].evaluate(()=>g.net.finish(1))}
   assert.deepEqual(await over(list),[1,2]);const kept=await list[0].evaluate(i=>localStorage.getItem('orbitaBig'+i),id);assert.equal(kept,null,'the own world stays untouched');console.log(name,'OK');await quit(list)
+}
+const phone={viewport:{width:393,height:852},hasTouch:true,isMobile:true}
+// Kingdoms: bots give orders for three players; one leaves in the middle.
+parts.kingdoms=async()=>{
+  const list=[await player('Ala'),await player('Bartek',phone),await player('Celina')];await start('kingdoms',list,95,{kingdomsn:3})
+  const view=()=>Promise.all(list.map(p=>p.evaluate(()=>{const m=g.probe().me;return JSON.stringify([m.land,m.towns,m.units,m.turn,m.who,m.players])})))
+  assert.equal(new Set(await view()).size,1);for(const p of list)await p.screenshot({path:'live-kingdoms-'+p.nick+'-review.png'})
+  const turn='()=>{const q=g.probe();q.bot();q.finish();if(!q.me.over)q.end()}'
+  await autoplay(list,turn);await list[0].waitForFunction(()=>g.probe().me.turn>=8,null,{timeout:30000});for(const p of list)await p.evaluate(()=>clearInterval(window.bot));await list[0].waitForTimeout(700);assert.equal(new Set(await view()).size,1);await errors(list)
+  // Peace between people needs the consent of both.
+  const who=await list[0].evaluate(()=>g.probe().me.who),other=(who+1)%3
+  await list[who].evaluate(o=>{const p=g.probe();p.me.peace={};p.me.pact={};p.show('talk')},other);await list[who].evaluate(()=>{const real=slab;let fn=null;slab=function(x,y,w,h,s,f,...q){if(!fn&&/^Popro/.test(s))fn=f;return real(x,y,w,h,s,f,...q)};paint();slab=real;fn();if(Object.keys(g.probe().me.peace).length)throw Error('Peace without consent')})
+  await list[2].evaluate(()=>{const r=live;return new Promise(ok=>liveCall('POST','/play/rooms/'+r.code+'/leave',{},()=>{closeLive();go('home');ok()}))})
+  const two=list.slice(0,2);await autoplay(two,turn);await two[0].waitForFunction(()=>g.probe().me&&(g.probe().me.turn>=14||live.room.status!=='playing'),null,{timeout:30000});assert(await two[0].evaluate(()=>g.probe().me.players[2].bot||!g.probe().me.players[2].alive));await errors(two)
+  for(const p of two)await p.evaluate(()=>clearInterval(window.bot));await two[0].waitForTimeout(600);const last=await two[0].evaluate(()=>g.probe().me.who);await two[last].evaluate(()=>{const m=g.probe().me;m.turn=61;g.probe().end()});const a=await over(two);assert(a.includes(1));console.log('kingdoms OK',a.join());await quit(two)
+}
+// Deck: both draft and duel; one comes back in the middle.
+parts.deck=async()=>{
+  const list=[await player('Ala'),await player('Bartek',phone)];await start('deck',list,91)
+  for(const [i,p] of list.entries()){await p.evaluate(i=>g.probe().begin(i+1),i);if(i)await p.evaluate(()=>paint());await p.screenshot({path:'live-draft-'+p.nick+'-review.png'});await p.evaluate(()=>{for(let n=0;n<6;n++)g.probe().pickDraft(g.probe().choice.cards[n%3])})}
+  const move='()=>{const q=g.probe();if(!q.duel||Date.now()-(window.botAt||0)<120)return;window.botAt=Date.now();const h=q.fight.hand;for(let i=0;i<h.length;i++)if(q.card(h[i])[2]<=q.fight.e&&g.play(i,0))return;q.endTurn()}'
+  await autoplay(list,move);await list[0].waitForFunction(()=>g.probe().duel&&g.probe().duel.n>3,null,{timeout:25000});for(const p of list)await p.evaluate(()=>clearInterval(window.bot));await list[0].waitForTimeout(600);for(const p of list)await p.screenshot({path:'live-deck-'+p.nick+'-review.png'})
+  const same=()=>Promise.all(list.map(p=>p.evaluate(()=>{const d=g.probe().duel;return JSON.stringify([d.turn,d.n,d.p.map(q=>[q.hp,q.hand,q.draw,q.b,q.p])])})));let a=await same();assert.equal(a[0],a[1])
+  await list[1].evaluate(()=>{live.started=0;go('room')});await list[1].waitForFunction(()=>mode==='play'&&g.probe().duel&&!live.queue.length);await list[1].waitForTimeout(300);const b=await same();assert.equal(b[0],a[0]);assert.equal(b[1],a[0])
+  await autoplay(list,move);const c=await over(list);await errors(list);assert.equal(c.slice().sort().join(),'1,2');console.log('deck OK',c.join());await quit(list)
+}
+// Chronicles: each plays an own hero; the same dice everywhere.
+parts.chronicles=async()=>{
+  const list=[await player('Ala'),await player('Bartek',phone)];if(process.env.THREE)list.push(await player('Celina'));await start('chronicles',list,90,{chroniclesn:list.length})
+  for(const p of list)await p.evaluate(()=>{window.bot=setInterval(()=>{try{if(mode!=='play'||!g.net||g.net.over||live.queue.length||!g.netReady()||Date.now()-(window.botAt||0)<90)return;const q=g.probe(),m=q.me,f=q.fight,i=g.net.side;
+    const go=(t,d)=>{window.botAt=Date.now();q.order(t,d)}
+    if(q.view==='fight'){if(f.over){if(!i)go('end',{n:m.no});return}if(!q.canAct())return;const h=m.party[f.turn.h],foe=f.foes.findIndex(z=>z.hp>0),hurt=m.party.findIndex(z=>z.hp>0&&z.hp<30+m.cleared*8);let k='attack',t=foe
+      if(h.i===1&&hurt>=0&&h.mp>=4){k=1;t=hurt}else if(hurt>=0&&m.potion){k='potion';t=hurt}else if(h.i===1&&h.mp>=3)k=0;else if(h.i!==1&&h.mp>=(h.i?5:3))k=h.i?1:0
+      go('act',{k,t,n:m.no})}
+    else if(!i&&q.view==='cave')go('room',{r:m.cave.room,n:m.cleared,l:m.losses})
+    else if(!i&&q.view==='town'){const s=m.party.findIndex(z=>z.wp<Math.min(4,m.town+1)&&m.gold>=[0,90,280,720,1600][z.wp+1]),r=m.party.findIndex(z=>z.ar<Math.min(4,m.town+1)&&m.gold>=[0,90,280,720,1600][z.ar+1]);if(s>=0)go('buy',{k:'wp',i:s});else if(r>=0)go('buy',{k:'ar',i:r});else if(m.potion<8&&m.gold>15+m.town*8)go('buy',{k:'potion'});else go('go',{n:m.cleared})}}catch(e){window.botError=e.stack;clearInterval(window.bot)}},25)
+    const real=g.step;g.step=function(){for(let n=0;n<6&&g.net&&!g.net.over;n++)real.call(g)}})
+  await list[0].waitForFunction(()=>g.probe().view==='fight');await list[0].waitForTimeout(900);for(const p of list)await p.screenshot({path:'live-chronicles-'+p.nick+'-review.png'})
+  await list[0].waitForFunction(()=>g.net&&(g.net.over||g.probe().view==='town'),null,{timeout:50000}).catch(()=>{});await list[0].screenshot({path:'live-chronicles-town-review.png'})
+  for(const p of list)await p.waitForFunction(()=>live.room.status==='finished'&&mode==='room',null,{timeout:90000}).catch(async e=>{for(const p of list)console.log(await p.evaluate(()=>JSON.stringify([mode,g.probe().view,g.probe().me.cave,g.probe().me.losses,g.probe().me.no,live.queue.length,g.netReady(),window.botError])));throw e});await errors(list)
+  const s=await Promise.all(list.map(p=>p.evaluate(()=>{const m=g.probe().me;return JSON.stringify([m.party,m.gold,m.potion,m.no,m.cleared,m.losses])})));assert.equal(new Set(s).size,1,s.join('\n'));console.log('chronicles OK',s[0]);await quit(list)
+}
+// Pilot: two ships against the waves, with an automatic aim.
+parts.pilot=async()=>{
+  const list=[await player('Ala',{viewport:{width:640,height:480}}),await player('Bartek',phone)];await start('pilot',list,88,{pilotn:2});await list[0].waitForFunction(()=>g.probe().foes.length,null,{timeout:30000})
+  await list[1].waitForFunction(()=>g.probe().foes.length&&Object.keys(live.others).length);for(const p of list)await p.waitForTimeout(1200)
+  const near=await Promise.all(list.map(p=>p.evaluate(()=>{const q=g.probe().foes[0];return [q.id,q.x,q.y,q.z]})));assert.equal(near[0][0],near[1][0]);assert(Math.hypot(near[0][1]-near[1][1],near[0][2]-near[1][2],near[0][3]-near[1][3])<60,JSON.stringify(near));for(const p of list)await p.screenshot({path:'live-pilot-'+p.nick+'-review.png'})
+  for(const p of list)await p.evaluate(()=>{window.bot=setInterval(()=>{if(mode!=='play'||!g.net||g.net.over)return;const q=g.probe(),f=q.foes[q.foes.length*g.net.side>>1]||q.foes[0];q.me.hull=100;if(f)g.net.send('hit',{id:f.id,d:30},true)},180)})
+  await list[0].waitForFunction(()=>g.net.over||g.probe().team.wave>=3,null,{timeout:60000})
+  const down=await list[1].evaluate(()=>{clearInterval(window.bot);const n=g.probe().team.lives;g.net.send('down',{},true);return n});await list[0].waitForFunction(n=>g.probe().team.lives===n-1,down);await list[1].evaluate(()=>{for(let i=0;i<4;i++)g.net.send('down',{},true)})
+  await over(list);assert(await list[0].evaluate(()=>live.room.results.reduce((n,z)=>n+z.score,0)>3));console.log('pilot OK');await quit(list)
 }
 // Without a WebSocket everything goes through ordinary requests.
 parts.plain=async()=>{

@@ -1,5 +1,5 @@
 // Version, language, economy mode, update notice, hidden engine settings and the game review.
-var appVersion='5.2'
+var appVersion='5.3'
 
 // ---- Language. Polish is the source; english.js holds the translations and loads only when it is needed. ----
 var englishWords=null,englishPattern=null,englishCache={},englishCount=0
@@ -156,6 +156,7 @@ function paintSettings(){
   if(buzzer())rows.push(['Wibracje',save.calm?'Wyłączone':'Włączone',function(){save.calm=!save.calm;persist();buzz(2);dirty=true}])
   q=choice([['auto','Automatycznie'],['on','Włączony'],['off','Wyłączony']],save.eco||'auto',function(v){save.eco=v})
   rows.push(['Tryb oszczędny',q[0],q[1]])
+  rows.push([both('Konto i synchronizacja','Account and sync'),accountNick()||both('Zaloguj się','Sign in'),function(){openAccount('settings')},accountNick()?null:mint])
   rows.push(['Oprowadzanie','Otwórz',openTour])
   rows.push(['Wersja '+appVersion,'Sprawdź nową',function(){say('Sprawdzam…');checkUpdate(true)}])
   if(save.lab)rows.push(['Silniki szachów i warcabów','Otwórz',function(){openLab('settings')}])

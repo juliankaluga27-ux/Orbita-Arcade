@@ -40,7 +40,7 @@ async function run() {
     await page.touchscreen.tap(835, 48)
     await page.waitForFunction(() => mode === 'settings')
     await page.waitForTimeout(100)
-    await page.touchscreen.tap(740, 433)
+    await page.touchscreen.tap(740, 519)
     await page.waitForFunction(() => mode === 'tour' && buttons.length===2)
     for(let i=0;i<5;i++) {
       await page.touchscreen.tap(637, 626)

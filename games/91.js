@@ -1,5 +1,6 @@
 // A deck-building adventure: three heroes, a branching map, fights with cards, relics, shops and three bosses.
 games[91]=function(o){
+  liveSaves()
   var lang=english()?1:0,run=null,all=bigLoad(91)||{wins:[0,0,0],best:0},view='hero',fight=null,choice=null,zoom=-1,note='',pops=[],hurt=0
   run=all.run||null
   // id:[name pl,en,cost,hero(-1 any),kind a attack s skill p power, rarity, effects, upgraded effects]
@@ -46,7 +47,9 @@ games[91]=function(o){
     }
     return rows
   }
-  function begin(h){run={h:h,hp:heroes[h][1],max:heroes[h][1],gold:60,deck:heroes[h][3].slice(),relics:[],act:0,map:newMap(0),row:-1,col:0,floor:0};view='map';store()}
+  function begin(h){
+    if(o.net)return startDraft(h)
+    run={h:h,hp:heroes[h][1],max:heroes[h][1],gold:60,deck:heroes[h][3].slice(),relics:[],act:0,map:newMap(0),row:-1,col:0,floor:0};view='map';store()}
   function targets(){return run.row<0?run.map[0].map(function(q,i){return i}):run.map[run.row][run.col].to}
   function visit(i){
     run.row++;run.col=i;run.floor++
@@ -78,7 +81,7 @@ games[91]=function(o){
     take(5+f.g+(f.turn==1&&has(6)?2:0));f.sel=-1
   }
   function pop(x,y,s,k){pops.push({x:x,y:y,s:s,k:k,t:26})}
-  function px(i){return 512+(i-(fight.foes.length-1)/2)*220}
+  function px(i){return o.net?724:512+(i-(fight.foes.length-1)/2)*220}
   function wound(q,v,i){
     var d=M.max(0,v-q.b);q.b=M.max(0,q.b-v);q.hp=M.max(0,q.hp-d);q.hit=7;pop(px(i),200,'-'+d,'#ff8a80')
   }
@@ -171,7 +174,109 @@ games[91]=function(o){
     if(choice.back){var b=choice.back;choice=b;view='shop';run.stay='shop';run.choice=b;return store()}
     onward()
   }
-  o.probe=function(){return {run:run,view:view,fight:fight,choice:choice,begin:begin,visit:visit,targets:targets,turn:foeTurn,won:wonFight,next:onward,takeCard:takeCard,fx:fx,card:card,intent:intent,event:function(i){return doEvent(i)},rest:rest,all:all}}
+  // ---- Online duel: both choose a hero, add six cards, and then play in turns. The whole duel travels after every card. ----
+  var duel=null,decks=[null,null],picks=0,me=o.net?o.net.side:0,parts=['h','hp','max','draw','hand','drop','e','b','s','w','v','p','t','r','q','g']
+  function startDraft(h){
+    seed=(seed+977*(me+1)+Date.now()%9999)%2000000000
+    run={h:h,act:1,relics:[],hp:heroes[h][1],max:heroes[h][1],gold:0,deck:heroes[h][3].slice()}
+    picks=0;choice={cards:offer(3)};view='draft'
+  }
+  function pickDraft(q){
+    run.deck.push(q);sound('point')
+    if(++picks<6)choice={cards:offer(3)}
+    else{view='wait';o.net.send('deck',{h:run.h,deck:run.deck},true)}
+  }
+  function fighter(d){return {h:d.h,hp:heroes[d.h][1],max:heroes[d.h][1],draw:shuffle(d.deck.slice()),hand:[],drop:[],e:0,b:0,s:0,w:0,v:0,p:0,t:0,r:0,q:0,g:0}}
+  function dress(){
+    duel.p.forEach(function(q,i){q.foes=[duel.p[1-i]];q.relics=[];q.sel=-1;q.wait=0;q.hit=q.hit||0;q.act=0;q.kind='boss'})
+    fight=run=duel.p[me];view='fight'
+  }
+  function startTurn(i){
+    var q=duel.p[i],z=duel.p[1-i]
+    if(q.p){q.hp=M.max(0,q.hp-q.p);q.p--}
+    // A long duel ends by itself.
+    if(duel.n>24)q.hp=M.max(0,q.hp-(duel.n-24)*2)
+    q.b=q.r
+    if(q.q)z.p+=q.q
+    q.e=duel.n?3:2
+    fight=q;take(5+q.g);fight=duel.p[me]
+    duel.turn=i;duel.n++
+  }
+  function endTurn(){
+    if(!o.net)return foeTurn()
+    if(!duel||duel.win!==undefined||duel.turn!=me||!o.net.mine())return
+    var q=duel.p[me],z=duel.p[1-me]
+    q.drop=q.drop.concat(q.hand);q.hand=[];q.sel=-1
+    if(q.w)q.w--;if(z.v)z.v--
+    duel.last=''
+    startTurn(1-me);sound('jump');ship()
+  }
+  function ship(){
+    var a=duel.p[me],b=duel.p[1-me]
+    if(b.hp<=0)duel.win=me;else if(a.hp<=0)duel.win=1-me
+    var s={turn:duel.turn,n:duel.n,last:duel.last,win:duel.win,p:duel.p.map(function(q){var z={};parts.forEach(function(k){z[k]=q[k]});return z})}
+    o.net.done({s:s},duel.win!==undefined?me:duel.turn)
+    closing()
+  }
+  function closing(){
+    if(duel.win===undefined||o.net.over)return
+    o.winner=duel.win
+    o.net.places([0,1].map(function(i){return [i==duel.win?1:2]}))
+    sound(duel.win==me?'win':'lose');say(duel.win==me?duo('Wygrywasz!','You win!'):duo('Wygrywa ','The winner is ')+o.net.names[duel.win])
+  }
+  if(o.net){
+    o.netTurn=function(){return duel?duel.win===undefined?duel.turn:null:0}
+    o.netFree=function(){return !duel}
+    o.netEvent=function(type,d,i,own){if(type=='deck'){decks[i]=d;if(own)view='wait'}}
+    o.netMove=function(d){
+      var old=duel;duel=JSON.parse(JSON.stringify(d.s));dress()
+      if(old)duel.p.forEach(function(q,i){var v=q.hp-old.p[i].hp;if(!v)return;if(v<0){q.hit=7;if(i==me)hurt=9}pop(i==me?300:724,i==me?400:200,(v>0?'+':'')+v,v>0?mint:'#ff8a80')})
+      if(duel.turn==me&&(!old||old.turn!=me))sound('point')
+      closing()
+    }
+    var playAlone=o.play
+    o.play=function(n,t){
+      if(!duel||duel.win!==undefined||duel.turn!=me||!o.net.mine())return false
+      var id=fight.hand[n]
+      if(!playAlone(n,0))return false
+      fight.wait=0;duel.last=id
+      var z=duel.p[1-me]
+      if(z.t&&card(id)[4]=='a'){fight.hp=M.max(0,fight.hp-z.t);pop(300,400,'-'+z.t,'#ffb0a0')}
+      ship()
+      return true
+    }
+  }
+  function person(q,x,name,turn){
+    var k=heroes[q.h][2],dx=q.hit?(q.hit%2?6:-6):0
+    if(turn)dot(x,300,96,'rgba(255,207,80,.22)')
+    box(x-46+dx,290,92,92,k,30);dot(x+dx,262,42,'#ffdfc0');c.fillStyle=k;c.beginPath();c.arc(x+dx,252,45,PI,TA);c.fill();dot(x-12+dx,266,5,navy);dot(x+12+dx,266,5,navy)
+    txt(name,x,164,26,turn?gold:white,'center',300);txt(heroes[q.h][0],x,189,17,'#c9d6ea')
+    meter(x-90,396,180,20,q.hp/q.max,red);txt(q.hp+' / '+q.max,x,406,15)
+    var st=[];if(q.b)st.push(duo('osł. ','blk ')+q.b);if(q.p)st.push(duo('truc. ','psn ')+q.p);if(q.w)st.push(duo('słaby ','weak ')+q.w);if(q.v)st.push(duo('podat. ','vuln ')+q.v);if(q.s)st.push(duo('siła ','str ')+q.s);if(q.t)st.push(duo('kolce ','thorns ')+q.t)
+    txt(st.join('  '),x,436,17,gold,'center',340)
+  }
+  function duelDraw(){
+    var E=extra(),end=boardEnd()
+    box(128,78,768,690+E,'#1a2136')
+    if(view=='draft')return middle(190,560,function(){
+      txt(duo('Wybierz kartę do talii','Choose a card for your deck')+'  '+(picks+1)+' / 6',512,232,30,gold)
+      choice.cards.forEach(function(q,i){var x=512+(i-1)*236-106;face(q,x,272,212);hit(x,272,212,292,function(){pickDraft(q)})})
+    })
+    if(!duel)return middle(260,470,function(){txt(duo('Talia gotowa!','Your deck is ready!'),512,320,36,gold);txt(duo('Czekam na drugiego gracza…','Waiting for the other player…'),512,380,25)})
+    var f=fight,hand=E?M.min(500,(end-78)*.42):0,dy=E?(end-hand-478)*.55:0
+    box(128,78,768,690+E,'#4a4570');box(128,330+dy,768,440+E-dy,'#332f55')
+    zone(128,78+dy,1,128,78,function(){
+      person(duel.p[me],300,o.net.names[me],duel.turn==me);person(duel.p[1-me],724,o.net.names[1-me],duel.turn!=me)
+      txt('VS',512,310,44,'rgba(255,255,255,.35)')
+      txt(duel.last?duo('Zagrana karta: ','Card played: ')+title(duel.last):duo('Kart w ręce rywala: ','Cards in the other hand: ')+duel.p[1-me].hand.length,512,118,22,white,'center',700)
+      if(f.sel>=0){c.strokeStyle=gold;c.lineWidth=3;c.strokeRect(594,166,260,290)}
+      hit(594,166,260,290,function(){if(f.sel>=0)o.play(f.sel,0)})
+    })
+    if(hurt)box(128,78,768,690+E,'rgba(255,50,50,'+hurt/40+')')
+    if(E)handTall(f,end-hand-84,end);else handWide(f)
+    zone(128,78+dy,1,128,78,function(){pops.forEach(function(q){txt(q.s,q.x,q.y-(26-q.t)*1.6,30,q.k)})})
+  }
+  o.probe=function(){return {run:run,view:view,fight:fight,duel:duel,pickDraft:pickDraft,endTurn:endTurn,choice:choice,begin:begin,visit:visit,targets:targets,turn:foeTurn,won:wonFight,next:onward,takeCard:takeCard,fx:fx,card:card,intent:intent,event:function(i){return doEvent(i)},rest:rest,all:all}}
   function rest(n){if(n==0){run.hp=M.min(run.max,run.hp+F(run.max*.3));sound('win');onward()}else pickCard('upgrade')}
   function doEvent(i){var r=events[choice.n][i+1][1]();if(r=='stay')return;if(r)return pickCard(r);onward()}
   if(run){
@@ -185,6 +290,13 @@ games[91]=function(o){
   o.hint=function(){say(view=='fight'?'Ikona nad wrogiem pokazuje, co zrobi. Jeśli atakuje mocno, użyj osłony.':'Mniejsza talia jest lepsza: dobre karty częściej trafiają do ręki.')}
   o.step=function(){
     if(hurt)hurt--
+    if(o.net){
+      if(pops.length||hurt)dirty=true
+      pops=pops.filter(function(q){return --q.t>0})
+      if(duel)duel.p.forEach(function(q){if(q.hit)q.hit--})
+      else if(decks[0]&&decks[1]&&me==0&&!o.net.queued()){duel={turn:0,n:0,last:'',p:decks.map(fighter)};dress();startTurn(0);dress();ship()}
+      return
+    }
     if(pops.length)dirty=true
     pops=pops.filter(function(q){return --q.t>0})
     if(run&&view=='fight'&&run.fighting!=run.floor){run.fighting=run.floor;store()}
@@ -251,6 +363,7 @@ games[91]=function(o){
   }
   o.draw=function(){
     var i,f=fight
+    if(o.net&&view!='hero')return duelDraw()
     o.info=run?duo('Akt ','Act ')+(run.act+1)+duo('   Piętro ','   Floor ')+run.floor:duo('Najdalej: ','Furthest: ')+all.best
     var E=extra(),end=boardEnd()
     box(128,78,768,690+E,'#1a2136')
@@ -301,7 +414,7 @@ games[91]=function(o){
     dot(178,top+42,34,'#e0a52c');txt(f.e+'',178,top+43,32,navy)
     txt(duo('Dobieranie ','Draw ')+f.draw.length+duo('   Odrzucone ','   Discard ')+f.drop.length,228,top+26,20,'#8fa6c2','left',380)
     txt(f.sel>=0?duo('Dotknij wroga albo karty jeszcze raz.','Tap an enemy or the card again.'):duo('Wybierz kartę.','Choose a card.'),228,top+58,21,white,'left',390)
-    slab(634,top+10,250,66,duo('Koniec tury','End turn'),function(){if(!f.wait)foeTurn()},f.e&&f.hand.some(function(q){return card(q)[2]<=f.e})?null:gold)
+    slab(634,top+10,250,66,duo('Koniec tury','End turn'),function(){if(!f.wait)endTurn()},f.e&&f.hand.some(function(q){return card(q)[2]<=f.e})?null:gold)
     var n=f.hand.length,per=n>6?5:3,rows=n>per?2:1,space=(end-top-96)/rows,w=M.min(736/per-10,(space-10)/1.38)
     f.hand.forEach(function(q,i){
       var r=F(i/per),count=M.min(per,n-r*per),x=512+(i%per-(count-1)/2)*(w+10)-w/2,y=top+90+r*space,on=i==f.sel
@@ -336,7 +449,7 @@ games[91]=function(o){
       dot(178,522,34,'#e0a52c');txt(f.e+'',178,523,32,navy)
       txt(duo('Dobieranie ','Draw ')+f.draw.length+duo('   Odrzucone ','   Discard ')+f.drop.length,232,512,17,'#8fa6c2','left')
       txt(f.sel>=0?duo('Dotknij wroga albo karty jeszcze raz.','Tap an enemy or the card again.'):duo('Wybierz kartę.','Choose a card.'),232,538,17,white,'left')
-      slab(694,494,190,56,duo('Koniec tury','End turn'),function(){if(!f.wait)foeTurn()},f.e&&f.hand.some(function(q){return card(q)[2]<=f.e})?null:gold)
+      slab(694,494,190,56,duo('Koniec tury','End turn'),function(){if(!f.wait)endTurn()},f.e&&f.hand.some(function(q){return card(q)[2]<=f.e})?null:gold)
       var n=f.hand.length,w=n>6?118:124,gap=n>1?M.min(w+6,(744-w)/(n-1)):0
       f.hand.forEach(function(q,i){
         var x=512-(gap*(n-1)+w)/2+i*gap,y=i==f.sel?572:590

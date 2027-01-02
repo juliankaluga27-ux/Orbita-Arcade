@@ -54,6 +54,8 @@ jobs:
       - run: node test_live.js ttt four plain checkers chess domino ships
       - run: node test_live.js reversi boxes football pool ludo pong hockey
       - run: node test_live.js tanks draw ship city rail factory
+      - run: node test_live.js kingdoms deck pilot chronicles
+      - run: node test_account.js
       - run: node test_live.js rally maze island
       - uses: actions/upload-artifact@v4
         with:

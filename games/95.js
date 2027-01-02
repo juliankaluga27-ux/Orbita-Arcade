@@ -1,17 +1,19 @@
 // A turn-based strategy on hexes: towns, research, armies and diplomacy. Against bots or for two.
 games[95]=function(o){
+  liveSaves()
   var W=13,H=11,S=31,lang=english()?1:0,me=bigLoad(95),view='new',sel=null,city=null,moves={},hits={},setup={bots:2,level:1},wait=0,pops=[],note='',pass=false
   // name, cost, attack, defence, health, steps, range, needed research
   var units={war:[['Wojownik','Warrior'],30,6,5,20,1,1,null],bow:[['Łucznik','Archer'],40,7,3,16,1,2,'bow'],rider:[['Jeździec','Rider'],55,8,4,20,3,1,'horse'],knight:[['Rycerz','Knight'],90,12,9,30,2,1,'iron'],cannon:[['Armata','Cannon'],110,16,3,20,1,2,'powder'],shield:[['Tarczownik','Shieldbearer'],45,5,11,26,1,1,'wall'],catapult:[['Katapulta','Catapult'],80,12,2,16,1,3,'school'],settler:[['Osadnicy','Settlers'],60,0,1,10,2,0,null]}
   var techs={farm:[['Rolnictwo','Farming'],18,null,['+1 monety w każdym mieście','+1 coin in every town']],bow:[['Łucznictwo','Archery'],20,null,['Łucznicy','Archers']],horse:[['Jeździectwo','Riding'],30,null,['Jeźdźcy','Riders']],writing:[['Pismo','Writing'],28,null,['+1 nauki w każdym mieście','+1 science in every town']],wall:[['Murarstwo','Masonry'],34,'farm',['Lepsza obrona, tarczownicy','Better defence, shieldbearers']],iron:[['Żelazo','Iron'],55,'bow',['Rycerze','Knights']],trade:[['Handel','Trade'],50,'writing',['Umowy dają 2 razy więcej','Pacts pay double']],school:[['Szkoły','Schools'],70,'writing',['+2 nauki, katapulty','+2 science, catapults']],powder:[['Proch','Gunpowder'],100,'iron',['Armaty','Cannons']],bank:[['Banki','Banks'],90,'trade',['+3 monety w każdym mieście','+3 coins in every town']]}
   var colors=['#ff6a5a','#4a9cff','#ffc53a','#b06ae0'],people=[['Czerwone Królestwo','Red Kingdom'],['Błękitny Ród','Blue House'],['Złote Plemię','Golden Tribe'],['Fioletowy Dwór','Violet Court']]
+  if(o.net)people=o.net.names.map(function(s){return [s,s]})
   var townNames=[['Orlin','Eagleton'],['Brzeg','Shoreham'],['Warta','Watch'],['Lisów','Foxley'],['Kłos','Wheaton'],['Skała','Rockford'],['Jawor','Mapleton'],['Sosna','Pinehurst'],['Młyn','Milton'],['Most','Bridgend'],['Gaj','Groveton'],['Zorza','Dawnford']]
   function around(i){var x=i%W,y=F(i/W),s=y%2,out=[];[[1,0],[-1,0],[s?0:-1,-1],[s?1:0,-1],[s?0:-1,1],[s?1:0,1]].forEach(function(d){var u=x+d[0],v=y+d[1];if(u>=0&&v>=0&&u<W&&v<H)out.push(v*W+u)});return out}
   function cube(i){var y=F(i/W),q=i%W-(y-(y&1))/2;return [q,y,-q-y]}
   function far(a,b){a=cube(a);b=cube(b);return M.max(A(a[0]-b[0]),A(a[1]-b[1]),A(a[2]-b[2]))}
   // Land: 0 water, 1 plains, 2 forest, 3 hills, 4 mountains, 5 wheat, 6 gold
   function create(n,level,pair){
-    var R1=dice(1+rand(99999)),land,starts,guard=0
+    var R1=dice(1+(o.net?o.net.seed%99999:rand(99999))),land,starts,guard=0
     do{
       land=seq(W*H,function(){var r=R1();return r<.09?4:r<.27?2:r<.4?3:r<.46?5:r<.5?6:1})
       for(var k=0;k<5;k++){var p=R1(W*H);land[p]=0;around(p).forEach(function(q){if(R1()<.55)land[q]=0})}
@@ -21,7 +23,7 @@ games[95]=function(o){
       var seen={},list=[starts[0]];seen[starts[0]]=1
       for(var z=0;z<list.length;z++)around(list[z]).forEach(function(q){if(!seen[q]&&land[q]&&land[q]!=4){seen[q]=1;list.push(q)}})
     }while((!starts.every(function(s){return seen[s]})||list.length<85)&&guard++<200)
-    var g={land:land,turn:1,who:0,n:n,level:level,pair:pair,players:seq(n,function(i){return {gold:40,sci:0,tech:{},aim:null,alive:1,bot:pair?i>1:i>0}}),towns:[],units:[],peace:{},pact:{},named:0,id:1,over:null}
+    var g={land:land,turn:1,who:0,n:n,level:level,pair:pair,players:seq(n,function(i){return {gold:40,sci:0,tech:{},aim:null,alive:1,bot:o.net?false:pair?i>1:i>0}}),towns:[],units:[],peace:{},pact:{},named:0,id:1,over:null}
     me=g
     starts.forEach(function(s,i){found(s,i);g.units.push(make('war',i,s))})
     for(var a=0;a<n;a++)for(var b=a+1;b<n;b++)g.peace[a+'-'+b]=pair&&a==0&&b==1?0:g.turn+6
@@ -29,7 +31,40 @@ games[95]=function(o){
   }
   function found(at,p){var c={at:at,p:p,hp:24,n:me.named++%townNames.length,size:1,food:0,used:0,cap:me.towns.every(function(t){return t.p!=p})?1:0};me.towns.push(c);if(me.land[at]==4)me.land[at]=3;return c}
   function make(k,p,at){return {k:k,p:p,at:at,hp:units[k][4],steps:0,hit:0,id:me.id++}}
-  function store(){bigSave(95,me)}
+  function store(){if(o.net)share();else bigSave(95,me)}
+  // ---- Online: after every order the player sends the whole game except the land, which everybody makes from the same seed. ----
+  function share(){
+    if(o.net.over)return
+    var s=JSON.parse(JSON.stringify(me))
+    delete s.land
+    o.net.done({s:s},me.over?o.net.side:me.who)
+    closing()
+  }
+  function closing(){
+    if(!me.over||o.net.over)return
+    var win=me.over.win,all=me.players.map(function(q,i){return i==win?1e6:score(i)})
+    o.net.places(all.map(function(v,i){return [1+all.filter(function(w){return w>v}).length,score(i)]}))
+    say(win==o.net.side?duo('Zwycięstwo!','Victory!'):people[win][lang]+duo(' wygrywa.',' wins.'))
+  }
+  o.netTurn=function(){return me.over?null:me.who}
+  o.netMove=function(d){
+    var land=me.land,before=me
+    me=d.s;me.land=land;sel=city=null;moves={};hits={}
+    me.units.forEach(function(u){before.units.forEach(function(q){if(q.id==u.id&&q.hp>u.hp)pop(u.at,'-'+(q.hp-u.hp),'#ffb0a0')})})
+    if(me.who==o.net.side&&!me.over&&before.who!=me.who){
+      view='map';sound('point')
+      for(var k in me.asks||{}){var i=me.asks[k];if(i!=me.who&&k.indexOf(key(i,me.who))>=0)say(people[i][lang]+(k.charAt(1)=='e'?duo(' proponuje pokój. Otwórz Dyplomację.',' offers peace. Open Diplomacy.'):duo(' proponuje umowę. Otwórz Dyplomację.',' offers a pact. Open Diplomacy.')))}
+    }
+    closing()
+  }
+  // Peace and pacts between people need both sides.
+  function asked(kind,i){return o.net&&me.asks&&me.asks[kind+key(me.who,i)]===i}
+  function ask(kind,i){
+    var k=key(me.who,i),a=me.asks=me.asks||{}
+    if(a[kind+k]===i){delete a[kind+k];if(kind=='peace')me.peace[k]=me.turn+10;else me.pact[k]=1;news(duo('Umowa zawarta!','Agreed!'))}
+    else{a[kind+k]=me.who;say(duo('Propozycja wysłana.','Offer sent.'))}
+    store()
+  }
   function key(a,b){return M.min(a,b)+'-'+M.max(a,b)}
   function war(a,b){return a!=b&&!(me.peace[key(a,b)]>me.turn)}
   function unitAt(i){return me.units.filter(function(u){return u.at==i})[0]}
@@ -109,7 +144,7 @@ games[95]=function(o){
     if(live.length==1)me.over={win:live[0]}
     else if(!humans.length)me.over={win:live[0]}
     else if(me.turn>60){var best=live.sort(function(a,b){return score(b)-score(a)})[0];me.over={win:best,time:1}}
-    if(me.over){sound(me.players[me.over.win].bot?'lose':'win');store()}
+    if(me.over){sound((o.net?me.over.win!=o.net.side:me.players[me.over.win].bot)?'lose':'win');store()}
   }
   function begin(p){
     var l=me.players[p],v=income(p)
@@ -121,9 +156,12 @@ games[95]=function(o){
   function nextPlayer(){
     sel=null;city=null;moves={};hits={}
     do{me.who++;if(me.who>=me.n){me.who=0;me.turn++}}while(!me.players[me.who].alive)
+    // The kingdom of a player who has left is ruled by a bot, moved by the one who ends the turn.
+    if(o.net&&!o.net.stays(me.who))me.players[me.who].bot=true
     finish()
     if(me.over)return
     begin(me.who)
+    if(o.net&&me.players[me.who].bot){botTurn();finish();if(!me.over)nextPlayer();return}
     if(me.players[me.who].bot)wait=14
     else{if(me.pair)pass=true;store()}
   }
@@ -199,12 +237,17 @@ games[95]=function(o){
   }
   function mark(u){sel=u;city=null;moves=reach(u);hits=prey(u)}
   o.probe=function(){return {me:me,view:view,create:function(n,l,p){create(n,l,p);view='map';pass=false;store()},end:nextPlayer,bot:botTurn,units:units,reach:reach,prey:prey,strike:strike,buy:buy,settle:settle,techs:techs,income:income,finish:finish,mark:mark,walk:walkTo,best:attackBest,show:function(v){view=v}}}
-  if(me&&!me.over)view='map'
+  if(o.net){create(o.net.count,1,false);view='map'}
+  else if(me&&!me.over)view='map'
   else me=null
   o.menu=function(){view=view=='new'&&me?'map':'new';sel=city=null}
   o.hint=function(){say(view!='map'?'Wybierz liczbę rywali i zacznij.':sel?'Zielone pola: ruch. Czerwone: atak. Las i wzgórza dają lepszą obronę.':'Zbuduj osadników, załóż drugie miasto, a potem wybierz badania.')}
   o.step=function(){
     if(pops.length){pops=pops.filter(function(q){return --q.t>0});dirty=true}
+    if(o.net){
+      if(!me.over&&!o.net.queued()&&!o.net.stays(me.who)&&o.net.turnNow()===o.net.side){me.players[me.who].bot=true;botTurn();finish();if(!me.over)nextPlayer();dirty=true}
+      return
+    }
     if(view=='map'&&me&&!me.over&&me.players[me.who].bot&&!--wait){botTurn();finish();if(!me.over)nextPlayer();dirty=true}
   }
   // On an upright phone the map is turned, so its long side fills the screen.
@@ -251,7 +294,7 @@ games[95]=function(o){
     o.info=duo('Tura ','Turn ')+me.turn+' / 60    '+people[p][lang]
     if(full()){var z=spread();zone(z.x,z.y,z.k,z.sx,z.sy,map);status(z.end+8)}else{map();status(616)}
     if(me.over)return middle(220,520,ending)
-    if(l.bot)return txt(duo('Ruch: ','Moving: ')+people[p][lang]+'…',512,full()?end-110:706,26)
+    if(l.bot||o.net&&p!=o.net.side)return txt(duo('Ruch: ','Moving: ')+people[p][lang]+'…',512,full()?end-110:706,26)
     if(pass)return middle(250,480,handOver)
     if(view=='tech')return middle(92,672,research)
     if(view=='talk')return middle(92,582,talk)
@@ -291,7 +334,7 @@ games[95]=function(o){
     pops.forEach(function(q){var z=px(q.at);txt(q.s,z[0],z[1]-20-(26-q.t),24,q.k)})
   }
   function status(y){
-    var p=me.who,l=me.players[p],v=income(p),big=full(),s=big?24:20
+    var p=o.net?o.net.side:me.who,l=me.players[p],v=income(p),big=full(),s=big?24:20
     box(132,y,760,big?54:146,'#1a2740',12)
     y+=big?27:24
     dot(156,y,13,colors[p]);txt(duo('Monety ','Coins ')+l.gold+' (+'+v[0]+')',178,y+1,s,gold,'left',185);txt(duo('Nauka +','Science +')+v[1],370,y+1,s,'#8fc4ff','left',125)
@@ -299,8 +342,8 @@ games[95]=function(o){
   }
   function ending(){
       box(208,220,608,300,fade,26,'#8894bb')
-      var win=me.over.win;txt(me.players[win].bot?duo('Przegrana','Defeat'):duo('Zwycięstwo!','Victory!'),512,276,44,colors[win]);txt(people[win][lang]+(me.over.time?duo(' ma najwięcej punktów: ',' has the most points: ')+score(win):duo(' rządzi krainą.',' rules the land.')),512,336,23,white,'center',570)
-      slab(372,420,280,66,duo('Nowa gra','New game'),function(){me=null;bigSave(95,null);view='new'},gold)
+      var win=me.over.win;txt((o.net?win!=o.net.side:me.players[win].bot)?duo('Przegrana','Defeat'):duo('Zwycięstwo!','Victory!'),512,276,44,colors[win]);txt(people[win][lang]+(me.over.time?duo(' ma najwięcej punktów: ',' has the most points: ')+score(win):duo(' rządzi krainą.',' rules the land.')),512,336,23,white,'center',570)
+      if(!o.net)slab(372,420,280,66,duo('Nowa gra','New game'),function(){me=null;bigSave(95,null);view='new'},gold)
   }
   function handOver(){var p=me.who;box(208,250,608,230,fade,26,colors[p]);txt(duo('Podaj urządzenie','Pass the device'),512,304,30);txt(people[p][lang],512,350,26,colors[p]);slab(402,396,220,60,duo('Gotowe','Ready'),function(){pass=false},gold)}
   function research(){
@@ -317,9 +360,9 @@ games[95]=function(o){
         if(i==p||!q.alive)return
         var y=154+row++*118,k=key(p,i),w=war(p,i)
         box(168,y,688,108,'#22314f',12);dot(192,y+30,13,colors[i]);txt(people[i][lang],214,y+30,22,white,'left',260);txt((w?duo('Wojna','War'):duo('Pokój','Peace')+(me.peace[k]<900?duo(' do tury ',' until turn ')+me.peace[k]:''))+(me.pact[k]&&!w?duo(', umowa handlowa',', trade pact'):'')+duo('   punkty ','   points ')+score(i),214,y+66,17,w?red:mint,'left',300)
-        if(w)slab(530,y+12,310,40,duo('Poproś o pokój (30 monet)','Ask for peace (30 coins)'),function(){if(l.gold<30)return say('Za mało monet.');if(q.bot&&score(i)>score(p)*1.5&&rand(3))return say('Odmawiają. Spróbuj później.');l.gold-=30;q.gold+=30;me.peace[k]=me.turn+10;news('Zawarto pokój na 10 tur.');store()})
+        if(w)slab(530,y+12,310,40,asked('peace',i)?duo('Przyjmij pokój','Accept peace'):duo('Poproś o pokój (30 monet)','Ask for peace (30 coins)').slice(0,o.net&&!q.bot?-11:99),function(){if(o.net&&!q.bot)return ask('peace',i);if(l.gold<30)return say('Za mało monet.');if(q.bot&&score(i)>score(p)*1.5&&rand(3))return say('Odmawiają. Spróbuj później.');l.gold-=30;q.gold+=30;me.peace[k]=me.turn+10;news('Zawarto pokój na 10 tur.');store()})
         else{
-          if(!me.pact[k])slab(530,y+12,310,40,duo('Umowa handlowa (20 monet)','Trade pact (20 coins)'),function(){if(l.gold<20)return say('Za mało monet.');l.gold-=20;me.pact[k]=1;news('Umowa daje obu stronom monety co turę.');store()},mint)
+          if(!me.pact[k])slab(530,y+12,310,40,asked('pact',i)?duo('Przyjmij umowę','Accept the pact'):duo('Umowa handlowa (20 monet)','Trade pact (20 coins)').slice(0,o.net&&!q.bot?-11:99),function(){if(o.net&&!q.bot)return ask('pact',i);if(l.gold<20)return say('Za mało monet.');l.gold-=20;me.pact[k]=1;news('Umowa daje obu stronom monety co turę.');store()},mint)
           slab(530,y+58,310,40,duo('Wypowiedz wojnę','Declare war'),function(){me.peace[k]=0;me.pact[k]=0;news('Wojna! Bądź gotowy na atak.');store()},red)
         }
       })

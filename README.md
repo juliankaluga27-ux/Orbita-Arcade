@@ -1,4 +1,4 @@
-# Orbita Arcade 5.2 beta
+# Orbita Arcade 5.3 beta
 
 Zestaw 97 gier na głównym ekranie, po polsku i angielsku (94 w wersji Legacy). Po siedmiu stuknięciach w tytuł Orbita Arcade pojawia się Hacket z trzema dodatkowymi grami i dwoma odcinkami animacji o lisku Runo. Każdy odcinek trwa dwie minuty i ma napisy. Oprowadzanie w Ustawieniach uruchamia pięciostronicowe oprowadzanie.
 
@@ -18,7 +18,7 @@ Zestaw 97 gier na głównym ekranie, po polsku i angielsku (94 w wersji Legacy).
 
 ## Wymagania gier 3D
 
-Rajd Orbity 3D, Kosmiczny pilot 3D i Labirynt strażnika 3D potrzebują mniej więcej iPhone'a 7, iPada 6. generacji, iPada Pro albo nowszego urządzenia. Pakiety Legacy ich nie zawierają. W wersji Modern na słabszym urządzeniu, np. iPhonie 5s, karta gry jest szara i ma kłódkę. Blokadę zdejmuje kod `;try&it@on`. Pozostałe gry działają na wszystkich obsługiwanych urządzeniach.
+Rajd Orbity 3D, Kosmiczny pilot 3D i Labirynt strażnika 3D działają od iPhone'a 5s, iPada Air, iPada mini 2 i iPoda touch 6. generacji. Na starszych z tych urządzeń tryb oszczędny sam zmniejsza dokładność obrazu. Pakiety Legacy nie zawierają gier 3D. Jeśli urządzenie jest za słabe albo nie ma grafiki WebGL, karta gry jest szara i ma kłódkę. Blokadę zdejmuje kod `;try&it@on`.
 
 Gry i przyciski, które używają internetu, mają mały znaczek kuli ziemskiej. Cała reszta działa offline.
 
@@ -38,13 +38,29 @@ Wybierz grę, stuknij Online i utwórz pokój albo dołącz sześcioznakowym kod
 
 | Rodzaj | Gry |
 | --- | --- |
-| Na zmianę, 2 osoby | Szachy, Warcaby, Kółko i krzyżyk, Cztery w rzędzie, Piłka na kartce, Bitwa morska, Czarne i białe, Kropki i kwadraty, Domino, Bilard |
-| Na zmianę, 2–4 osoby | Chińczyk |
+| Na zmianę, 2 osoby | Szachy, Warcaby, Kółko i krzyżyk, Cztery w rzędzie, Piłka na kartce, Bitwa morska, Czarne i białe, Kropki i kwadraty, Domino, Bilard, Talia bohatera (pojedynek) |
+| Na zmianę, 2–4 osoby | Chińczyk, Królestwa |
 | Na żywo, 2 osoby | Pong, Cymbergaj |
-| Na żywo, więcej osób | Arena czołgów (2–4), Rysuj i zgaduj (3–8), Statek w kosmosie (2–4) |
+| Na żywo, więcej osób | Arena czołgów (2–4), Rysuj i zgaduj (3–8), Statek w kosmosie (2–4), Kroniki Orbity (wspólna wyprawa, 2–3), Kosmiczny pilot 3D (wspólna walka z piratami, 2–4) |
 | Wyścigi, kto pierwszy | Rajd Orbity 3D (2–6), Labirynt strażnika 3D, Wyspa skarbów, Miasto Orbity, Kolejowe imperium, Fabryka (2–4) |
 
-Jeszcze bez gry online: Królestwa, Talia bohatera, Kroniki Orbity i Kosmiczny pilot 3D.
+## Konto i synchronizacja
+
+W Ustawieniach, w części Konto i synchronizacja, możesz zalogować się kontem z multiplicatingkid.pl albo je założyć. Konto nie jest wymagane.
+
+- W pokojach online grasz wtedy pod nickiem z konta.
+- Gwiazdki, rekordy, czasy, osiągnięcia i światy dużych gier są łączone między urządzeniami. Z wyników zostaje zawsze lepszy.
+- Gdy ten sam świat zmienił się na dwóch urządzeniach, aplikacja pyta, który zostawić.
+- Ustawienia i rozpoczęte krótkie partie zostają na urządzeniu.
+
+Synchronizacja potrzebuje na serwerze adresu `/me/saves/orbita`. Dopóki go nie ma, aplikacja pokazuje to w Koncie i zachowuje postępy na urządzeniu. Po jego dodaniu działa bez aktualizacji aplikacji.
+
+## Zmiany w 5.3
+
+- Gra online w czterech ostatnich dużych grach: Królestwa (2–4 osoby, pokój i umowy za zgodą obu stron), Talia bohatera (pojedynek na karty z dobieraniem talii), Kroniki Orbity (wspólna wyprawa przez pięć jaskiń) i Kosmiczny pilot 3D (osiem fal piratów).
+- Logowanie kontem multiplicatingkid.pl i synchronizacja postępów między urządzeniami.
+- Gry 3D bez kłódki od iPhone'a 5s, iPada Air i iPada mini 2.
+- Poprawione wyniki gier dla trzech i więcej osób, gdy ktoś wyjdzie przed końcem.
 
 ## Zmiany w 5.2
 

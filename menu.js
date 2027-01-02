@@ -125,12 +125,13 @@ function hasWebgl(){
 // iPhone 7, iPad Pro, iPad of the 6th generation and newer are fast enough.
 function weakDevice(){
   var q=/^(iPhone|iPad|iPod)(\d+),(\d+)/.exec(deviceName()),os=/ OS (\d+)_/.exec(navigator.userAgent)
-  if(q)return q[1]=='iPad'?!(+q[2]>6||+q[2]==6&&+q[3]<9):+q[2]<9
-  return !!os&&+os[1]<13||!hasWebgl()
+  // From the iPhone 5s, iPad Air, iPad mini 2 and iPod touch 6 on.
+  if(q)return q[1]=='iPad'?+q[2]<4:q[1]=='iPod'?+q[2]<7:+q[2]<6
+  return !!os&&+os[1]<11||!hasWebgl()
 }
 function locked(i){return heavyGames.indexOf(i)>=0&&weakDevice()&&!(save.unlock&&save.unlock[i])}
 function explainLock(){
-  askOrbita(tr('Ta gra 3D potrzebuje szybszego urządzenia: co najmniej iPhone\'a 7, iPada 6. generacji albo iPada Pro.')+(deviceName()?'\n\n'+tr('To urządzenie: ')+deviceName():''),'info',function(){})
+  askOrbita(tr('Ta gra 3D potrzebuje szybszego urządzenia: co najmniej iPhone\'a 5s, iPada Air albo iPada mini 2.')+(deviceName()?'\n\n'+tr('To urządzenie: ')+deviceName():''),'info',function(){})
 }
 function padlock(x,y,s){
   c.strokeStyle='#e8edf5';c.lineWidth=s*.13
@@ -139,7 +140,7 @@ function padlock(x,y,s){
   box(x-s*.38,y-s*.02,s*.76,s*.52,'#e8edf5',s*.1)
   dot(x,y+s*.2,s*.08,'#3a475a')
 }
-var netGames=[15,16,18,1,97,98,99,87,92,79,83,55,56,33,82,23,24,58,89,93,94,96,71]
+var netGames=[15,16,18,1,97,98,99,87,92,79,83,55,56,33,82,23,24,58,89,93,94,96,95,90,91,88,71]
 // Shown first in the menu; the newest carry a sign.
 var newest=[97,98,99],freshGames=[97,98,99,90,92,87,88,89,91,93,94,95,96]
 function netSign(x,y,r,color){

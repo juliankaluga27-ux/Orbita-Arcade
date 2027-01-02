@@ -2,7 +2,7 @@
 // The board area is x 128-896, y 84-764 in both orientations.
 function duo(pl,en){return english()?en:pl}
 function bigLoad(i){try{return JSON.parse(localStorage.getItem('orbitaBig'+i)||'null')}catch(ignore){return null}}
-function bigSave(i,data){try{localStorage.setItem('orbitaBig'+i,JSON.stringify(data))}catch(ignore){}}
+function bigSave(i,data){try{localStorage.setItem('orbitaBig'+i,JSON.stringify(data));noteSave(i)}catch(ignore){}}
 // Text in lines; returns the height below the last one.
 function lines(s,x,y,w,size,color,align,gap){
   var part=''

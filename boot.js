@@ -145,6 +145,7 @@ function loadRest(){
       menuWaiters=[]
       list.forEach(function(fn){fn()})
       dirty=true
+      setTimeout(startSync,1500)
       setTimeout(function(){loadIcons(function(){})},400)
     })
   })

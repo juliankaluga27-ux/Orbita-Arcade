@@ -11,14 +11,14 @@ import zipfile
 from io import BytesIO
 from PIL import Image
 
-version = '5.2'
-build = '28'
+version = '5.3'
+build = '29'
 bundle = 'pl.orbita.arcade'
 # The application compares this number with the newest release.
 assert f"var appVersion='{version}'" in Path('settings.js').read_text(encoding='utf-8')
 base = f'Orbita-{version}-Legacy-ARMv7'
 modern = f'Orbita-{version}-Modern-ARM64-unsigned'
-core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'goals.js', 'live.js', 'boot.js']
+core = ['index.html', 'play.js', 'interface.js', 'extras.js', 'settings.js', 'menu.js', 'goals.js', 'live.js', 'account.js', 'boot.js']
 lazy_scripts = ['online.js', 'kid.js', 'cards.js', 'words.js', 'clues.js', 'english.js', 'stories.js', 'engine.js', 'stockfish.js', 'draughts-endgames.js', 'big.js'] + [f'games/{i}.js' for i in range(100) if i not in (87, 88, 89)]
 # Games in 3D need a faster device, so the ARMv7 packages go without them.
 heavy_scripts = ['space3d.js', 'games/87.js', 'games/88.js', 'games/89.js']
@@ -192,5 +192,5 @@ for path in lazy_scripts + heavy_scripts + ['stockfish/data.js', 'stockfish/data
 Path(f'Orbita-{version}.html').write_text(html.replace('<!--BundledResources-->', '\n'.join(payload)))
 
 with zipfile.ZipFile(f'Orbita-{version}-zrodla.zip', 'w', 8) as archive:
-    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'stockfish/stockfish-10.js', 'stockfish/stockfish-10.wasm', 'draughts-endgames.bin', 'draughts-endgames.cpp', 'solitaire-deals.js', 'puzzle-generator.js', 'test_offline.js', 'test_setup.js', 'test_endgames.js', 'test_settings.js', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'test_clock.js', 'test_big.js', 'inkdeck-positions.json', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
+    for rel in resources + modern_only + ['stockfish/stockfish-19-lite-single.js', 'stockfish/stockfish-19-lite-single.wasm', 'stockfish/stockfish-10.js', 'stockfish/stockfish-10.wasm', 'draughts-endgames.bin', 'draughts-endgames.cpp', 'solitaire-deals.js', 'puzzle-generator.js', 'test_offline.js', 'test_setup.js', 'test_endgames.js', 'test_settings.js', 'native.py', 'modern.c', 'modern-arm64.macho', 'build_modern.py', 'sign.py', 'package.py', 'test.js', 'test_games.js', 'test_engine.js', 'test_exit.js', 'test_bots.js', 'test_new.js', 'test_stockfish.js', 'test_logic.js', 'test_kid.js', 'test_clock.js', 'test_big.js', 'test_live.js', 'test_account.js', 'inkdeck-positions.json', 'logic-generator.js', 'check_proca.cjs', 'unblock-generator.cpp', 'README.md', 'verify.py']:
         archive.write(rel)

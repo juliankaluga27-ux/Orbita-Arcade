@@ -65,10 +65,10 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
     async lock(){
       const device=q=>{window.orbitaDevice=q}
       const agent=v=>`Mozilla/5.0 (iPhone; CPU iPhone OS ${v}_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`
-      for(const [name,os,weak] of [['iPhone6,1',12,true],['iPhone8,4',15,true],['iPhone9,1',15,false],['iPhone17,3',18,false],['iPad4,1',12,true],['iPad6,7',16,false],['iPad7,5',17,false],['iPad5,3',15,true],['iPod9,1',15,false]]){
+      for(const [name,os,weak] of [['iPhone5,2',12,true],['iPhone6,1',12,false],['iPhone8,4',15,false],['iPhone17,3',18,false],['iPad3,4',12,true],['iPad4,1',12,false],['iPad4,4',12,false],['iPad7,5',17,false],['iPod5,1',12,true],['iPod7,1',12,false]]){
         const page=await open({userAgent:agent(os)},device,name)
         assert.equal(await page.evaluate(()=>weakDevice()),weak,name);assert.equal(await page.evaluate(()=>locked(87)),weak,name);assert.equal(await page.evaluate(()=>locked(90)),false)
-        if(name==='iPhone6,1'){
+        if(name==='iPhone5,2'){
           assert.equal(await page.evaluate(()=>{choose(88);return mode}),'home')
           await page.click('.orbit-dialog button[type=submit]')
           await page.evaluate(()=>{go('hacket');for(let i=0;i<4;i++)hitHacket()});await page.fill('.orbit-dialog input',' ;TRY&it@on');await page.click('.orbit-dialog button[type=submit]');assert.equal(await page.evaluate(()=>{paint();return mode}),'unlock')

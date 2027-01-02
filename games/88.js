@@ -1,5 +1,6 @@
 // 3D space trader: fly between planets, trade, take jobs, fight pirates and improve the ship.
 games[88]=function(o){
+  liveSaves()
   var S=open3d(),me=null,view='space',foes=[],shots=[],rocks=[],loot=[],booms=[],stick=thumbStick(),fire=null,thrust=.5,cool=0,near=null,target=1,warn=0
   if(!S){o.draw=function(){txt('Ta przeglądarka nie ma grafiki 3D, więc gry się nie uruchomią.',512,380,24,white,'center',740)};return}
   S.clean()
@@ -77,9 +78,11 @@ games[88]=function(o){
   }
   function boom(q,s){for(var i=0;i<(economy()?3:7);i++)booms.push({x:q.x,y:q.y,z:q.z,vx:(rand(100)-50)/90,vy:(rand(100)-50)/90,vz:(rand(100)-50)/90,t:20+rand(12),s:s})}
   function hurt(n){
+    if(o.net&&out)return
     me.shield-=n
     if(me.shield<0){me.hull+=me.shield;me.shield=0}
     o.shake=7;sound('jump')
+    if(me.hull<=0&&o.net){out=240;me.hull=0;boom(me,1.6);o.net.send('down',{},true);sound('lose');return}
     if(me.hull<=0){
       // The ship is towed to the nearest station for part of the money.
       var i=0
@@ -88,7 +91,76 @@ games[88]=function(o){
       dock(i);say(duo('Holownik zabrał Cię do stacji. Strata: ','A tug took you to a station. Loss: ')+lost);sound('lose')
     }
   }
-  o.probe=function(){return {me:me,view:view,foes:foes,planets:planets,dock:dock,leave:leave,cost:cost,room:room,load:load,ambush:ambush,fire:function(v){fire=v?'t':null},thrust:function(v){thrust=v}}}
+  // ---- Online: two to four pilots against eight waves of pirates. The host moves the pirates, everybody counts own damage. ----
+  var out=0,team=null,rest=45,sentWave=0,mates={}
+  function place(){me.x=130+o.net.side*16;me.y=230;me.z=90;me.a=0;me.p=0}
+  function arena(){
+    me=fresh();me.up=[0,1,1,1];me.shield=shieldMax();me.cash=0;place()
+    team={wave:0,lives:3+o.net.count,kills:o.net.names.map(function(){return 0})}
+    view='space';o.live=true
+  }
+  function pilots(){
+    var all=out?[]:[me]
+    o.net.names.forEach(function(s,i){
+      var q=i!=o.net.side&&o.net.other(i),z=q&&q.data,w=mates[i]
+      if(!z||z.x===undefined||!o.net.here(i)){delete mates[i];return}
+      if(!w)w=mates[i]={x:z.x,y:z.y,z:z.z,a:z.a,p:z.p}
+      ;['x','y','z'].forEach(function(k){w[k]+=(z[k]-w[k])*.3});w.a+=M.atan2(sin(z.a-w.a),cos(z.a-w.a))*.3;w.p+=(z.p-w.p)*.3;w.h=z.h
+      if(z.h>0)all.push(w)
+    })
+    return all
+  }
+  function crew(){
+    var all=pilots(),host=o.net.host(),seen=null,r1=function(v){return R(v*10)/10},r2=function(v){return R(v*100)/100}
+    if(!host)o.net.names.forEach(function(s,i){var q=i!=o.net.side&&o.net.other(i);if(q&&q.data.f)seen=q.data.f})
+    foes.forEach(function(q){
+      var t=null,best=1e9
+      all.forEach(function(v){var l=gap(q,v);if(l<best){best=l;t=v}})
+      if(q.hit)q.hit--
+      if(host&&t){
+        var dx=t.x-q.x,dy=t.y-q.y,dz=t.z-q.z
+        if(best<26)q.away=50
+        if(q.away)q.away--
+        var wa=M.atan2(dx,dz)+(q.away?q.turn*2.1:0),wp=M.atan2(dy,dist(dx,dz))*(q.away?-.5:1)
+        q.a+=limit(M.atan2(sin(wa-q.a),cos(wa-q.a)),-.032,.032);q.p+=limit(wp-q.p,-.025,.025)
+        var e=dir(q.a,q.p);q.x+=e[0]*.95;q.y+=e[1]*.95;q.z+=e[2]*.95
+      }else if(seen)seen.forEach(function(v){if(v[0]!=q.id)return;q.x+=(v[1]-q.x)*.3;q.y+=(v[2]-q.y)*.3;q.z+=(v[3]-q.z)*.3;q.a+=M.atan2(sin(v[4]-q.a),cos(v[4]-q.a))*.3;q.p+=(v[5]-q.p)*.3})
+      if(q.cool)q.cool--
+      else if(t&&best<95){
+        e=dir(q.a,q.p);dx=(t.x-q.x)/best;dy=(t.y-q.y)/best;dz=(t.z-q.z)/best
+        if(dx*e[0]+dy*e[1]+dz*e[2]>.95){q.cool=36-me.rank*3;shots.push({x:q.x,y:q.y,z:q.z,a:q.a,p:q.p,d:[dx+(rand(100)-50)/1000,dy+(rand(100)-50)/1000,dz+(rand(100)-50)/1000],t:60})}
+      }
+    })
+    o.net.live({x:r1(me.x),y:r1(me.y),z:r1(me.z),a:r2(me.a),p:r2(me.p),h:out?0:M.max(1,R(me.hull)),f:host?foes.map(function(q){return [q.id,r1(q.x),r1(q.y),r1(q.z),r2(q.a),r2(q.p)]}):undefined})
+    if(host&&!foes.length&&team.wave<8&&sentWave!=team.wave+1&&!o.net.over&&!--rest){
+      var n=sentWave=team.wave+1,list=[],count=M.min(8,o.net.count+F(n*.7)),mid=all[0]||me
+      for(var i=0;i<count;i++){var d=dir(i/count*TA,(rand(100)-50)/120);list.push([n*10+i,r1(mid.x+d[0]*120),r1(mid.y+d[1]*120),r1(mid.z+d[2]*120),30+rand(50)])}
+      o.net.send('wave',{n:n,f:list},true)
+    }
+  }
+  function close(won){
+    o.net.places(team.kills.map(function(v){return [1,v]}))
+    sound(won?'win':'lose');say(won?duo('Wszystkie fale pokonane! Brawo!','All waves beaten! Well done!'):duo('Koniec walki.','The fight is over.'))
+  }
+  if(o.net)o.netEvent=function(type,d,i){
+    if(o.net.over)return
+    if(type=='wave'&&d.n==team.wave+1){
+      team.wave=d.n;rest=100
+      foes=d.f.map(function(q){var hp=20+d.n*7;return {id:q[0],x:q[1],y:q[2],z:q[3],a:M.atan2(me.x-q[1],me.z-q[3]),p:0,hp:hp,max:hp,cool:q[4],turn:q[0]%2?1:-1,t:0}})
+      me.rank=F(d.n/3);me.up[2]=me.up[3]=M.min(5,1+F(d.n/2))
+      if(!out){me.hull=M.min(100,me.hull+35);me.shield=shieldMax()}
+      say(duo('Fala ','Wave ')+d.n+' / 8');sound('jump')
+    }
+    if(type=='hit')foes.forEach(function(q,k){
+      if(q.id!=d.id||q.hp<=0)return
+      q.hp-=d.d;q.hit=5
+      if(q.hp<=0){boom(q,1.4);team.kills[i]++;sound('point')}
+    })
+    foes=foes.filter(function(q){return q.hp>0})
+    if(type=='hit'&&!foes.length&&team.wave>7)close(true)
+    if(type=='down'){team.lives--;say(o.net.names[i]+duo(' traci statek!',' lost a ship!'));if(team.lives<=0)close(false)}
+  }
+  o.probe=function(){return {team:team,out:out,me:me,view:view,foes:foes,planets:planets,dock:dock,leave:leave,cost:cost,room:room,load:load,ambush:ambush,fire:function(v){fire=v?'t':null},thrust:function(v){thrust=v}}}
   o.trade=function(g,n){
     var p=cost(g,here)
     if(n>0){n=M.min(n,room()-load(),F(me.cash/p));if(n<1)return say(load()>=room()?'Ładownia jest pełna.':'Za mało pieniędzy.');me.cash-=n*p}
@@ -104,13 +176,14 @@ games[88]=function(o){
     if(view!='space')return
     var d,i,acc=.55+me.up[1]*.14
     if(o.shake)o.shake--
+    if(out&&!--out){me.hull=60;me.shield=shieldMax();place()}
     me.a+=stick.x*.034;me.p=limit(me.p-stick.y*.026,-1.2,1.2)
     d=dir(me.a,me.p)
     var v=thrust*2.1*acc
     me.x+=d[0]*v;me.y+=d[1]*v;me.z+=d[2]*v
     if(me.shield<shieldMax()&&tick%12==0)me.shield++
     if(cool)cool--
-    if(fire&&!cool){cool=8-me.up[2];var side=tick%2?1:-1;shots.push({x:me.x+cos(me.a)*1.6*side,y:me.y,z:me.z-sin(me.a)*1.6*side,a:me.a,p:me.p,d:d,mine:1,t:60});
+    if(fire&&!cool&&!out){cool=8-me.up[2];var side=tick%2?1:-1;shots.push({x:me.x+cos(me.a)*1.6*side,y:me.y,z:me.z-sin(me.a)*1.6*side,a:me.a,p:me.p,d:d,mine:1,t:60});
       // Laser shots bend slightly towards a pirate near the sight.
       var aim=null,best=.985;foes.forEach(function(q){var l=gap(q,me),u=((q.x-me.x)*d[0]+(q.y-me.y)*d[1]+(q.z-me.z)*d[2])/l;if(l<150&&u>best){best=u;aim=q}})
       if(aim){var l=gap(aim,me);shots[shots.length-1].d=[(aim.x-me.x)/l,(aim.y-me.y)/l,(aim.z-me.z)/l]}
@@ -119,13 +192,13 @@ games[88]=function(o){
       var s=q.mine?6:3.2
       q.x+=q.d[0]*s;q.y+=q.d[1]*s;q.z+=q.d[2]*s
       if(q.mine){
-        for(i=0;i<foes.length;i++)if(gap(q,foes[i])<4){foes[i].hp-=8+me.up[2]*3;foes[i].hit=5;if(foes[i].hp<=0){boom(foes[i],1.4);loot.push({x:foes[i].x,y:foes[i].y,z:foes[i].z,t:900});foes.splice(i,1);me.kills++;me.cash+=60+me.rank*25;if(me.job&&me.job.kind&&me.job.left>0){me.job.left--;if(!me.job.left)say('Zlecenie gotowe. Wróć na stację po nagrodę.')}sound('point')}return false}
+        for(i=0;i<foes.length;i++)if(gap(q,foes[i])<4){if(o.net){foes[i].hit=5;o.net.send('hit',{id:foes[i].id,d:8+me.up[2]*3},true);return false}foes[i].hp-=8+me.up[2]*3;foes[i].hit=5;if(foes[i].hp<=0){boom(foes[i],1.4);loot.push({x:foes[i].x,y:foes[i].y,z:foes[i].z,t:900});foes.splice(i,1);me.kills++;me.cash+=60+me.rank*25;if(me.job&&me.job.kind&&me.job.left>0){me.job.left--;if(!me.job.left)say('Zlecenie gotowe. Wróć na stację po nagrodę.')}sound('point')}return false}
         for(i=0;i<rocks.length;i++)if(gap(q,rocks[i])<rocks[i].s+1){if(--rocks[i].hp<=0){boom(rocks[i],1);if(rand(2))loot.push({x:rocks[i].x,y:rocks[i].y,z:rocks[i].z,t:900,ore:1});rocks.splice(i,1)}return false}
       }else if(gap(q,me)<2.6){hurt(6+me.rank*2);return false}
       return --q.t>0
     })
     if(view!='space')return
-    foes.forEach(function(q){
+    if(o.net)crew();else foes.forEach(function(q){
       var l=gap(q,me),dx=me.x-q.x,dy=me.y-q.y,dz=me.z-q.z
       q.t++
       if(q.hit)q.hit--
@@ -147,7 +220,8 @@ games[88]=function(o){
       if(l<p.r+4){var u=p.r+4;me.x=p.x+(me.x-p.x)/l*u;me.y=p.y+(me.y-p.y)/l*u;me.z=p.z+(me.z-p.z)/l*u}
       if(gap({x:p.sx,y:p.sy,z:p.sz},me)<32)near=n
     })
-    if(warn)warn--
+    if(o.net)near=null
+    else if(warn)warn--
     else if(near===null&&!foes.length&&thrust>.2){warn=500+rand(500);if(rand(3)||me.job&&me.job.kind)ambush(1+rand(1+M.min(3,me.rank+(me.job&&me.job.kind?1:0))))}
     var edge=M.sqrt(me.x*me.x+me.y*me.y+me.z*me.z)
     if(edge>1500){me.x*=.995;me.y*=.995;me.z*=.995;if(tick%90==0)say('Dalej nie ma nic. Zawróć do planet.')}
@@ -186,25 +260,28 @@ games[88]=function(o){
     loot.forEach(function(q){S.draw(crate,q.x,q.y,q.z,tick*.04,tick*.03,0,1.3)})
     foes.forEach(function(q){S.draw(enemy,q.x,q.y,q.z,q.a,q.p,0,1.5,q.hit?[2,1.6,1.6]:null)})
     shots.forEach(function(q){S.draw(q.mine?beam:red2,q.x,q.y,q.z,M.atan2(q.d[0],q.d[2]),M.asin(limit(q.d[1],-1,1)))})
-    S.draw(ship,me.x,me.y,me.z,me.a+stick.x*.14,me.p-stick.y*.1,stick.x*.45)
-    if(thrust>.05)[-.4,.4].forEach(function(s){S.draw(flame,me.x+cos(me.a)*s-d[0]*1.5,me.y-d[1]*1.5,me.z-sin(me.a)*s-d[2]*1.5,me.a,me.p,0,.6+thrust*1.3+rand(3)*.1)})
+    for(var k in mates)if(mates[k].h>0)S.draw(ship,mates[k].x,mates[k].y,mates[k].z,mates[k].a,mates[k].p,0,1.2,[.75,1.2,.85])
+    if(!out)S.draw(ship,me.x,me.y,me.z,me.a+stick.x*.14,me.p-stick.y*.1,stick.x*.45)
+    if(thrust>.05&&!out)[-.4,.4].forEach(function(s){S.draw(flame,me.x+cos(me.a)*s-d[0]*1.5,me.y-d[1]*1.5,me.z-sin(me.a)*s-d[2]*1.5,me.a,me.p,0,.6+thrust*1.3+rand(3)*.1)})
     S.alpha(.75);booms.forEach(function(q){S.draw(spark,q.x,q.y,q.z,0,0,0,q.s*q.t/22)});S.alpha(1)
     show3d(S)
     dot(512,mid,3,mint);c.strokeStyle='rgba(85,239,209,.7)';c.lineWidth=2;c.beginPath();c.arc(512,mid,20,0,TA);c.stroke()
     var t=planets[target]
-    mark(t.sx,t.sy,t.sz,gold,t[lang])
+    if(!o.net)mark(t.sx,t.sy,t.sz,gold,t[lang])
+    for(k in mates)if(mates[k].h>0)mark(mates[k].x,mates[k].y,mates[k].z,'#7dffb0',o.net.names[k])
+    if(o.net){txt(duo('Fala ','Wave ')+team.wave+' / 8',870,102,24,gold,'right');txt(duo('Statki ','Ships ')+team.lives+duo('   Zestrzelenia ','   Kills ')+team.kills[o.net.side],870,132,19,white,'right');if(out)txt(duo('Nowy statek za ','New ship in ')+M.ceil(out/30)+' s',512,mid-70,30,gold)}
     foes.forEach(function(q){mark(q.x,q.y,q.z,red,duo('Pirat','Pirate'))})
     meter(144,92,190,16,me.shield/shieldMax(),'#4aa8ff');meter(144,114,190,16,me.hull/100,me.hull<35?red:mint)
     txt(duo('Tarcza','Shield'),342,101,16,white,'left');txt(duo('Kadłub','Hull'),342,123,16,white,'left')
     if(me.job)txt(jobText(me.job),144,150,18,gold,'left',420)
-    slab(672,88,212,56,t[lang],function(){target=(target+1)%planets.length},null,duo('zmień cel','change target'))
+    if(!o.net)slab(672,88,212,56,t[lang],function(){target=(target+1)%planets.length},null,duo('zmień cel','change target'))
     stick.draw(250,630+E)
     box(818,436+E,48,176,'rgba(10,18,34,.6)',14);box(824,606+E-thrust*164,36,M.max(8,thrust*164),gold,10);txt(duo('Gaz','Gas'),842,420+E,16)
     dot(700,682+E,58,fire?red:'rgba(255,90,80,.55)');txt(duo('Ogień','Fire'),700,683+E,22)
     if(near!==null)slab(382,(E?470:640)+E,216,76,duo('Dokuj','Dock'),function(){dock(near)},mint)
   }
   o.draw=function(){
-    o.info=duo('Kredyty  ','Credits  ')+me.cash+'    '+ranks[rank()][duo(1,2)]
+    o.info=o.net?duo('Fala ','Wave ')+team.wave+' / 8':duo('Kredyty  ','Credits  ')+me.cash+'    '+ranks[rank()][duo(1,2)]
     if(view=='space')return space()
     var p=planets[here],lang=duo('pl','en'),end=boardEnd(),E=extra()
     box(128,78,768,end-76,'#101a30')
@@ -244,7 +321,8 @@ games[88]=function(o){
       txt(duo('Pokonani piraci ','Pirates defeated ')+me.kills+duo('     Transakcje ','     Trades ')+me.trades,512,end-42,20,'#afc3dc')
     }
   }
-  if(me.at!==undefined&&me.at!==null){here=me.at;list=offers(here);view='station'}
+  if(o.net)arena()
+  else if(me.at!==undefined&&me.at!==null){here=me.at;list=offers(here);view='station'}
   else if(me.day)o.live=true
   else dock(0)
 }
