@@ -97,9 +97,10 @@ const version=/^version = '([^']+)'/m.exec(fs.readFileSync('package.py','utf8'))
         for(let l=0;l<10;l++){let ok=false;for(let n=0;n<5&&!ok;n++){id=80;D=1;L=l;save.stages80=true;startRound();seed+=n*991;for(let t=0;t<20000&&mode==='play';t++){tick++;const p=g.probe();if(!p.busy){const m=g.best();g.play(m[0],m[1])}g.step();if(t%60===0&&mode==='play')paint()}ok=mode==='won'}if(!ok)bad.push('gems '+l)}
         for(let d=0;d<3;d++)for(let l=0;l<10;l++){id=81;D=d;L=l;startRound();for(let t=0;t<20000&&mode==='play';t++){tick++;const p=g.probe();if(!p.busy)g.go(p.cars.findIndex((q,i)=>p.free(i)===-1));g.step()}if(mode!=='won'||stars!==3)bad.push('cars '+d+l)}
         const fight=(a,b,n)=>{let w=0;for(let k=0;k<n;k++){save.boardMode82='local';id=82;D=1;startRound();seed+=k*7919;while(mode==='play'){const p=g.probe();g.play(g.choose((p.turn>0)===(k%2===0)?a:b))}const s=g.probe().count;w+=s[1]===s[-1]?.5:s[1]>s[-1]===(k%2===0)?1:0}return w}
-        res.dots=[fight(1,0,30),fight(2,1,30),fight(4,2,30)]
+        // The strongest bot wins about 69 of 100 against the one below, so this pair needs many games.
+        res.dots=[fight(1,0,30),fight(2,1,30),fight(4,2,200)]
         for(const level of [0,1,2,4]){save.boardMode82='bot';id=82;D=level;startRound();let worst=0;for(let t=0;t<9000&&mode==='play';t++){const p=g.probe(),at=performance.now();if(p.turn>0)g.play(g.choose(1));else g.step();worst=Math.max(worst,performance.now()-at)}if(mode==='play'||worst>400)bad.push('dots bot '+level+' '+worst)}
-        return [bad,res]});assert.deepEqual(out[0],[]);const d=out[1].dots;assert(d[0]>=24&&d[1]>=17&&d[2]>=16,JSON.stringify(d))
+        return [bad,res]});assert.deepEqual(out[0],[]);const d=out[1].dots;assert(d[0]>=24&&d[1]>=17&&d[2]>=114,JSON.stringify(d))
       await shots(page,74,'const p=g.probe();p.words.slice(0,4).forEach(w=>g.mark(w.cells[0],w.cells[w.cells.length-1]))');await shots(page,85,'const p=g.probe();p.words.slice(0,5).forEach(w=>g.mark(w.cells[0],w.cells[w.cells.length-1]))');await shots(page,86,'const p=g.probe();p.words.slice(0,4).forEach(w=>w.at.forEach((k,j)=>{p.typed[k]=w.w[j]}))');await shots(page,75,"['A','E','X','Q','O'].forEach(q=>g.guess(q))");await shots(page,80,'g.hint()');await shots(page,81,'g.hint()');await shots(page,82,'for(let n=0;n<34&&mode==="play";n++){const p=g.probe();if(p.turn>0)g.play(g.choose(1));else for(let k=0;k<30&&g.probe().wait;k++)g.step()}')
       await page.close();console.log('Words, gems, cars and dots OK',JSON.stringify(out[1]))
     },
